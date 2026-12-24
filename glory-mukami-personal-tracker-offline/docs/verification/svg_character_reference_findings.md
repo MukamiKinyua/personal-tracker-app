@@ -10,6 +10,6 @@ The accepted visual language is polished editorial fitness illustration, not a g
 
 The animation proof should keep the camera and background locked. Only the upper torso should lift and lower for Basic Crunches; the tabletop thighs, shins, and feet should stay fixed at the start geometry. Arms should remain bent behind the head with elbows open, and the neck should stay aligned rather than jutting forward. The end pose must return to the exact start pose.
 
-The approved still’s asset path is `/home/ubuntu/webdev-static-assets/glory-workout/basic-crunches-tabletop-start.png`, and its deployed URL is `/media/runtime/basic-crunches-tabletop-start_103aa399.png`.
+The approved still’s asset path is `/home/ubuntu/webdev-static-assets/glory-workout/basic-crunches-tabletop-start.png`, and its deployed URL is `/media/runtime/basic-crunches-tabletop-start_ac49c50f.webp`.
 
 This record is based on one visual inspection of the approved still and is the source of truth for the SVG proof’s character palette, pose, and composition.

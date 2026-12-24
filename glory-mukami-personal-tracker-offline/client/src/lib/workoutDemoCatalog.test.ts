@@ -125,7 +125,7 @@ describe("Workout Studio detailed demonstration gate", () => {
       /dumbbell-round-the-world.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.dumbbellRoundTheWorldStill).toMatch(
-      /dumbbell-round-the-world.*-poster.*\.png$/
+      /dumbbell-round-the-world.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.dumbbellRoundTheWorldVideo).not.toBe(
       detailedWorkoutDemoAssets.dumbbellLatPullVideo
@@ -137,7 +137,7 @@ describe("Workout Studio detailed demonstration gate", () => {
       /toe-taps.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.toeTapsStill).toMatch(
-      /toe-taps.*-poster.*\.png$/
+      /toe-taps.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.toeTapsVideo).not.toBe(
       detailedWorkoutDemoAssets.fireHydrantsVideo
@@ -149,7 +149,7 @@ describe("Workout Studio detailed demonstration gate", () => {
       /butterfly-kicks.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.butterflyKicksStill).toMatch(
-      /butterfly-kicks.*-poster.*\.png$/
+      /butterfly-kicks.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.butterflyKicksVideo).not.toBe(
       detailedWorkoutDemoAssets.toeTapsVideo
@@ -161,13 +161,13 @@ describe("Workout Studio detailed demonstration gate", () => {
       /shoulder-press.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.shoulderPressStill).toMatch(
-      /shoulder-press.*-poster.*\.png$/
+      /shoulder-press.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.arnoldPressVideo).toMatch(
       /arnold-press.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.arnoldPressStill).toMatch(
-      /arnold-press.*-poster.*\.png$/
+      /arnold-press.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.arnoldPressVideo).not.toBe(
       detailedWorkoutDemoAssets.shoulderPressVideo
@@ -186,7 +186,7 @@ describe("Workout Studio detailed demonstration gate", () => {
       /core-leg-raises.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.legRaisesStill).toMatch(
-      /core-leg-raises-poster.*\.png$/
+      /core-leg-raises-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.legRaisesVideo).not.toBe(
       detailedWorkoutDemoAssets.bicycleCrunchesVideo
@@ -198,7 +198,7 @@ describe("Workout Studio detailed demonstration gate", () => {
       /core-single-leg-crunch.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.singleLegCrunchStill).toMatch(
-      /core-single-leg-crunch-poster.*\.png$/
+      /core-single-leg-crunch-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.singleLegCrunchVideo).not.toBe(
       detailedWorkoutDemoAssets.legRaisesVideo
@@ -210,7 +210,7 @@ describe("Workout Studio detailed demonstration gate", () => {
       /core-scissor-kicks.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.scissorKicksStill).toMatch(
-      /core-scissor-kicks-poster.*\.png$/
+      /core-scissor-kicks-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.scissorKicksVideo).not.toBe(
       detailedWorkoutDemoAssets.singleLegCrunchVideo
@@ -222,13 +222,13 @@ describe("Workout Studio detailed demonstration gate", () => {
       /donkey-kicks.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.donkeyKicksStill).toMatch(
-      /donkey-kicks-poster.*\.png$/
+      /donkey-kicks-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.donkeyKickPulsesVideo).toMatch(
       /donkey-kick-pulses.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.donkeyKickPulsesStill).toMatch(
-      /donkey-kick-pulses-poster.*\.png$/
+      /donkey-kick-pulses-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.donkeyKicksVideo).not.toBe(
       detailedWorkoutDemoAssets.donkeyKickPulsesVideo
@@ -243,13 +243,13 @@ describe("Workout Studio detailed demonstration gate", () => {
       /standing-band-pull-apart.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.standingBandPullApartStill).toMatch(
-      /standing-band-pull-apart-poster.*\.jpg$/
+      /standing-band-pull-apart-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.behindNeckBandLatPulldownVideo).toMatch(
       /behind-neck-band-lat-pulldown.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.behindNeckBandLatPulldownStill).toMatch(
-      /behind-neck-band-lat-pulldown-poster.*\.jpg$/
+      /behind-neck-band-lat-pulldown-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.standingBandPullApartVideo).not.toBe(
       detailedWorkoutDemoAssets.behindNeckBandLatPulldownVideo
@@ -261,19 +261,19 @@ describe("Workout Studio detailed demonstration gate", () => {
       /standing-single-arm-band-lat-pulldown.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.bandUpperBackPullStill).toMatch(
-      /standing-single-arm-band-lat-pulldown-poster.*\.jpg$/
+      /standing-single-arm-band-lat-pulldown-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.dumbbellLatPullVideo).toMatch(
       /dumbbell-lat-pull-user-supplied.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.dumbbellLatPullStill).toMatch(
-      /dumbbell-lat-pull-user-supplied-poster.*\.png$/
+      /dumbbell-lat-pull-user-supplied-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.behindBackBandPullApartVideo).toMatch(
       /behind-back-band-pull-apart.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.behindBackBandPullApartStill).toMatch(
-      /behind-back-band-pull-apart-poster.*\.jpg$/
+      /behind-back-band-pull-apart-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.bandUpperBackPullVideo).not.toBe(
       detailedWorkoutDemoAssets.dumbbellLatPullVideo
@@ -295,61 +295,61 @@ describe("Workout Studio detailed demonstration gate", () => {
 
   it("maps the four verified Arms clips to separate managed videos and posters", () => {
     expect(detailedWorkoutDemoAssets.bicepCurlVideo).toMatch(/bicep-curl.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.bicepCurlStill).toMatch(/bicep-curl-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.bicepCurlStill).toMatch(/bicep-curl-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.zottmanCurlVideo).toMatch(/zottman-curl-confirmed.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.zottmanCurlStill).toMatch(/zottman-curl-confirmed-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.zottmanCurlStill).toMatch(/zottman-curl-confirmed-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.hammerCurlVideo).toMatch(/hammer-curl.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.hammerCurlStill).toMatch(/hammer-curl-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.hammerCurlStill).toMatch(/hammer-curl-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.concentrationCurlVideo).toMatch(/concentration-curl.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.concentrationCurlStill).toMatch(/concentration-curl(?:-confirmed)?-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.concentrationCurlStill).toMatch(/concentration-curl(?:-confirmed)?-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.dragCurlVideo).toMatch(/drag-curl-confirmed.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.dragCurlStill).toMatch(/drag-curl-confirmed-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.dragCurlStill).toMatch(/drag-curl-confirmed-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.frontRaiseVideo).toMatch(/front-raise-verified-20260827.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.frontRaiseStill).toMatch(/front-raise-user-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.frontRaiseStill).toMatch(/front-raise-user-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.wristCurlVideo).toMatch(/wrist-curl-user.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.wristCurlStill).toMatch(/wrist-curl-user-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.wristCurlStill).toMatch(/wrist-curl-user-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.tricepKickbackVideo).toMatch(/tricep-kickback.*\.mp4$/);
-    expect(detailedWorkoutDemoAssets.tricepKickbackStill).toMatch(/tricep-kickback-poster.*\.png$/);
+    expect(detailedWorkoutDemoAssets.tricepKickbackStill).toMatch(/tricep-kickback-poster.*\.webp$/);
     expect(detailedWorkoutDemoAssets.bicepCurlVideo).not.toBe(detailedWorkoutDemoAssets.hammerCurlVideo);
     expect(detailedWorkoutDemoAssets.concentrationCurlVideo).not.toBe(detailedWorkoutDemoAssets.tricepKickbackVideo);
   });
 
   it("maps the supplied yoga artwork to separate managed image assets", () => {
     expect(detailedWorkoutDemoAssets.garlandPoseStill).toMatch(
-      /yoga-garland-pose.*\.png$/
+      /yoga-garland-pose.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.seatedFigureFourStill).toMatch(
-      /yoga-seated-figure-four-variation.*\.png$/
+      /yoga-seated-figure-four-variation.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.garlandPoseStill).not.toBe(
       detailedWorkoutDemoAssets.seatedFigureFourStill
     );
     expect(detailedWorkoutDemoAssets.seatedFigureFourFoldStill).toMatch(
-      /yoga-seated-figure-four-fold.*\.png$/
+      /yoga-seated-figure-four-fold.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.bowPoseStill).toMatch(
-      /yoga-bow-pose.*\.png$/
+      /yoga-bow-pose.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.seatedFigureFourFoldStill).not.toBe(
       detailedWorkoutDemoAssets.bowPoseStill
     );
     expect(detailedWorkoutDemoAssets.lizardPoseStill).toMatch(
-      /yoga-lizard-pose.*\.png$/
+      /yoga-lizard-pose.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.pigeonPoseStill).toMatch(
-      /yoga-pigeon-pose.*\.png$/
+      /yoga-pigeon-pose.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.lizardPoseStill).not.toBe(
       detailedWorkoutDemoAssets.pigeonPoseStill
     );
     expect(detailedWorkoutDemoAssets.headToKneeStill).toMatch(
-      /yoga-head-to-knee.*\.png$/
+      /yoga-head-to-knee.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.quadStretchStill).toMatch(
-      /yoga-quad-stretch-generated.*\.png$/
+      /yoga-quad-stretch-generated.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.frogLegsStill).toMatch(
-      /frog-legs-heels-inward-correction.*\.png$/
+      /frog-legs-heels-inward-correction.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.headToKneeStill).not.toBe(
       detailedWorkoutDemoAssets.quadStretchStill
@@ -358,22 +358,22 @@ describe("Workout Studio detailed demonstration gate", () => {
       detailedWorkoutDemoAssets.quadStretchStill
     );
     expect(detailedWorkoutDemoAssets.twistedPigeonStill).toMatch(
-      /Gemini_Generated_Image_a2vcr0a2vcr0a2vc.*\.png$/
+      /Gemini_Generated_Image_a2vcr0a2vcr0a2vc.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.lotusUpwardDogStill).toMatch(
-      /lotus-in-upward-dog-corrected.*\.png$/
+      /lotus-in-upward-dog-corrected.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.twistedPigeonStill).not.toBe(
       detailedWorkoutDemoAssets.lotusUpwardDogStill
     );
     expect(detailedWorkoutDemoAssets.happyBabyStill).toMatch(
-      /pasted_file_e9Gp22_image.*\.png$/
+      /pasted_file_e9Gp22_image.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.happyBabyStill).not.toBe(
       detailedWorkoutDemoAssets.lotusUpwardDogStill
     );
     expect(detailedWorkoutDemoAssets.butterflyPoseStill).toMatch(
-      /pasted_file_ZNERe7_image.*\.png$/
+      /pasted_file_ZNERe7_image.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.butterflyPoseStill).not.toBe(
       detailedWorkoutDemoAssets.happyBabyStill
@@ -382,7 +382,7 @@ describe("Workout Studio detailed demonstration gate", () => {
 
   it("keeps a video loop and still-image fallback available for the first demonstration", () => {
     expect(detailedWorkoutDemoAssets.basicCrunchesVideo).toMatch(/\.mp4$/);
-    expect(detailedWorkoutDemoAssets.basicCrunchesStill).toMatch(/\.png$/);
+    expect(detailedWorkoutDemoAssets.basicCrunchesStill).toMatch(/\.webp$/);
   });
 
   it("makes Replay restart in a playing state even when the demonstration was paused", () => {
@@ -400,7 +400,7 @@ describe("Fire Hydrants supplied demo", () => {
       /fire-hydrants-user-supplied.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.fireHydrantsStill).toMatch(
-      /fire-hydrants-user-supplied.*-poster.*\.png$/
+      /fire-hydrants-user-supplied.*-poster.*\.webp$/
     );
   });
 
@@ -410,7 +410,7 @@ describe("Fire Hydrants supplied demo", () => {
       /fire-hydrant-pulses.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.fireHydrantPulsesStill).toMatch(
-      /fire-hydrant-pulses.*-poster.*\.png$/
+      /fire-hydrant-pulses.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.fireHydrantPulsesVideo).not.toBe(
       detailedWorkoutDemoAssets.fireHydrantsVideo
@@ -423,14 +423,14 @@ describe("Fire Hydrants supplied demo", () => {
       /side-lying-big-circles.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.sideLyingBigCirclesStill).toMatch(
-      /side-lying-big-circles.*-poster.*\.png$/
+      /side-lying-big-circles.*-poster.*\.webp$/
     );
     expect(isDetailedWorkoutDemo("side-lying-small-circles")).toBe(true);
     expect(detailedWorkoutDemoAssets.sideLyingSmallCirclesVideo).toMatch(
       /side-lying-small-circles.*\.mp4$/
     );
     expect(detailedWorkoutDemoAssets.sideLyingSmallCirclesStill).toMatch(
-      /side-lying-small-circles.*-poster.*\.png$/
+      /side-lying-small-circles.*-poster.*\.webp$/
     );
     expect(detailedWorkoutDemoAssets.sideLyingBigCirclesVideo).not.toBe(
       detailedWorkoutDemoAssets.sideLyingSmallCirclesVideo

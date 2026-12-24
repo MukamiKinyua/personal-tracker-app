@@ -29,7 +29,7 @@ describe("private document ownership from the storage key", () => {
   it("names the owner for journal documents and nobody for public artwork", async () => {
     const { privateDocumentOwnerId } = await import("./_core/storageProxy");
     expect(privateDocumentOwnerId("journal-documents/42/1726-passport_ab12cd34.pdf")).toBe(42);
-    expect(privateDocumentOwnerId("glory-art-cv-night-desk_c8bff2ca.jpg")).toBeNull();
+    expect(privateDocumentOwnerId("glory-art-cv-night-desk_e43f7f5e.webp")).toBeNull();
     // A malformed owner segment must not fall through to "public".
     expect(Number.isNaN(privateDocumentOwnerId("journal-documents/not-a-user/x.pdf"))).toBe(true);
   });

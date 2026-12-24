@@ -19,6 +19,6 @@ The proof remains pending user approval; Replay and reduced-motion checks are st
 After Replay was clicked from the paused state, the live page returned to `Demonstration playing.` The control returned to `Pause` with `aria-pressed: false`; the SVG no longer carried `is-paused`; and computed `animationPlayState` returned to `running`. The SVG group reported a non-identity transform, confirming the restarted motion is active.
 
 
-After restoring the approved renderer, the live DOM contained `.basic-crunches-video` with poster `/media/runtime/basic-crunches-tabletop-start_103aa399.png` and source `/media/runtime/basic-crunches-live-loop_09d26f2a.mp4`. The video reported `readyState: 4`, the status was `Demonstration playing.`, and `.basic-crunches-svg` was absent. Desktop and phone captures showed the restored video card and original custom controls.
+After restoring the approved renderer, the live DOM contained `.basic-crunches-video` with poster `/media/runtime/basic-crunches-tabletop-start_ac49c50f.webp` and source `/media/runtime/basic-crunches-live-loop_f127ccd3.mp4`. The video reported `readyState: 4`, the status was `Demonstration playing.`, and `.basic-crunches-svg` was absent. Desktop and phone captures showed the restored video card and original custom controls.
 
 The rejected SVG component was removed from the active implementation and its SVG-only stylesheet block was removed. The approved video asset and its pause/replay implementation remain active.

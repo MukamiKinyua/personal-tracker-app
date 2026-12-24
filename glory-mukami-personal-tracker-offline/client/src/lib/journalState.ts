@@ -1,5 +1,6 @@
 export const journalViews = [
   "cover",
+  "overview",
   "contents",
   "dashboard",
   "portraits",
@@ -9,6 +10,7 @@ export const journalViews = [
   "exams",
   "studySessions",
   "goals",
+  "visionBoard",
   "time",
   "finances",
   "documents",
@@ -65,7 +67,7 @@ export function activePageAfterNavigation(
   currentPage: JournalView,
   nextPage: JournalView
 ): JournalView {
-  return nextPage === "cover" || nextPage === "contents"
+  return nextPage === "cover" || nextPage === "overview" || nextPage === "contents"
     ? currentPage
     : nextPage;
 }

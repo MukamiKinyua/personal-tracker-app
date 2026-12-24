@@ -420,7 +420,7 @@ button:focus-visible {
 .cover-art {
   position: absolute;
   inset: 0;
-  background: url("/media/runtime/glory-journal-cover_4c7982ab.png")
+  background: url("/media/runtime/glory-journal-cover_d9e5372b.webp")
     center/cover;
   transform: scale(1.03);
   animation: slow-float 15s ease-in-out infinite alternate;
@@ -1178,7 +1178,7 @@ button:focus-visible {
 .dashboard-wallpaper {
   position: absolute;
   inset: 0;
-  background: url("/media/runtime/glory-dashboard-wallpaper_f6b68c14.png")
+  background: url("/media/runtime/glory-dashboard-wallpaper_864940e0.webp")
     center/cover;
   animation: slow-float 18s ease-in-out infinite alternate;
 }
@@ -1506,7 +1506,7 @@ button:focus-visible {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: url("/media/runtime/glory-undersea-portrait_7cdb5d46.png")
+  background: url("/media/runtime/glory-undersea-portrait_7e727fc3.webp")
     center/cover;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
@@ -2328,7 +2328,7 @@ button:focus-visible {
   background-size: cover;
 }
 .annual-portrait-canvas.theme-undersea {
-  background-image: url("/media/runtime/glory-undersea-portrait_7cdb5d46.png");
+  background-image: url("/media/runtime/glory-undersea-portrait_7e727fc3.webp");
 }
 .annual-portrait-canvas.theme-nocturne {
   background-image:
@@ -12318,14 +12318,14 @@ button:focus-visible {
 }
 
 .journal-stage[data-journal-view="contents"] {
-  --scene-image: url("/media/runtime/glory-contents-celestial-garden_c96adac2.png");
+  --scene-image: url("/media/runtime/glory-contents-celestial-garden_0db71fbe.webp");
 }
 .journal-stage[data-journal-view="portraits"],
 .journal-stage[data-journal-view="workouts"],
 .journal-stage[data-journal-view="nutrition"],
 .journal-stage[data-journal-view="water"],
 .journal-stage[data-journal-view="cycle"] {
-  --scene-image: url("/media/runtime/glory-body-movement-sunrise_3c6757cf.png");
+  --scene-image: url("/media/runtime/glory-body-movement-sunrise_dbf1443d.webp");
 }
 .journal-stage[data-journal-view="reflections"],
 .journal-stage[data-journal-view="wellbeing"],
@@ -12334,7 +12334,7 @@ button:focus-visible {
 .journal-stage[data-journal-view="productivity"],
 .journal-stage[data-journal-view="digitalLife"],
 .journal-stage[data-journal-view="learning"] {
-  --scene-image: url("/media/runtime/glory-mind-nocturne_64cdebe4.png");
+  --scene-image: url("/media/runtime/glory-mind-nocturne_cd842a95.webp");
 }
 .journal-stage[data-journal-view="assignments"],
 .journal-stage[data-journal-view="courses"],
@@ -12348,7 +12348,7 @@ button:focus-visible {
 .journal-stage[data-journal-view="environment"],
 .journal-stage[data-journal-view="purchases"],
 .journal-stage[data-journal-view="responsibilities"] {
-  --scene-image: url("/media/runtime/glory-life-botanical-ledger_11acb23e.png");
+  --scene-image: url("/media/runtime/glory-life-botanical-ledger_60351ba4.webp");
 }
 .journal-stage[data-journal-view="career"],
 .journal-stage[data-journal-view="portfolio"],
@@ -12371,80 +12371,80 @@ button:focus-visible {
 .journal-stage[data-journal-view="personalGrowth"],
 .journal-stage[data-journal-view="goals"],
 .journal-stage[data-journal-view="utilities"] {
-  --scene-image: url("/media/runtime/glory-growth-peacock-bloom_c09fb8ac.png");
+  --scene-image: url("/media/runtime/glory-growth-peacock-bloom_763e14d5.webp");
 }
 
 /* Dominant original impasto paintings, matched to each destination’s subject.
    Later rules intentionally replace the preliminary textures above. */
 .journal-stage[data-journal-view="contents"] {
-  --scene-image: url("/media/runtime/glory-art-contents-moonflower_fc217c99.png");
+  --scene-image: url("/media/runtime/glory-art-contents-moonflower_d05b406b.webp");
 }
 .journal-stage[data-journal-view="dashboard"] {
-  --scene-image: url("/media/runtime/glory-art-dashboard-clock-spiral_d75a0109.jpg");
+  --scene-image: url("/media/runtime/glory-art-dashboard-clock-spiral_3bc10620.webp");
   --scene-position: center 25%;
 }
 .journal-stage[data-journal-view="portraits"] {
-  --scene-image: url("/media/runtime/glory-art-portraits-undersea_9d7ea641.png");
+  --scene-image: url("/media/runtime/glory-art-portraits-undersea_8a57b360.webp");
 }
 .journal-stage[data-journal-view="workouts"] {
-  --scene-image: url("/media/runtime/glory-art-workouts-sunrise-motion_d1035349.png");
+  --scene-image: url("/media/runtime/glory-art-workouts-sunrise-motion_466b0cf8.webp");
 }
 .journal-stage[data-journal-view="nutrition"],
 .journal-stage[data-journal-view="water"] {
-  --scene-image: url("/media/runtime/glory-art-nutrition-orchard_3d6a2007.png");
+  --scene-image: url("/media/runtime/glory-art-nutrition-orchard_c58fa9e4.webp");
 }
 .journal-stage[data-journal-view="cycle"] {
-  --scene-image: url("/media/runtime/glory-art-cycle-moon-garden_e32fc826.png");
+  --scene-image: url("/media/runtime/glory-art-cycle-moon-garden_f9867743.webp");
 }
 .journal-stage[data-journal-view="reflections"] {
-  --scene-image: url("/media/runtime/glory-art-reflections-lanterns_c8046b80.png");
+  --scene-image: url("/media/runtime/glory-art-reflections-lanterns_2e523e01.webp");
 }
 .journal-stage[data-journal-view="wellbeing"] {
-  --scene-image: url("/media/runtime/glory-art-wellbeing-quiet-garden_48a8b70a.png");
+  --scene-image: url("/media/runtime/glory-art-wellbeing-quiet-garden_f62c6fbc.webp");
 }
 .journal-stage[data-journal-view="sleep"] {
-  --scene-image: url("/media/runtime/glory-art-sleep-celestial-ocean_605c7c35.png");
+  --scene-image: url("/media/runtime/glory-art-sleep-celestial-ocean_e388aa74.webp");
 }
 .journal-stage[data-journal-view="habits"],
 .journal-stage[data-journal-view="productivity"],
 .journal-stage[data-journal-view="digitalLife"],
 .journal-stage[data-journal-view="learning"] {
-  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_d8ec8d02.png");
+  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_32c01b1f.webp");
 }
 .journal-stage[data-journal-view="assignments"] {
-  --scene-image: url("/media/runtime/glory-art-reflections-lanterns_c8046b80.png");
+  --scene-image: url("/media/runtime/glory-art-reflections-lanterns_2e523e01.webp");
   --scene-position: 24% center;
 }
 .journal-stage[data-journal-view="courses"],
 .journal-stage[data-journal-view="exams"],
 .journal-stage[data-journal-view="studySessions"] {
-  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_d8ec8d02.png");
+  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_32c01b1f.webp");
   --scene-position: 62% center;
 }
 .journal-stage[data-journal-view="tasks"],
 .journal-stage[data-journal-view="time"] {
-  --scene-image: url("/media/runtime/glory-art-workouts-sunrise-motion_d1035349.png");
+  --scene-image: url("/media/runtime/glory-art-workouts-sunrise-motion_466b0cf8.webp");
   --scene-position: 80% center;
 }
 .journal-stage[data-journal-view="finances"] {
-  --scene-image: url("/media/runtime/glory-art-nutrition-orchard_3d6a2007.png");
+  --scene-image: url("/media/runtime/glory-art-nutrition-orchard_c58fa9e4.webp");
   --scene-position: 36% center;
 }
 .journal-stage[data-journal-view="documents"],
 .journal-stage[data-journal-view="security"] {
-  --scene-image: url("/media/runtime/glory-art-dashboard-peacock-sunrise_80036b69.png");
+  --scene-image: url("/media/runtime/glory-art-dashboard-peacock-sunrise_b87afecf.webp");
   --scene-position: 75% center;
 }
 .journal-stage[data-journal-view="environment"] {
-  --scene-image: url("/media/runtime/glory-art-environment-record-player-study_06ad8e81.png");
+  --scene-image: url("/media/runtime/glory-art-environment-record-player-study_f51970be.webp");
   --scene-position: 32% center;
 }
 .journal-stage[data-journal-view="purchases"] {
-  --scene-image: url("/media/runtime/glory-art-purchases-shopping-street_149f969f.png");
+  --scene-image: url("/media/runtime/glory-art-purchases-shopping-street_79cfcf80.webp");
   --scene-position: 38% center;
 }
 .journal-stage[data-journal-view="responsibilities"] {
-  --scene-image: url("/media/runtime/glory-art-responsibilities-bed-work_3fe8f086.png");
+  --scene-image: url("/media/runtime/glory-art-responsibilities-bed-work_4bffd919.webp");
   --scene-position: 42% center;
 }
 
@@ -14943,7 +14943,7 @@ button:focus-visible {
 .page-flip.to-cover .flip-p3 > div {
   background:
     linear-gradient(112deg, rgba(14, 6, 37, 0.14), rgba(14, 6, 37, 0.58)),
-    url("/media/runtime/glory-journal-cover_4c7982ab.png") center / cover
+    url("/media/runtime/glory-journal-cover_d9e5372b.webp") center / cover
       no-repeat !important;
   box-shadow:
     0 18px 36px rgba(8, 2, 25, 0.48),
@@ -14958,7 +14958,7 @@ button:focus-visible {
   border-radius: 0;
   background:
     linear-gradient(108deg, rgba(13, 5, 35, 0.16), rgba(13, 5, 35, 0.64)),
-    url("/media/runtime/glory-journal-cover_4c7982ab.png") center / cover
+    url("/media/runtime/glory-journal-cover_d9e5372b.webp") center / cover
       no-repeat !important;
   animation: cover-return-bed var(--page-flip-duration) cubic-bezier(0.25, 0.68, 0.18, 1) forwards !important;
 }
@@ -14972,7 +14972,7 @@ button:focus-visible {
 .page-flip.to-cover .flip-p2 > div {
   background:
     linear-gradient(108deg, rgba(13, 5, 35, 0.16), rgba(13, 5, 35, 0.64)),
-    url("/media/runtime/glory-journal-cover_4c7982ab.png") center / cover
+    url("/media/runtime/glory-journal-cover_d9e5372b.webp") center / cover
       no-repeat !important;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.2),
@@ -14986,7 +14986,7 @@ button:focus-visible {
 .page-flip.to-contents .flip-p3 > div {
   background:
     linear-gradient(112deg, rgba(14, 6, 37, 0.12), rgba(14, 6, 37, 0.56)),
-    url("/media/runtime/glory-journal-cover_4c7982ab.png") center / cover
+    url("/media/runtime/glory-journal-cover_d9e5372b.webp") center / cover
       no-repeat !important;
   box-shadow:
     0 18px 36px rgba(8, 2, 25, 0.42),
@@ -14997,7 +14997,7 @@ button:focus-visible {
 .page-flip.to-contents .flip-p2 > div {
   background:
     linear-gradient(108deg, rgba(35, 8, 61, 0.34), rgba(251, 225, 242, 0.22)),
-    url("/media/runtime/glory-art-contents-moonflower_fc217c99.png") center /
+    url("/media/runtime/glory-art-contents-moonflower_d05b406b.webp") center /
       cover no-repeat !important;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.24),
@@ -16445,7 +16445,7 @@ button:focus-visible {
 /* Dark painterly journal system. The art itself now creates predictable
    low-detail ink zones for light typography instead of relying on pale washes. */
 .journal-stage[data-journal-view="contents"] {
-  --scene-image: url("/media/runtime/glory-art-contents-moonflower_fc217c99.png");
+  --scene-image: url("/media/runtime/glory-art-contents-moonflower_d05b406b.webp");
   --scene-position: center;
   --scene-art: #10071d;
   --art-copy-wash: linear-gradient(
@@ -16467,7 +16467,7 @@ button:focus-visible {
 .journal-stage[data-journal-view="nutrition"],
 .journal-stage[data-journal-view="water"],
 .journal-stage[data-journal-view="cycle"] {
-  --scene-image: url("/media/runtime/glory-art-portraits-undersea_9d7ea641.png");
+  --scene-image: url("/media/runtime/glory-art-portraits-undersea_8a57b360.webp");
   --scene-position: center;
   --scene-art: #081725;
 }
@@ -16475,34 +16475,34 @@ button:focus-visible {
 /* One-to-one commissioned art assignments. Water deliberately retains its
    existing hydration painting and does not appear in this replacement map. */
 .journal-stage[data-journal-view="portraits"] {
-  --scene-image: url("/media/runtime/glory-page-portraits-deep-lagoon_f6b3c402.png");
+  --scene-image: url("/media/runtime/glory-page-portraits-deep-lagoon_d88c2894.webp");
 }
 .journal-stage[data-journal-view="workouts"] {
-  --scene-image: url("/media/runtime/glory-page-workouts-night-motion_a024b4e8.png");
+  --scene-image: url("/media/runtime/glory-page-workouts-night-motion_dfcf7e87.webp");
 }
 .journal-stage[data-journal-view="assignments"] {
-  --scene-image: url("/media/runtime/glory-page-assignments-night-desk_1e569b81.png");
+  --scene-image: url("/media/runtime/glory-page-assignments-night-desk_4548766a.webp");
 }
 .journal-stage[data-journal-view="courses"] {
-  --scene-image: url("/media/runtime/glory-page-courses-starlit-library_d95b8d94.png");
+  --scene-image: url("/media/runtime/glory-page-courses-starlit-library_77a011e6.webp");
 }
 .journal-stage[data-journal-view="exams"] {
-  --scene-image: url("/media/runtime/glory-page-exams-midnight-constellation_7bfafe83.png");
+  --scene-image: url("/media/runtime/glory-page-exams-midnight-constellation_70c3603c.webp");
 }
 .journal-stage[data-journal-view="studySessions"] {
-  --scene-image: url("/media/runtime/glory-page-study-sessions-focus-orbit_8c4c3117.png");
+  --scene-image: url("/media/runtime/glory-page-study-sessions-focus-orbit_801b0b94.webp");
 }
 .journal-stage[data-journal-view="goals"] {
-  --scene-image: url("/media/runtime/glory-page-goals-night-bloom_93cda29f.png");
+  --scene-image: url("/media/runtime/glory-page-goals-night-bloom_8384437d.webp");
 }
 .journal-stage[data-journal-view="time"] {
-  --scene-image: url("/media/runtime/glory-page-time-night-tide_0b6a98ef.png");
+  --scene-image: url("/media/runtime/glory-page-time-night-tide_89d92a74.webp");
 }
 .journal-stage[data-journal-view="finances"] {
-  --scene-image: url("/media/runtime/glory-page-finances-velvet-orchard_f9906e7a.png");
+  --scene-image: url("/media/runtime/glory-page-finances-velvet-orchard_ac137bbf.webp");
 }
 .journal-stage[data-journal-view="documents"] {
-  --scene-image: url("/media/runtime/glory-page-documents-ink-archive_a6ebc2b7.png");
+  --scene-image: url("/media/runtime/glory-page-documents-ink-archive_0ce4c668.webp");
 }
 
 .journal-stage[data-journal-view="reflections"],
@@ -16512,7 +16512,7 @@ button:focus-visible {
 .journal-stage[data-journal-view="productivity"],
 .journal-stage[data-journal-view="digitalLife"],
 .journal-stage[data-journal-view="learning"] {
-  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_d8ec8d02.png");
+  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_32c01b1f.webp");
   --scene-position: center;
   --scene-art: #10051e;
 }
@@ -16526,7 +16526,7 @@ button:focus-visible {
 .journal-stage[data-journal-view="finances"],
 .journal-stage[data-journal-view="documents"],
 .journal-stage[data-journal-view="security"] {
-  --scene-image: url("/media/runtime/glory-art-dashboard-peacock-sunrise_80036b69.png");
+  --scene-image: url("/media/runtime/glory-art-dashboard-peacock-sunrise_b87afecf.webp");
   --scene-position: center;
   --scene-art: #071b1f;
 }
@@ -16534,17 +16534,17 @@ button:focus-visible {
    each get their own painting rather than the shared placeholder every other
    page in that list still uses. */
 .journal-stage[data-journal-view="environment"] {
-  --scene-image: url("/media/runtime/glory-art-environment-record-player-study_06ad8e81.png");
+  --scene-image: url("/media/runtime/glory-art-environment-record-player-study_f51970be.webp");
   --scene-position: 32% center;
   --scene-art: #071b1f;
 }
 .journal-stage[data-journal-view="purchases"] {
-  --scene-image: url("/media/runtime/glory-art-purchases-shopping-street_149f969f.png");
+  --scene-image: url("/media/runtime/glory-art-purchases-shopping-street_79cfcf80.webp");
   --scene-position: 38% center;
   --scene-art: #071b1f;
 }
 .journal-stage[data-journal-view="responsibilities"] {
-  --scene-image: url("/media/runtime/glory-art-responsibilities-bed-work_3fe8f086.png");
+  --scene-image: url("/media/runtime/glory-art-responsibilities-bed-work_4bffd919.webp");
   --scene-position: 42% center;
   --scene-art: #071b1f;
 }
@@ -16555,92 +16555,92 @@ button:focus-visible {
 .journal-stage[data-journal-view="privacy"],
 .journal-stage[data-journal-view="goals"],
 .journal-stage[data-journal-view="utilities"] {
-  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_d8ec8d02.png");
+  --scene-image: url("/media/runtime/glory-art-learning-cosmic-library_32c01b1f.webp");
   --scene-position: center;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="notifications"] {
-  --scene-image: url("/media/runtime/glory-art-notifications-bells_c9f077fc.jpg");
+  --scene-image: url("/media/runtime/glory-art-notifications-bells_efc1be48.webp");
   --scene-position: 50% 35%;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="social"] {
-  --scene-image: url("/media/runtime/glory-art-social-dinner-toast_2ed31be6.jpg");
+  --scene-image: url("/media/runtime/glory-art-social-dinner-toast_d665780f.webp");
   --scene-position: center;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="family"] {
-  --scene-image: url("/media/runtime/glory-art-family-outdoor-dinner_e3e474bf.jpg");
+  --scene-image: url("/media/runtime/glory-art-family-outdoor-dinner_4ed3071f.webp");
   --scene-position: 45% center;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="hobbies"] {
-  --scene-image: url("/media/runtime/glory-art-hobbies-painting-together_c90b5c36.jpg");
+  --scene-image: url("/media/runtime/glory-art-hobbies-painting-together_2ceca3e3.webp");
   --scene-position: 40% center;
   --scene-art: #0d0820;
 }
 /* Split out from the group above: each gets its own painting rather than the
    shared placeholder every other page in that list still uses. */
 .journal-stage[data-journal-view="certifications"] {
-  --scene-image: url("/media/runtime/glory-art-certifications-knowledge-bloom_aa4fc761.jpg");
+  --scene-image: url("/media/runtime/glory-art-certifications-knowledge-bloom_c5a5ed3f.webp");
   --scene-position: 50% 30%;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="internships"] {
-  --scene-image: url("/media/runtime/glory-art-internships-pocket-watch_f6055022.jpg");
+  --scene-image: url("/media/runtime/glory-art-internships-pocket-watch_a64e84f0.webp");
   --scene-position: center;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="exportData"] {
-  --scene-image: url("/media/runtime/glory-art-exportdata-memory-path_936ec488.jpg");
+  --scene-image: url("/media/runtime/glory-art-exportdata-memory-path_7ff1f2cf.webp");
   --scene-position: 45% center;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="history"] {
-  --scene-image: url("/media/runtime/glory-art-history-book-maze_781bacc7.jpg");
+  --scene-image: url("/media/runtime/glory-art-history-book-maze_2b5d3bf3.webp");
   --scene-position: 40% center;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="experiences"] {
-  --scene-image: url("/media/runtime/glory-art-experiences-narrative-of-time_34e77024.jpg");
+  --scene-image: url("/media/runtime/glory-art-experiences-narrative-of-time_5d3051f9.webp");
   --scene-position: 50% 30%;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="achievements"] {
-  --scene-image: url("/media/runtime/glory-art-achievements-trophy-gold_38dec420.jpg");
+  --scene-image: url("/media/runtime/glory-art-achievements-trophy-gold_e0c060b5.webp");
   --scene-position: 50% 30%;
   --scene-art: #0d0820;
 }
 .journal-stage[data-journal-view="personalGrowth"] {
-  --scene-image: url("/media/runtime/glory-art-personalgrowth-glass-box_fa19151b.jpg");
+  --scene-image: url("/media/runtime/glory-art-personalgrowth-glass-box_9d735700.webp");
   --scene-position: 45% center;
   --scene-art: #0d0820;
 }
 /* Split out from the group above: Projects gets its own painting rather than
    the shared placeholder every other page in that list still uses. */
 .journal-stage[data-journal-view="projects"] {
-  --scene-image: url("/media/runtime/glory-art-projects-clerk-desk_f5d8d836.jpg");
+  --scene-image: url("/media/runtime/glory-art-projects-clerk-desk_c99f630f.webp");
   --scene-position: 42% center;
   --scene-art: #0d0820;
 }
 /* Split out from the group above: CV gets its own painting rather than the
    shared placeholder every other page in that list still uses. */
 .journal-stage[data-journal-view="cv"] {
-  --scene-image: url("/media/runtime/glory-art-cv-night-desk_c8bff2ca.jpg");
+  --scene-image: url("/media/runtime/glory-art-cv-night-desk_e43f7f5e.webp");
   --scene-position: 45% center;
   --scene-art: #0d0820;
 }
 /* Split out from the group above: Portfolio gets its own painting rather
    than the shared placeholder every other page in that list still uses. */
 .journal-stage[data-journal-view="portfolio"] {
-  --scene-image: url("/media/runtime/glory-art-portfolio-writer-studio_d5f301e3.jpg");
+  --scene-image: url("/media/runtime/glory-art-portfolio-writer-studio_d727c060.webp");
   --scene-position: 42% center;
   --scene-art: #0d0820;
 }
 /* Split out from the group above: Career gets its own painting rather than
    the shared placeholder every other page in that list still uses. */
 .journal-stage[data-journal-view="career"] {
-  --scene-image: url("/media/runtime/glory-art-career-map-desk_63bd2829.png");
+  --scene-image: url("/media/runtime/glory-art-career-map-desk_f1a40af0.webp");
   --scene-position: 40% center;
   --scene-art: #0d0820;
 }
@@ -16718,7 +16718,7 @@ button:focus-visible {
       rgba(15, 4, 28, 0.9) 58%,
       rgba(27, 8, 42, 0.84) 100%
     ),
-    url("/media/runtime/glory-art-contents-moonflower_fc217c99.png") center /
+    url("/media/runtime/glory-art-contents-moonflower_d05b406b.webp") center /
       cover no-repeat !important;
   backdrop-filter: none !important;
   scrollbar-color: rgba(250, 184, 221, 0.68) transparent;
@@ -16836,21 +16836,21 @@ button:focus-visible {
    generated replacements. Keep the image colour unfiltered; only typography
    changes per page to retain contrast. */
 .journal-stage[data-journal-view="water"] {
-  --scene-image: url("/media/runtime/water-starry-ocean-wave_0c0c9848.png");
+  --scene-image: url("/media/runtime/water-starry-ocean-wave_11685d69.webp");
   --scene-art: #07101e;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="reflections"] {
-  --scene-image: url("/media/runtime/reflections-city-at-dusk_81fec51a.png");
+  --scene-image: url("/media/runtime/reflections-city-at-dusk_85c5af83.webp");
   --scene-art: #20415c;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="portraits"] {
-  --scene-image: url("/media/runtime/portraits-magenta-amber-movement_2ee56036.png");
+  --scene-image: url("/media/runtime/portraits-magenta-amber-movement_d08d6d34.webp");
   /* The artwork itself runs magenta to amber; a tall page stretches that
      built-in gradient across its own scroll, and the amber end used to be
      this solid fallback's colour too - so past the image there was nothing
@@ -16862,42 +16862,42 @@ button:focus-visible {
 }
 
 .journal-stage[data-journal-view="workouts"] {
-  --scene-image: url("/media/runtime/workouts-vivid-figure_867db9c4.png");
+  --scene-image: url("/media/runtime/workouts-vivid-figure_35ecb82b.webp");
   --scene-art: #efcf62;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="learning"] {
-  --scene-image: url("/media/runtime/learning-magenta-teal_96d62f79.png");
+  --scene-image: url("/media/runtime/learning-magenta-teal_7f6cce1d.webp");
   --scene-art: #170f21;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="productivity"] {
-  --scene-image: url("/media/runtime/productivity-blue-gold_f0a87eae.png");
+  --scene-image: url("/media/runtime/productivity-blue-gold_6da1484e.webp");
   --scene-art: #193b73;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="goals"] {
-  --scene-image: url("/media/runtime/goals-instruments_6948ad42.png");
+  --scene-image: url("/media/runtime/goals-instruments_3b8713a7.webp");
   --scene-art: #203a56;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="nutrition"] {
-  --scene-image: url("/media/runtime/nutrition-floral-tea-table_82de9b71.png");
+  --scene-image: url("/media/runtime/nutrition-floral-tea-table_5e1b7619.webp");
   --scene-art: #e95b18;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="wellbeing"] {
-  --scene-image: url("/media/runtime/wellbeing-fireplace-reading_06d95e6f.png");
+  --scene-image: url("/media/runtime/wellbeing-fireplace-reading_8caf07c9.webp");
   --scene-art: #e88835;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
@@ -16905,28 +16905,28 @@ button:focus-visible {
 
 /* Newly confirmed exact user-supplied wallpapers. */
 .journal-stage[data-journal-view="digitalLife"] {
-  --scene-image: url("/media/runtime/digital-life-phone-night_61bb6ccc.png");
+  --scene-image: url("/media/runtime/digital-life-phone-night_3354ac39.webp");
   --scene-art: #1f1a19;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="sleep"] {
-  --scene-image: url("/media/runtime/sleep-vermilion-blue_d89dc70d.png");
+  --scene-image: url("/media/runtime/sleep-vermilion-blue_49986987.webp");
   --scene-art: #e65a1b;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="cycle"] {
-  --scene-image: url("/media/runtime/cycle-turquoise-rest_e3eb8806.png");
+  --scene-image: url("/media/runtime/cycle-turquoise-rest_ccb6ae72.webp");
   --scene-art: #18a7d2;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 
 .journal-stage[data-journal-view="reflections"] {
-  --scene-image: url("/media/runtime/reflections-city-at-dusk_81fec51a.png");
+  --scene-image: url("/media/runtime/reflections-city-at-dusk_85c5af83.webp");
   --scene-art: #4e75a9;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
@@ -17487,55 +17487,55 @@ button:focus-visible {
 
 /* Newly confirmed exact user-supplied wallpapers. */
 .journal-stage[data-journal-view="finances"] {
-  --scene-image: url("/media/runtime/finances-magenta-money_cd6d40ce.png");
+  --scene-image: url("/media/runtime/finances-magenta-money_4b422f06.webp");
   --scene-art: #d13a73;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="time"] {
-  --scene-image: url("/media/runtime/time-slate-clocks_e6a20825.png");
+  --scene-image: url("/media/runtime/time-slate-clocks_332884eb.webp");
   --scene-art: #3c536d;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="tasks"] {
-  --scene-image: url("/media/runtime/tasks-teal-lock_7dd469ac.png");
+  --scene-image: url("/media/runtime/tasks-teal-lock_d7837398.webp");
   --scene-art: #164f53;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="courses"] {
-  --scene-image: url("/media/runtime/courses-ivory-hourglass_af6c1d3a.png");
+  --scene-image: url("/media/runtime/courses-ivory-hourglass_ee401a5e.webp");
   --scene-art: #eee8da;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="assignments"] {
-  --scene-image: url("/media/runtime/assignments-amber-rain_9a41248f.png");
+  --scene-image: url("/media/runtime/assignments-amber-rain_d8b8f9b6.webp");
   --scene-art: #d79a20;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="studySessions"] {
-  --scene-image: url("/media/runtime/study-sessions-teal-cafe_8b25f292.png");
+  --scene-image: url("/media/runtime/study-sessions-teal-cafe_2f7e5376.webp");
   --scene-art: #0d4f53;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="exams"] {
-  --scene-image: url("/media/runtime/exams-taupe-rain_10171e3e.png");
+  --scene-image: url("/media/runtime/exams-taupe-rain_653348fa.webp");
   --scene-art: #aaa18d;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="documents"] {
-  --scene-image: url("/media/runtime/documents-teal-library_742d5b14.png");
+  --scene-image: url("/media/runtime/documents-teal-library_cc4daad0.webp");
   --scene-art: #103f47;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
 }
 .journal-stage[data-journal-view="habits"] {
-  --scene-image: url("/media/runtime/habits-ochre-painter_0fe03914.png");
+  --scene-image: url("/media/runtime/habits-ochre-painter_92560c49.webp");
   --scene-art: #c79332;
   --art-copy-wash: transparent;
   --art-work-wash: transparent;
@@ -27153,16 +27153,16 @@ body {
 
 /* Security: supplied artwork remains exact on the editorial page; the review tools stay credential-free on a solid moss field. */
 .journal-stage[data-journal-view="security"] .security-spread .security-intro {
-  background: url("/media/runtime/security-lock-library_c2686f6a.png") center
+  background: url("/media/runtime/security-lock-library_1e2b694d.webp") center
     center / cover no-repeat !important;
 }
 #root
   .journal-stage[data-journal-view="security"]
   .journal-spread.security-spread
   > .spread-page.security-intro {
-  background: url("/media/runtime/security-lock-library_c2686f6a.png") center
+  background: url("/media/runtime/security-lock-library_1e2b694d.webp") center
     center / cover no-repeat !important;
-  background-image: url("/media/runtime/security-lock-library_c2686f6a.png") !important;
+  background-image: url("/media/runtime/security-lock-library_1e2b694d.webp") !important;
 }
 .journal-stage[data-journal-view="security"]
   .security-spread
@@ -27625,7 +27625,7 @@ body {
   .journal-stage[data-journal-view="analytics"]
   .journal-spread.analytics-spread
   > .spread-page.analytics-intro {
-  background: url("/media/runtime/analytics-watchful-sea_b746c178.png") center /
+  background: url("/media/runtime/analytics-watchful-sea_774c0e37.webp") center /
     cover no-repeat !important;
 }
 #root
@@ -28095,7 +28095,7 @@ body {
   .journal-stage[data-journal-view="insights"]
   .journal-spread.insights-spread
   > .spread-page.insights-intro {
-  background: url("/media/runtime/insights-cubist-portrait_61d46bae.png")
+  background: url("/media/runtime/insights-cubist-portrait_fe98dac9.webp")
     center / cover no-repeat !important;
 }
 #root
@@ -28414,7 +28414,7 @@ body {
   .journal-stage[data-journal-view="recommendations"]
   .journal-spread.recommendations-spread
   > .spread-page.recommendations-intro {
-  background-image: url("/media/runtime/recommendations-floral-portrait_a71bc3e6.png") !important;
+  background-image: url("/media/runtime/recommendations-floral-portrait_c1966717.webp") !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;

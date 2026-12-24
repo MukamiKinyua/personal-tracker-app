@@ -61,6 +61,22 @@ import {
   recordMongoJournalEvent,
   upsertMongoJournalState,
 } from "./mongoJournal";
+import {
+  calendarConfigured,
+  calendarStatus,
+  connectUrl,
+  disconnectCalendar,
+  syncCalendar,
+  upcomingEvents,
+} from "./googleCalendar";
+
+const calendarItemSchema = z.object({
+  key: z.string().trim().min(1).max(200),
+  title: z.string().max(300),
+  date: z.string().max(40),
+  atMs: z.number().finite().optional(),
+  timeZone: z.string().trim().min(1).max(64),
+});
 
 const journalScopeSchema = z
   .string()
@@ -288,6 +304,8 @@ export const appRouter = router({
         await purgeDevices(ctx.user.id);
         // Photos and documents backed up to the account go with it.
         await purgeFilesForOwner(ctx.user.id);
+        // A connected Google Calendar: remove its calendar, revoke access.
+        await disconnectCalendar(ctx.user.id).catch(() => undefined);
         await deleteUser(ctx.user.id);
 
         ctx.res.clearCookie(COOKIE_NAME, {
@@ -425,6 +443,28 @@ export const appRouter = router({
           recordMongoJournalEvent(ctx.user.id, input)
         ),
     }),
+  }),
+  /** Opt-in Google Calendar sync; see server/googleCalendar.ts. */
+  calendar: router({
+    status: protectedProcedure.query(({ ctx }) => calendarStatus(ctx.user.id)),
+    connectUrl: protectedProcedure.mutation(async ({ ctx }) => {
+      if (!calendarConfigured()) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Google Calendar isn't set up on this server yet.",
+        });
+      }
+      return { url: await connectUrl(ctx.user.id) };
+    }),
+    sync: protectedProcedure
+      .input(z.object({ items: z.array(calendarItemSchema).max(500) }))
+      .mutation(({ ctx, input }) => syncCalendar(ctx.user.id, input.items)),
+    events: protectedProcedure
+      .input(z.object({ days: z.number().int().min(1).max(31).default(7) }))
+      .query(({ ctx, input }) => upcomingEvents(ctx.user.id, input.days)),
+    disconnect: protectedProcedure.mutation(({ ctx }) =>
+      disconnectCalendar(ctx.user.id)
+    ),
   }),
 });
 

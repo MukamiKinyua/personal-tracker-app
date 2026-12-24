@@ -1,0 +1,92 @@
+/*
+ * One type scale and one set of shared controls for the content side of
+ * every journal page. Measured before: body text ran 7–16px, inputs 9–16px,
+ * buttons 9–16px, headings in three fonts. Special displays (pixel grids,
+ * clocks, calendars, the cycle ring, big stat numbers) keep their own sizes.
+ */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child {
+  --std-title: 16px;
+  --std-body: 12.5px;
+  --std-label: 11.5px;
+  --std-small: 11px;
+  --std-control: 12.5px;
+  --std-button: 12px;
+}
+
+/* Section titles */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  :is(h2, h3, h4):not(:is(.pixels-tracker, .focus-clock, .time-clock-face, .cycle-calendar, .cycle-ring, [class*="cycle-orbit"], [class*="-stat"], [class*="-metric"]) *) {
+  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-size: var(--std-title) !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+}
+
+/* Body copy */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  :is(p, li, dd):not(:is(.pixels-tracker, .focus-clock, .time-clock-face, .cycle-calendar) *) {
+  font-size: var(--std-body) !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+}
+
+/* Field labels */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  :is(label, dt):not(:is(.pixels-tracker, .cycle-calendar) *) {
+  font-size: var(--std-label) !important;
+  font-weight: 800 !important;
+  line-height: 1.4 !important;
+}
+
+/* Fine print */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  small:not(:is(.pixels-tracker, .focus-clock, .time-clock-face, .cycle-calendar) *) {
+  font-size: var(--std-small) !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+}
+
+/* Text fields: one size everywhere */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select) {
+  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-size: var(--std-control) !important;
+  font-weight: 600 !important;
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 0.55rem 0.8rem !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+}
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child textarea {
+  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-size: var(--std-control) !important;
+  font-weight: 600 !important;
+  padding: 0.6rem 0.8rem !important;
+  border-radius: 10px !important;
+  line-height: 1.45 !important;
+}
+
+/* Buttons: one size; icon-only and grid/calendar buttons keep theirs */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  button:not(:is(.pixels-tracker, .cycle-calendar, .focus-clock, .time-clock-face) *):not([aria-label]:not(:has(span, strong, b))):not(:empty):not(.vision-remove) {
+  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-size: var(--std-button) !important;
+  font-weight: 800 !important;
+  min-height: 34px;
+  padding-left: 0.95rem;
+  padding-right: 0.95rem;
+  border-radius: 999px;
+  line-height: 1.2 !important;
+}
+
+/* Shared containers: same padding, corners and spacing on every page */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  > * :is(form, article, section[class]):not(:is(.pixels-tracker, .cycle-calendar) *):not(.pixels-tracker) {
+  border-radius: 16px !important;
+}
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  :is(form, article):not(:is(.pixels-tracker, .cycle-calendar) *) {
+  padding: 1rem !important;
+}

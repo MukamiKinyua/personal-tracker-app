@@ -1,0 +1,260 @@
+/* The dashboard between the cover and the contents. Same wallpaper, overlay
+   and glass cards as the Daily Dashboard in journal.css. */
+.overview-page {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #fffafd;
+  background: #171324;
+  scroll-behavior: smooth;
+}
+.overview-wallpaper {
+  position: fixed;
+  inset: 0;
+  background: url("/media/runtime/glory-dashboard-wallpaper_864940e0.webp") center/cover;
+  animation: slow-float 18s ease-in-out infinite alternate;
+}
+.overview-overlay {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(135deg, rgba(13, 7, 28, 0.88), rgba(44, 20, 69, 0.66) 48%, rgba(8, 20, 44, 0.5)),
+    radial-gradient(circle at 88% 16%, rgba(234, 47, 152, 0.28), transparent 32%);
+}
+.overview-content {
+  position: relative;
+  z-index: 2;
+  /* Uses the whole width; the side margins grow with the screen instead of
+     the content stopping at a fixed width in the middle. */
+  width: 100%;
+  margin: 0;
+  padding: clamp(4.5rem, 7vw, 5.5rem) clamp(1.25rem, 4vw, 5rem) 4rem;
+}
+.overview-actions {
+  top: 1.5rem;
+}
+.overview-kicker {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #f5c4e2;
+  margin: 0 0 1rem;
+}
+.overview-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.overview-heading h2 {
+  font-family: "Playfair Display", serif;
+  font-size: clamp(2.5rem, 4.2vw, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.overview-heading h2 em {
+  color: #ffc0e0;
+  font-weight: 500;
+}
+.overview-heading p {
+  color: rgba(255, 248, 255, 0.77);
+  margin: 0.8rem 0 0;
+}
+.overview-contents-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #2e1d48;
+  background: #fff6fb;
+  border-radius: 999px;
+  padding: 0.68rem 0.95rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 14px 28px rgba(9, 3, 20, 0.18);
+  cursor: pointer;
+}
+.overview-nav {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 5;
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin: 2rem 0 0;
+  padding: 0.6rem;
+  background: rgba(20, 10, 36, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 999px;
+}
+.overview-nav button {
+  color: rgba(255, 248, 255, 0.85);
+  background: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+}
+.overview-nav button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.overview-section-label {
+  margin: 2.4rem 0 0.8rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  scroll-margin-top: 4.5rem;
+}
+.overview-section-label h3 {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+}
+.overview-section-label h3 em {
+  color: #ffc0e0;
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  margin-left: 0.5rem;
+  font-family: "DM Sans", sans-serif;
+  font-style: normal;
+}
+.overview-section-label span {
+  font-size: 0.7rem;
+  color: rgba(255, 225, 246, 0.6);
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 0.85rem;
+}
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 110px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  padding: 1rem 1.1rem;
+  background: rgba(255, 252, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 15px 35px rgba(8, 3, 23, 0.1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background 160ms ease, transform 160ms ease;
+}
+.overview-card:hover {
+  background: rgba(255, 252, 255, 0.18);
+  transform: translateY(-1px);
+}
+.overview-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.overview-card-label {
+  font-family: "Playfair Display", serif;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.overview-card-note {
+  margin-top: auto;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: rgba(255, 225, 246, 0.65);
+}
+@media (max-width: 620px) {
+  .overview-nav {
+    border-radius: 16px;
+  }
+}
+
+/* ----------------------------------------------------------------------
+   Page turns to and from the dashboard. Only the dashboard's own turns are
+   matched here: either the destination is the dashboard (.to-overview) or
+   the leaf is carrying the dashboard as the page it lifts off. The other
+   turns, and the shared leaf geometry in journal.css, are left as they are.
+   ---------------------------------------------------------------------- */
+.page-flip.to-overview .flip-p1 > div,
+.page-flip.to-overview .flip-p3 > div,
+.page-flip .flip-p1 > div:has(.journal-stage[data-journal-view="overview"]),
+.page-flip:has(.flip-p1 .journal-stage[data-journal-view="overview"]) .flip-p3 > div {
+  background:
+    linear-gradient(135deg, rgba(13, 7, 28, 0.88), rgba(44, 20, 69, 0.66) 48%, rgba(8, 20, 44, 0.5)),
+    url("/media/runtime/glory-dashboard-wallpaper_864940e0.webp") center / cover no-repeat !important;
+  box-shadow:
+    0 18px 36px rgba(8, 2, 25, 0.42),
+    inset -18px 0 28px rgba(7, 2, 24, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+.page-flip.to-overview .flip-p2 > div {
+  background:
+    linear-gradient(135deg, rgba(13, 7, 28, 0.88), rgba(44, 20, 69, 0.66) 48%, rgba(8, 20, 44, 0.5)),
+    url("/media/runtime/glory-dashboard-wallpaper_864940e0.webp") center / cover no-repeat !important;
+}
+/* The copied dashboard fills the leaf exactly like the cover does. */
+.page-flip .flip-face-content > .journal-stage > .overview-page {
+  height: 100vh;
+  overflow: hidden;
+}
+/* On the turning leaf the copy sits inside a transformed, clipped face:
+   fixed layers and backdrop blur do not survive there, so the copy uses
+   static versions of them. */
+.page-flip .overview-page {
+  position: relative;
+}
+.page-flip .overview-wallpaper,
+.page-flip .overview-overlay {
+  position: absolute;
+  animation: none;
+}
+.page-flip .overview-page * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.page-flip .overview-page .overview-card,
+.page-flip .overview-page .dashboard-card {
+  background: rgba(60, 34, 92, 0.72);
+}
+.page-flip .overview-page .overview-nav {
+  background: rgba(20, 10, 36, 0.8);
+}
+
+/* The live "today" cards reuse the Daily Dashboard's grid; on this page
+   they flow into as many columns as the screen has room for. */
+.overview-today .dashboard-grid {
+  margin-top: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+}
+
+/* Read-only agenda from the user's own Google Calendar. */
+.overview-calendar {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(255, 246, 251, 0.22);
+  border-radius: 13px;
+  background: rgba(20, 10, 36, 0.55);
+  color: #fff6fb;
+}
+.overview-calendar h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.overview-calendar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.overview-calendar li { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.overview-calendar li span, .overview-calendar small { opacity: 0.75; font-size: 0.85rem; }

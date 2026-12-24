@@ -9,6 +9,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { storagePut } from "../storage";
 import { registerFileRoutes } from "../filesRoutes";
+import { registerCalendarRoutes } from "../googleCalendar";
 import compression from "compression";
 import {
   DOCUMENT_UPLOAD_MAX_BYTES,
@@ -54,6 +55,7 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerFileRoutes(app);
+  registerCalendarRoutes(app);
   app.post(
     `/api/documents/upload`,
     express.raw({ type: "*/*", limit: `${DOCUMENT_UPLOAD_MAX_BYTES}b` }),
