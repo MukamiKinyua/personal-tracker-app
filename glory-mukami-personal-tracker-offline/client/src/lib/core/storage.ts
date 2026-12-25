@@ -311,6 +311,11 @@ export function usageShare(status: StorageStatus): number | null {
   return Math.round((status.usageBytes / status.quotaBytes) * 100);
 }
 
+/** Keys kept in the store itself: "records:<owner>", "preferences:<owner>", "sync:<owner>", "device", and the timers registry. */
+export function isRecordStoreKey(key: string) {
+  return key === "device" || key === "timers" || /^(records|preferences|sync):/.test(key);
+}
+
 /**
  * Moves anything found in the old localStorage keys into the new store.
  *
@@ -327,11 +332,33 @@ export async function migrateFromLocalStorage(
   if (typeof window === "undefined" || !window.localStorage) {
     return { moved, failed };
   }
+  // The localStorage fallback store *is* these keys: "moving" them would
+  // write each one onto itself and then delete it.
+  if (store.kind === "localstorage") return { moved, failed };
 
   const keys: string[] = [];
   for (let index = 0; index < window.localStorage.length; index += 1) {
     const key = window.localStorage.key(index);
-    if (key?.startsWith(prefix)) keys.push(key);
+    // Only the record store's own keys move. Page workspaces
+    // ("habits:<owner>", "courses:<owner>", …) are read from localStorage by
+    // useMongoJournalScope and must stay there.
+    if (key?.startsWith(prefix) && isRecordStoreKey(key.slice(prefix.length)))
+      keys.push(key);
+  }
+
+  // Undo the earlier over-eager migration: page workspaces that were moved
+  // into the store are put back where their pages look for them.
+  try {
+    for (const key of await store.keys()) {
+      if (isRecordStoreKey(key)) continue;
+      if (window.localStorage.getItem(prefix + key) !== null) continue;
+      const value = await store.get(key);
+      if (value === undefined) continue;
+      window.localStorage.setItem(prefix + key, JSON.stringify(value));
+      await store.delete(key);
+    }
+  } catch {
+    // Restoring is best effort; the copy in the store is kept on failure.
   }
 
   for (const fullKey of keys) {
