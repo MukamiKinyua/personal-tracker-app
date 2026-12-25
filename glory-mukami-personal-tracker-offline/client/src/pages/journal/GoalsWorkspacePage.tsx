@@ -553,9 +553,10 @@ export function GoalsWorkspacePage({
                         addDraftMilestone();
                       }
                     }}
+                    aria-label="Add a marker along the way"
                     placeholder="Add a marker along the way"
                   />
-                  <button type="button" onClick={addDraftMilestone}>
+                  <button type="button" onClick={addDraftMilestone} aria-label="Add marker">
                     <Plus size={14} />
                   </button>
                 </div>

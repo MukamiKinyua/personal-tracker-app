@@ -58,7 +58,8 @@ export type ScopeTotal = {
 /** Which body field carries the scope's headline number, and its unit. */
 const MEASURES: Record<string, { field: string; unit: string }> = {
   water: { field: "amountMl", unit: "ml" },
-  sleep: { field: "minutes", unit: "minutes" },
+  // Sleep records store `hours` (see SleepPage); reading "minutes" found nothing.
+  sleep: { field: "hours", unit: "hours" },
   focus: { field: "minutes", unit: "minutes" },
   movement: { field: "minutes", unit: "minutes" },
   "learning-session": { field: "minutes", unit: "minutes" },

@@ -73,6 +73,7 @@ export const groups: ContentsGroup[] = [
     eyebrow: "plan & move",
     icon: CalendarDays,
     items: [
+      { label: "Calendar", view: "calendar", note: "every date in one place" },
       { label: "Tasks", view: "tasks", note: "capture & complete" },
       { label: "Time", view: "time", note: "shape your day" },
       {
@@ -609,7 +610,6 @@ export function PixelsGrid({
                   key={`${monthIndex}-${day}`}
                   aria-label={label}
                   title={label}
-                  aria-pressed={Boolean(fill)}
                   style={fill ? { background: fill } : undefined}
                   onClick={() =>
                     store.update(tracker, monthIndex, day, selectedColor)
@@ -729,7 +729,7 @@ export function JournalActions({
 
   return (
     <div className="journal-actions" aria-label="Journal navigation">
-      <button className="journal-action" onClick={onCover} type="button">
+      <button className="journal-action" onClick={onCover} type="button" aria-label="Cover">
         <HomeIcon size={15} />
         <span>Cover</span>
       </button>
@@ -741,6 +741,7 @@ export function JournalActions({
           (nav ? () => nav.turnTo("overview", "backward") : onContents)
         }
         type="button"
+        aria-label="Dashboard"
       >
         <LayoutDashboard size={15} />
         <span>Dashboard</span>

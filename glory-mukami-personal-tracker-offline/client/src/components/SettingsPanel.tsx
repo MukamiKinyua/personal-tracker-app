@@ -180,6 +180,7 @@ export function SettingsPanel() {
           <div className="settings-add">
             <input
               value={priorityName}
+              aria-label="Reminder label"
               placeholder="School, Exercise, Family…"
               onChange={event => setPriorityName(event.target.value)}
               onKeyDown={event => {
@@ -349,6 +350,7 @@ export function SettingsPanel() {
               until
               <input
                 type="time"
+                aria-label="Quiet hours end"
                 value={preferences.notifications.quietHoursEnd}
                 onChange={event =>
                   journal.updatePreferences({

@@ -1,3 +1,4 @@
+import { rememberView } from "@/lib/recentViews";
 import {
   lazy as lazyPage,
   Suspense as PageSuspense,
@@ -43,6 +44,7 @@ const journalPageLoaders = {
   AchievementsPage: () => import("./journal/AchievementsPage"),
   AnalyticsPage: () => import("./journal/AnalyticsPage"),
   AnnualPortraitPage: () => import("./journal/AnnualPortraitPage"),
+  CalendarPage: () => import("./journal/CalendarPage"),
   CareerPage: () => import("./journal/CareerPage"),
   CertificationsPage: () => import("./journal/CertificationsPage"),
   CourseWorkspacePage: () => import("./journal/CourseWorkspacePage"),
@@ -157,6 +159,7 @@ const HobbiesPage = lazyJournalPage("HobbiesPage");
 const VisionBoardPage = lazyJournalPage("VisionBoardPage");
 const InsightsPage = lazyJournalPage("InsightsPage");
 const IntegrationsPage = lazyJournalPage("IntegrationsPage");
+const CalendarPage = lazyJournalPage("CalendarPage");
 const InternshipsPage = lazyJournalPage("InternshipsPage");
 const LearningWorkbenchPage = lazyJournalPage("LearningWorkbenchPage");
 const NotificationPreviewPage = lazyJournalPage("NotificationPreviewPage");
@@ -224,6 +227,7 @@ const viewTitles: Record<View, string> = {
   studySessions: "Study Sessions",
   goals: "Goals",
   time: "Time",
+  calendar: "Calendar",
   finances: "Finances",
   documents: "Documents",
   security: "Security",
@@ -880,6 +884,10 @@ export default function Home() {
   const [mobileContentsOpen, setMobileContentsOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [activePage, setActivePage] = useState<View>("overview");
+  // Pages visited, newest first, for search's "Recent" list.
+  useEffect(() => {
+    rememberView(view);
+  }, [view]);
   const [contentsPreferences, setContentsPreferences] = useState({
     expandedGroup: "Body",
     lastVisitedPage: "overview" as View,
@@ -1208,7 +1216,9 @@ export default function Home() {
     const now = new Date();
     const record = {
       ...activity,
-      id: `${Date.now()}-${insightActivity.length}`,
+      // The random part keeps two activities logged in the same moment
+      // (one action can log more than one) from sharing an id.
+      id: `${Date.now()}-${insightActivity.length}-${Math.random().toString(36).slice(2, 8)}`,
       // A real instant, not "Sep 13": History sorts on it and every
       // reader formats it. recordedOn is the local calendar day the
       // period filters key on; the UTC day was a day early east of
@@ -2073,6 +2083,14 @@ export default function Home() {
             setLocalReminders={setLocalReminders}
             onContents={() => turnTo("contents", "backward")}
             onCover={() => turnTo("cover", "backward")}
+          />
+        );
+      case "calendar":
+        return (
+          <CalendarPage
+            onContents={() => turnTo("contents", "backward")}
+            onCover={() => turnTo("cover", "backward")}
+            onNavigate={destination => turnTo(destination as View)}
           />
         );
       case "integrations":

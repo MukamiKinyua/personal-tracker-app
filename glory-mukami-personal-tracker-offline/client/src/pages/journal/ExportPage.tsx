@@ -76,6 +76,7 @@ export function ExportPage({
     analytics: "Analytics view",
     integrations: "Integrations notes",
     export: "Export choices",
+    "calendar-events": "Calendar events",
   };
   const workspaces = useMemo(() => {
     const found: Array<{

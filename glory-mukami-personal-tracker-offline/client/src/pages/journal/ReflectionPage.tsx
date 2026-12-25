@@ -424,6 +424,7 @@ export function ReflectionPage({
           <input
             value={archiveQuery}
             onChange={event => setArchiveQuery(event.target.value)}
+            aria-label="Search your reflections"
             placeholder="Search your reflections"
           />
           {archiveEntries.length === 0 ? (

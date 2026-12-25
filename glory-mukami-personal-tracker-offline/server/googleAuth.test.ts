@@ -155,4 +155,18 @@ describe("google configuration", () => {
     // Correct claims are not enough; the signature must be Google's.
     await expect(auth.verifyGoogleIdToken(forged)).rejects.toThrow();
   });
+
+  it("answers a malformed or forged sign-in with 401, not a server error", async () => {
+    process.env.GOOGLE_CLIENT_ID = "example.apps.googleusercontent.com";
+    await expect(auth.signInWithGoogle("abc.def.ghi")).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      message: "That Google sign-in could not be verified.",
+    });
+  });
+
+  it("still reports a server that is not set up as a server problem", async () => {
+    delete process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_ID_ANDROID;
+    await expect(auth.signInWithGoogle("abc.def.ghi")).rejects.toThrow(/not configured/i);
+  });
 });

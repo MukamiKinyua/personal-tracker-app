@@ -29,7 +29,14 @@ import {
 } from "./mongoFiles";
 
 async function callerId(req: Request, res: Response): Promise<number | null> {
-  const user = await authenticateUser(req);
+  let user;
+  try {
+    user = await authenticateUser(req);
+  } catch {
+    // A valid session the database could not confirm: retry, not sign in.
+    res.status(503).json({ error: "database-unavailable" });
+    return null;
+  }
   if (!user?.id) {
     res.status(401).json({ error: "sign-in-required" });
     return null;

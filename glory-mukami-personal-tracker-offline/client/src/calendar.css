@@ -1,0 +1,789 @@
+/* Calendar page. Liquid glass on a solid deep-indigo page; no gradients.
+   Category colours come in as --cal-color and always sit beside a text label. */
+
+.journal-stage[data-journal-view="calendar"] {
+  --scene-image: url("/media/runtime/time-slate-clocks_332884eb.webp");
+  --scene-art: #211c38;
+  --art-copy-wash: transparent;
+  --art-work-wash: transparent;
+}
+html body #root#root#root#root .journal-stage[data-journal-view="calendar"] .journal-spread > .spread-page:last-child {
+  background: #211c38 !important;
+  background-image: none !important;
+}
+
+html body #root#root#root#root .journal-stage .calendar-spread {
+  --cal-ink: #fffaf2;
+  --cal-muted: rgba(255, 250, 242, 0.76);
+  --cal-line: rgba(255, 255, 255, 0.14);
+  --cal-glass: rgba(10, 6, 24, 0.42);
+  --cal-glass-strong: rgba(10, 6, 24, 0.62);
+  --cal-accent: #f4c35a;
+  --cal-btn-line: rgba(255, 250, 242, 0.42);
+}
+
+/* ---------- intro page */
+html body #root#root#root#root .journal-stage .calendar-spread .calendar-glance {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(10, 6, 24, 0.55);
+  font: 700 13px/1.3 "DM Sans", system-ui, sans-serif;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .calendar-glance b {
+  font-size: 17px;
+  color: var(--cal-accent) !important;
+  -webkit-text-fill-color: var(--cal-accent) !important;
+}
+
+/* ---------- workbench */
+html body #root#root#root#root .journal-stage .calendar-spread .calendar-workbench {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .calendar-workbench :is(p, span, small, b, label, h3, li, em, strong) {
+  text-shadow: none;
+}
+
+/* Every button on the page: a dark glass pill with a light outline. */
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  padding: 0.35rem 0.9rem !important;
+  border: 1px solid var(--cal-btn-line) !important;
+  border-radius: 999px !important;
+  background: var(--cal-glass-strong) !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+  font: 700 12.5px/1.2 "DM Sans", system-ui, sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button:hover:not(:disabled) {
+  background: rgba(10, 6, 24, 0.82) !important;
+  border-color: rgba(255, 250, 242, 0.7) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button:focus-visible {
+  outline: 2px solid var(--cal-accent) !important;
+  outline-offset: 2px;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button:disabled {
+  opacity: 0.5 !important;
+  cursor: default;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-primary {
+  background: #fffaf2 !important;
+  border-color: #fffaf2 !important;
+  color: #211c38 !important;
+  -webkit-text-fill-color: #211c38 !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-primary:hover {
+  background: #f1e9dc !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-remove {
+  border-color: rgba(255, 201, 214, 0.5) !important;
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+
+/* Inputs */
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100% !important;
+  min-height: 38px;
+  padding: 0.45rem 0.7rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  border-radius: 12px !important;
+  background: rgba(10, 6, 24, 0.55) !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+  font: 600 13px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color-scheme: dark;
+  box-shadow: none !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench :is(input, select, textarea)::placeholder {
+  color: rgba(255, 250, 242, 0.55) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.55) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--cal-accent) !important;
+  outline-offset: 1px;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  accent-color: var(--cal-accent);
+}
+
+/* Shared panels */
+html body #root#root#root#root .journal-stage .calendar-spread :is(.cal-toolbar, .cal-form, .cal-body) {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--cal-line);
+  border-radius: 18px;
+  background: var(--cal-glass);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-section-head > span {
+  font: 800 11px/1.3 "DM Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-section-head > small {
+  font: 600 11.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+
+/* ---------- toolbar */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-views {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border: 1px solid var(--cal-line);
+  border-radius: 999px;
+  background: rgba(10, 6, 24, 0.5);
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-views button {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-views button.is-active {
+  background: #fffaf2 !important;
+  color: #211c38 !important;
+  -webkit-text-fill-color: #211c38 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-nav > button:not(.cal-today-btn) {
+  width: 36px !important;
+  padding: 0 !important;
+  font-size: 18px !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-title {
+  flex: 1 1 160px;
+  margin: 0 0 0 0.3rem !important;
+  font: 800 17px/1.25 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread :is(.cal-jump, .cal-search, .cal-field) {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  font: 700 11.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+  text-transform: none !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread :is(.cal-jump, .cal-search) > span {
+  font-size: 11px;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-field small {
+  font-weight: 600;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-tools .cal-new {
+  min-height: 38px !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--cal-line);
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-filters button {
+  min-height: 32px !important;
+  padding: 0.25rem 0.7rem !important;
+  font-size: 12px !important;
+  opacity: 1 !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-filters button:not(.is-on) {
+  border-style: dashed !important;
+  border-color: rgba(255, 250, 242, 0.32) !important;
+  background: transparent !important;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+  text-decoration: line-through;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-filters button i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cal-color);
+  flex: none;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-filters button:not(.is-on) i {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--cal-color);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-filters button small {
+  font: 800 11px/1 "DM Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread :is(.cal-toggle, .cal-check) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 700 12px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+  text-transform: none !important;
+  cursor: pointer;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-toggle { margin-left: auto; }
+
+/* ---------- form */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  border-color: rgba(244, 195, 90, 0.55);
+  scroll-margin-top: 12px;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-form > :is(.is-wide, .cal-section-head) { grid-column: 1 / -1; }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread :is(.cal-hint, .cal-error, .cal-empty, .cal-footnote) {
+  margin: 0 !important;
+  font: 600 12px/1.45 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-error {
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-footnote { padding: 0 0.3rem; }
+
+/* ---------- month */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-month {
+  display: grid;
+  gap: 4px;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-month-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-month-head > span {
+  padding: 0.2rem 0;
+  text-align: center;
+  font: 800 10.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-cell {
+  display: grid !important;
+  grid-template-rows: auto 1fr;
+  justify-items: start;
+  align-items: start;
+  min-height: 58px !important;
+  padding: 0.35rem 0.4rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 10px !important;
+  background: rgba(255, 250, 242, 0.05) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-cell.is-outside {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-cell.is-outside .cal-cell-num {
+  color: rgba(255, 250, 242, 0.5) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.5) !important;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-cell.is-selected {
+  border: 2px solid #fffaf2 !important;
+  background: rgba(255, 250, 242, 0.12) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-cell-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font: 800 12.5px/1 "DM Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+/* Today: a filled gold disc on the number — distinct from the white selection ring. */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-cell.is-today .cal-cell-num {
+  background: var(--cal-accent);
+  color: #211c38 !important;
+  -webkit-text-fill-color: #211c38 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-cell-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: end;
+  gap: 3px;
+  margin-top: 0.25rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-cell-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(10, 6, 24, 0.9);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-cell-dots small {
+  margin-left: 1px;
+  font: 800 10px/1 "DM Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--cal-line);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel-head > div:first-child {
+  display: grid;
+  gap: 0.1rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel-head b {
+  font: 800 14px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel-head small {
+  font: 600 11.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* ---------- item rows (every view) */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-list {
+  list-style: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid;
+  gap: 0.4rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 0.35rem 0.6rem;
+  align-items: start;
+  padding: 0.55rem 0.65rem 0.55rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid var(--cal-color);
+  border-radius: 12px;
+  background: rgba(255, 250, 242, 0.05);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-time {
+  padding-top: 0.1rem;
+  font: 800 11.5px/1.3 "DM Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-copy > b {
+  font: 700 13px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+  overflow-wrap: anywhere;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item.is-done .cal-item-copy > b {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 250, 242, 0.55);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item.is-logged .cal-item-copy > b { text-decoration: none; }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-copy > small {
+  font: 600 11px/1.4 "DM Sans", system-ui, sans-serif !important;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-cat {
+  font-weight: 800;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-badges:empty { display: none; }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-badge {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid rgba(255, 250, 242, 0.35);
+  border-radius: 999px;
+  font: 800 10.5px/1.4 "DM Sans", system-ui, sans-serif;
+  font-style: normal;
+  color: var(--cal-ink) !important;
+  -webkit-text-fill-color: var(--cal-ink) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-badge.is-overdue {
+  border-color: rgba(255, 201, 214, 0.7);
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-badge.is-due {
+  border-color: rgba(244, 195, 90, 0.7);
+  color: #fbe2a6 !important;
+  -webkit-text-fill-color: #fbe2a6 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-badge.is-done {
+  border-color: rgba(143, 214, 152, 0.7);
+  color: #c9f0cf !important;
+  -webkit-text-fill-color: #c9f0cf !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-badge.is-overlap {
+  border-style: dashed;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-item-actions button {
+  min-height: 32px !important;
+  padding: 0.25rem 0.75rem !important;
+  font-size: 12px !important;
+}
+
+/* ---------- week */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week {
+  display: grid;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week-day {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(10, 6, 24, 0.3);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week-day.is-today {
+  border-color: rgba(244, 195, 90, 0.7);
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-week-date {
+  gap: 0.45rem !important;
+  padding: 0.25rem 0.75rem !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week-date span {
+  font: 700 11.5px/1 "DM Sans", system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week-date b {
+  font: 800 15px/1 "DM Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-add-small {
+  margin-left: auto;
+  min-height: 32px !important;
+  padding: 0.25rem 0.75rem !important;
+  font-size: 12px !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-today-chip {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--cal-accent);
+  font: 800 10.5px/1.4 "DM Sans", system-ui, sans-serif;
+  font-style: normal;
+  color: #211c38 !important;
+  -webkit-text-fill-color: #211c38 !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-week-day .cal-empty { padding-left: 0.2rem; }
+
+/* ---------- day */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day {
+  display: grid;
+  gap: 0.9rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread :is(.cal-allday, .cal-timeline, .cal-day-list) {
+  display: grid;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-hours {
+  position: relative;
+  margin-left: 0;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-hour {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  display: block !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  width: 100% !important;
+  text-align: left;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-hour:hover {
+  background: rgba(255, 250, 242, 0.05) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-hour > span {
+  position: absolute;
+  top: 3px;
+  left: 2px;
+  font: 700 10.5px/1 "DM Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-blocks {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 48px;
+  right: 0;
+  pointer-events: none;
+}
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-block {
+  position: absolute !important;
+  display: grid !important;
+  align-content: start;
+  justify-items: start;
+  gap: 0.1rem;
+  min-height: 0 !important;
+  padding: 0.3rem 0.5rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-left: 4px solid var(--cal-color) !important;
+  border-radius: 8px !important;
+  background: rgba(10, 6, 24, 0.85) !important;
+  overflow: hidden;
+  text-align: left;
+  pointer-events: auto;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-block b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 12px/1.25 "DM Sans", system-ui, sans-serif;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-block small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 10.5px/1.25 "DM Sans", system-ui, sans-serif;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-block.is-done b { text-decoration: line-through; }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-now {
+  position: absolute;
+  left: 44px;
+  right: 0;
+  height: 0;
+  border-top: 2px solid var(--cal-accent);
+  z-index: 2;
+  pointer-events: none;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-now span {
+  position: absolute;
+  right: 0;
+  top: -0.7rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--cal-accent);
+  font: 800 10px/1.4 "DM Sans", system-ui, sans-serif;
+  color: #211c38 !important;
+  -webkit-text-fill-color: #211c38 !important;
+}
+
+/* ---------- agenda */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-agenda {
+  display: grid;
+  gap: 0.8rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-agenda-day {
+  display: grid;
+  gap: 0.45rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-agenda-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-agenda-more {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------- narrow */
+@media (max-width: 560px) {
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-tools .cal-new {
+    grid-column: 1 / -1;
+  }
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-toggle { margin-left: 0; }
+  html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-cell {
+    min-height: 46px !important;
+    padding: 0.25rem !important;
+  }
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-cell-num {
+    min-width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-item-actions { grid-column: 1; }
+}
+
+/* The page's painted circle and light streak sit behind the toolbar; like the
+   other planning pages, the calendar keeps a plain page. */
+.journal-stage[data-journal-view="calendar"] .journal-spread > .spread-page::before,
+.journal-stage[data-journal-view="calendar"] .journal-spread > .spread-page::after {
+  display: none !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .calendar-glance,
+html body #root#root#root#root .journal-stage .calendar-spread .calendar-glance * {
+  text-shadow: none !important;
+}
+
+/* Item rows: colour edge always visible; actions to the right when there is room. */
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-list > li.cal-item {
+  grid-template-columns: 64px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  margin: 0 !important;
+  padding: 0.5rem 0.6rem 0.5rem 0.7rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-left: 4px solid var(--cal-color) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 250, 242, 0.05) !important;
+  box-shadow: none !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-time { align-self: start; padding-top: 0.15rem; }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item.is-logged .cal-item-time {
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-item-actions {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+@media (max-width: 560px) {
+  html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-list > li.cal-item {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.3rem !important;
+  }
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-item-actions {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
+}
+
+/* Lanes for overlapping blocks come in as variables so the page-wide button
+   sizing can't collapse them to their text width. */
+html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .calendar-workbench button.cal-block {
+  left: var(--cal-left, 2px) !important;
+  width: var(--cal-width, calc(100% - 4px)) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-panel-head > div:first-child { gap: 0.3rem; }
+
+/* Timeline view, and five view tabs instead of four. */
+html body #root#root#root#root .journal-stage .calendar-spread .cal-toolbar > .cal-views {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-timeline-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.6rem;
+}
+html body #root#root#root#root .journal-stage .calendar-spread .cal-spans { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-day-count {
+  font: 800 11px/1 "DM Sans", system-ui, sans-serif;
+  color: var(--cal-muted) !important;
+  -webkit-text-fill-color: var(--cal-muted) !important;
+}
+html body #root#root#root#root .journal-stage .calendar-spread [hidden] { display: none !important; }
+html body #root#root#root#root .journal-stage .calendar-spread .cal-tools:has(.cal-jump[hidden]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@media (max-width: 560px) {
+  html body #root#root#root#root .journal-stage .calendar-spread .cal-timeline-tools { grid-template-columns: minmax(0, 1fr); }
+  html body #root#root#root#root .journal-stage.journal-stage .calendar-spread .cal-toolbar > .cal-views button {
+    padding: 0.35rem 0.3rem !important;
+    font-size: 11.5px !important;
+  }
+}

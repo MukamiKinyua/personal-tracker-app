@@ -7,6 +7,7 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
+import { installSubmitGuard } from "./lib/submitGuard";
 import { startLogin } from "./const";
 import "./fonts.css";
 import "./index.css";
@@ -96,6 +97,8 @@ if (import.meta.env.PROD && !isNative() && "serviceWorker" in navigator) {
       .catch(error => console.warn("[offline] service worker not registered", error));
   });
 }
+
+installSubmitGuard();
 
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>

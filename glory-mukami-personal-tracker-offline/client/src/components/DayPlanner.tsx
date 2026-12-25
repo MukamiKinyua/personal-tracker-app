@@ -93,6 +93,7 @@ export function DayPlanner() {
       <div className="planner-add">
         <input
           value={title}
+          aria-label="What this hour is for"
           placeholder="What is this hour for?"
           onChange={event => setTitle(event.target.value)}
           onKeyDown={event => {
@@ -122,7 +123,7 @@ export function DayPlanner() {
         </p>
       ) : null}
 
-      <div className="planner-grid">
+      <div className="planner-grid" tabIndex={0} role="region" aria-label="Hours of the day">
         {rows
           .filter(
             row => row.hour >= DEFAULT_DAY_START && row.hour <= DEFAULT_DAY_END

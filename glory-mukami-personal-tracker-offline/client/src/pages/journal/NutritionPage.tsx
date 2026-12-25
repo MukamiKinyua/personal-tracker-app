@@ -239,6 +239,7 @@ export function NutritionPage({
             <input
               value={intention}
               onChange={event => setIntention(event.target.value)}
+              aria-label="Nutrition focus"
               placeholder="e.g. Make lunches easier"
             />
           </div>
@@ -247,6 +248,7 @@ export function NutritionPage({
             <input
               value={reflection}
               onChange={event => setReflection(event.target.value)}
+              aria-label="What made eating easier lately"
               placeholder="What made eating easier lately?"
             />
           </div>
@@ -458,14 +460,17 @@ export function NutritionPage({
             <input
               value={groceryTitle}
               onChange={event => setGroceryTitle(event.target.value)}
+              aria-label="Grocery item"
               placeholder="Ingredient or household food"
             />
             <input
               value={groceryQuantity}
               onChange={event => setGroceryQuantity(event.target.value)}
+              aria-label="Quantity"
               placeholder="Quantity"
             />
             <select
+              aria-label="Grocery category"
               value={groceryCategory}
               onChange={event => setGroceryCategory(event.target.value)}
             >

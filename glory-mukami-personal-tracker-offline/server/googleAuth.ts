@@ -13,7 +13,8 @@
  * design depends on.
  */
 
-import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
+import { TRPCError } from "@trpc/server";
+import { createRemoteJWKSet, errors as joseErrors, jwtVerify, SignJWT } from "jose";
 import { ENV } from "./_core/env";
 import { findOrCreateUser, type StoredUser } from "./mongoUsers";
 
@@ -86,7 +87,15 @@ export async function verifyGoogleIdToken(
 }
 
 export async function signInWithGoogle(idToken: string): Promise<StoredUser> {
-  const identity = await verifyGoogleIdToken(idToken);
+  let identity: Awaited<ReturnType<typeof verifyGoogleIdToken>>;
+  try {
+    identity = await verifyGoogleIdToken(idToken);
+  } catch (error) {
+    // A token that fails verification is the caller's problem, not the
+    // server's: answer 401 without passing the library's message along.
+    if (!(error instanceof joseErrors.JOSEError)) throw error;
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "That Google sign-in could not be verified." });
+  }
 
   return findOrCreateUser({
     provider: "google",

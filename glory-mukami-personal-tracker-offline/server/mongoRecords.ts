@@ -226,7 +226,6 @@ export async function pushRecords(
 
   let nextSeq = await reserveSeq(counters, ownerId, writes.length);
   const outcomes: PushOutcome[] = [];
-  const operations: Array<Parameters<typeof records.bulkWrite>[0][number]> = [];
   let highestSeq = 0;
 
   for (const write of writes) {
@@ -254,45 +253,73 @@ export async function pushRecords(
 
     const seq = nextSeq;
     nextSeq += 1;
-    highestSeq = Math.max(highestSeq, seq);
     const revision = write.baseRevision + 1;
 
-    operations.push({
-      updateOne: {
-        filter: { ownerId, recordId: write.recordId },
-        update: {
-          $set: {
-            ownerId,
-            recordId: write.recordId,
-            scope: write.scope,
-            body: write.body,
-            period: write.period,
-            source: write.source,
-            revision,
-            createdAt: write.createdAt,
-            updatedAt: write.updatedAt,
-            // Only set when present, so an absent optional stays absent
-            // rather than being stored as an explicit null.
-            ...(write.deletedAt ? { deletedAt: write.deletedAt } : {}),
-            ...(write.provider ? { provider: write.provider } : {}),
-            ...(write.externalId ? { externalId: write.externalId } : {}),
-            seq,
-          },
-        },
-        upsert: true,
+    const update = {
+      $set: {
+        ownerId,
+        recordId: write.recordId,
+        scope: write.scope,
+        body: write.body,
+        period: write.period,
+        source: write.source,
+        revision,
+        createdAt: write.createdAt,
+        updatedAt: write.updatedAt,
+        // Only set when present, so an absent optional stays absent
+        // rather than being stored as an explicit null.
+        ...(write.deletedAt ? { deletedAt: write.deletedAt } : {}),
+        ...(write.provider ? { provider: write.provider } : {}),
+        ...(write.externalId ? { externalId: write.externalId } : {}),
+        seq,
       },
-    });
+    };
 
+    // The write only lands if the record is still at the revision it was
+    // read at (or, for a create, still does not exist). Another device's
+    // write between the read above and this one makes the filter miss, and
+    // that write is then judged like any stale one: a duplicate if it asked
+    // for the same thing, otherwise a conflict. Without the condition, two
+    // devices editing at once would both be told "applied" and one edit
+    // would be lost.
+    let landed = false;
+    try {
+      const result = current
+        ? await records.updateOne(
+            { ownerId, recordId: write.recordId, revision: current.revision },
+            update
+          )
+        : await records.updateOne(
+            { ownerId, recordId: write.recordId, revision: { $exists: false } },
+            update,
+            { upsert: true }
+          );
+      landed = result.matchedCount === 1 || result.upsertedCount === 1;
+    } catch (error) {
+      // Two creates of the same new record at once: the unique index
+      // refuses the second insert.
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
+
+    if (!landed) {
+      const now = await records.findOne({ ownerId, recordId: write.recordId });
+      if (now && classifyStaleWrite(now, write) === "duplicate") {
+        outcomes.push({ recordId: write.recordId, status: "duplicate", revision: now.revision });
+      } else if (now) {
+        outcomes.push({ recordId: write.recordId, status: "conflict", server: toSyncRecord(now) });
+      } else {
+        throw new Error("A record write neither landed nor found a newer version.");
+      }
+      continue;
+    }
+
+    highestSeq = Math.max(highestSeq, seq);
     outcomes.push({
       recordId: write.recordId,
       status: "applied",
       revision,
       seq,
     });
-  }
-
-  if (operations.length > 0) {
-    await records.bulkWrite(operations, { ordered: false });
   }
 
   return { outcomes, cursor: highestSeq };

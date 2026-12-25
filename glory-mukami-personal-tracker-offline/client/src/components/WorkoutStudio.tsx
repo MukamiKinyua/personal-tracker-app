@@ -240,6 +240,7 @@ export function WorkoutStudio() {
       <div className="studio-log">
         <input
           value={name}
+          aria-label="Exercise"
           placeholder="Exercise"
           onChange={event => setName(event.target.value)}
           onKeyDown={event => {

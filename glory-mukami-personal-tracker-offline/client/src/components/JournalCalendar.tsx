@@ -138,9 +138,9 @@ export function JournalCalendar() {
         </div>
       ) : null}
 
-      <div className="calendar-grid" role="grid">
+      <div className="calendar-grid" role="group" aria-label="Days of the month">
         {WEEKDAYS.map(day => (
-          <div key={day} className="calendar-weekday" role="columnheader">
+          <div key={day} className="calendar-weekday" aria-hidden="true">
             {day}
           </div>
         ))}
@@ -149,7 +149,7 @@ export function JournalCalendar() {
           <button
             key={entry.day}
             type="button"
-            role="gridcell"
+            aria-pressed={entry.day === selected}
             className={[
               "calendar-day",
               entry.inPeriod ? "" : "outside",

@@ -306,11 +306,13 @@ export function ProductivityPage({
               ref={taskInputRef}
               value={taskDraft}
               onChange={event => setTaskDraft(event.target.value)}
+              aria-label="Task"
               placeholder="Add a local task"
             />
             <input
               value={stepDraft}
               onChange={event => setStepDraft(event.target.value)}
+              aria-label="Smallest next step"
               placeholder="Smallest next step"
             />
             <button type="submit">Add</button>

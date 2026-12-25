@@ -123,5 +123,7 @@ const FROM_OLD_VIEW: Record<string, string> = {
 
 export function areaForConcept(concept: string): string {
   if (AREA_IDS.has(concept)) return concept;
-  return FROM_OLD_VIEW[concept] ?? "identity";
+  // Own keys only: "constructor" or "__proto__" in saved data must not
+  // resolve to something from Object.prototype.
+  return Object.prototype.hasOwnProperty.call(FROM_OLD_VIEW, concept) ? FROM_OLD_VIEW[concept] : "identity";
 }

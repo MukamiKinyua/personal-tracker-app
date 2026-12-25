@@ -244,6 +244,7 @@ export function StudyWorkbenchPage({
           <input
             value={topic}
             onChange={event => setTopic(event.target.value)}
+            aria-label="Topic or study intention"
             placeholder="Topic or study intention"
           />
           <div className="study-context-fields">

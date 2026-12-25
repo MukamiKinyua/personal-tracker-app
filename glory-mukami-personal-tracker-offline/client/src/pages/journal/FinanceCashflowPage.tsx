@@ -374,6 +374,7 @@ export function FinanceCashflowPage({
               onChange={event =>
                 setDraft(current => ({ ...current, title: event.target.value }))
               }
+              aria-label="What the money was for"
               placeholder={
                 draft.direction === "out"
                   ? "e.g. Transport card"
@@ -459,6 +460,7 @@ export function FinanceCashflowPage({
               onChange={event =>
                 setDraft(current => ({ ...current, note: event.target.value }))
               }
+              aria-label="Note"
               placeholder="Optional note"
             />
             <label className="finance-recurring">
