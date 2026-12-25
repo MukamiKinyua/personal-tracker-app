@@ -475,7 +475,7 @@ export function EnhancedAssignmentsPage({
                   <input
                     type="number"
                     min="0"
-                    step="15"
+                    step="1"
                     value={draft.effortMinutes}
                     onChange={event =>
                       setDraft(current => ({

@@ -10,6 +10,7 @@ import { assignmentDueDetail } from "../../lib/assignmentTracker";
 import { JournalActions } from "./shared";
 
 
+import { PeopleExtras } from "./PeopleExtras";
 export function SocialLifePage({
   onContents,
   onCover,
@@ -244,6 +245,7 @@ export function SocialLifePage({
             ) : null}
           </div>
         </form>
+        <PeopleExtras side="social" plans={plans.map(p => ({ who: p.person, date: p.date }))} />
         <div className="social-list">
           <div>
             <span>connection notebook</span>

@@ -10,6 +10,7 @@ import { assignmentDueDetail } from "../../lib/assignmentTracker";
 import { JournalActions } from "./shared";
 
 
+import { InterviewPrep } from "./CareerExtras";
 export function InternshipsPage({
   onContents,
   onCover,
@@ -283,6 +284,7 @@ export function InternshipsPage({
             ) : null}
           </div>
         </form>
+        <InterviewPrep applications={applications} />
         <div className="internships-list">
           <div>
             <span>application notes</span>

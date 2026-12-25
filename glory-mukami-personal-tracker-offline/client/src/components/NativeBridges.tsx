@@ -25,6 +25,13 @@ import {
 import { dueNow, planDailyReminders } from "@/lib/reminders";
 import { useUpcomingSnapshot } from "@/lib/upcoming";
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import {
+  EXTRAS_CHANGED_EVENT,
+  inQuietHours,
+  planExtraReminders,
+  readExtraSources,
+} from "@/lib/extraReminders";
 
 function wallClock(now = new Date()): string {
   return `${String(now.getHours()).padStart(2, "0")}:${String(
@@ -34,6 +41,7 @@ function wallClock(now = new Date()): string {
 
 export function NativeBridges() {
   useReminderDelivery();
+  useExtraReminderDelivery();
   useWidgetSync();
   return null;
 }
@@ -53,7 +61,20 @@ function useReminderDelivery() {
   const [resumes, setResumes] = useState(0);
   useEffect(() => onAppResume(() => setResumes(count => count + 1)), []);
 
+  // Reminders set on individual pages (habit cues, practice days, birthdays)
+  // ride the same schedule; a page saving one bumps this so the plan re-runs.
+  const auth = useAuth();
+  const ownerKey = String(auth.user?.id ?? "guest");
+  const [extrasVersion, setExtrasVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setExtrasVersion(v => v + 1);
+    window.addEventListener(EXTRAS_CHANGED_EVENT, bump);
+    return () => window.removeEventListener(EXTRAS_CHANGED_EVENT, bump);
+  }, []);
+
   const planKey = JSON.stringify([
+    extrasVersion,
+    ownerKey,
     preferences.notifications,
     preferences.reminders.map(r => [r.kind, r.enabled, r.at, r.ignoredCount]),
     today,
@@ -77,7 +98,15 @@ function useReminderDelivery() {
           },
         })
       : [];
-    void scheduleAll(planDailyReminders(preferences, today), events).catch(
+    const { quietHoursStart, quietHoursEnd, enabled } = preferences.notifications;
+    const extras = enabled
+      ? planExtraReminders(readExtraSources(ownerKey))
+          .filter(r => !inQuietHours(wallClock(r.at), quietHoursStart, quietHoursEnd))
+          // Android keeps a limited number pending; the soonest matter most.
+          .slice(0, 60)
+          .map(({ id, title, body, at }) => ({ id, title, body, at }))
+      : [];
+    void scheduleAll(planDailyReminders(preferences, today), [...events, ...extras]).catch(
       error => console.warn("[reminders] could not schedule", error)
     );
     // `planKey` is the dependency: it captures exactly what the plan reads.
@@ -123,6 +152,41 @@ function useReminderDelivery() {
     const handle = window.setInterval(tick, 30_000);
     return () => window.clearInterval(handle);
   }, [journal, preferences, ready, today]);
+}
+
+/**
+ * Browser delivery for page reminders: each minute, anything planned for this
+ * minute is shown. Planned fresh from the saved data every time, so a habit
+ * logged a moment ago is not nagged about.
+ */
+function useExtraReminderDelivery() {
+  const journal = useRecordStore();
+  const { preferences, ready } = journal;
+  const auth = useAuth();
+  const ownerKey = String(auth.user?.id ?? "guest");
+  const shown = useRef(new Set<number>());
+  useEffect(() => {
+    if (!ready || isNative()) return;
+    const tick = () => {
+      const { enabled, quietHoursStart, quietHoursEnd } = preferences.notifications;
+      if (!enabled) return;
+      const now = new Date();
+      const minuteStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+      const hhmm = wallClock(now);
+      if (inQuietHours(hhmm, quietHoursStart, quietHoursEnd)) return;
+      const due = planExtraReminders(readExtraSources(ownerKey), new Date(minuteStart.getTime() - 1), 1).filter(
+        r => wallClock(r.at) === hhmm && r.at.getDate() === now.getDate()
+      );
+      for (const r of due) {
+        if (shown.current.has(r.id)) continue;
+        shown.current.add(r.id);
+        void showNow(r.title, r.body);
+      }
+    };
+    tick();
+    const handle = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(handle);
+  }, [ownerKey, preferences.notifications, ready]);
 }
 
 function useWidgetSync() {

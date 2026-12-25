@@ -5,6 +5,8 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { RecordStoreProvider } from "./contexts/RecordStoreContext";
 import { SearchPalette } from "./components/SearchPalette";
+import { FloatingQuickAdd } from "./components/FloatingQuickAdd";
+import { AppLock } from "./components/AppLock";
 import { TimersProvider } from "./contexts/TimersContext";
 import { TimerBar } from "./components/TimerBar";
 import { NativeBridges } from "./components/NativeBridges";
@@ -85,6 +87,10 @@ function App() {
               <Toaster />
               {/* App-wide, so Cmd+K reaches the journal from any page. */}
               <SearchPalette />
+              {/* Search and quick-add buttons, on every page. */}
+              <FloatingQuickAdd />
+              {/* Optional PIN screen and the hide-now cover. */}
+              <AppLock />
               {/* Above the router, so a rest timer survives navigating away
                   from the page that started it. */}
               <TimerBar />

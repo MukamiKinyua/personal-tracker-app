@@ -10,6 +10,7 @@ import { assignmentDueDetail } from "../../lib/assignmentTracker";
 import { JournalActions } from "./shared";
 
 
+import { PeopleExtras } from "./PeopleExtras";
 export function FamilyPage({
   onContents,
   onCover,
@@ -242,6 +243,7 @@ export function FamilyPage({
             ) : null}
           </div>
         </form>
+        <PeopleExtras side="family" plans={plans.map(p => ({ who: p.label, date: p.date }))} />
         <div className="family-list">
           <div>
             <span>family notebook</span>

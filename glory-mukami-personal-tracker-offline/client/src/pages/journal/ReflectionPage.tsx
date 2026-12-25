@@ -9,6 +9,7 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { reflectionCarryForward, saveReflectionEntry, type ReflectionEntry } from "../../lib/journalState";
 import { JournalActions } from "./shared";
+import { ReflectionExtras } from "./ReflectionExtras";
 
 
 export function ReflectionPage({
@@ -403,6 +404,18 @@ export function ReflectionPage({
             </span>
           </div>
         )}
+        <ReflectionExtras
+          period={period}
+          entries={entries}
+          customPrompts={customPrompts}
+          setCustomPrompts={setCustomPrompts}
+          promptTitles={promptTitles}
+          today={sleepDateInputValue(new Date())}
+          onOpen={entry => {
+            setSelectedArchive(entry);
+            document.querySelector(".reflection-archive")?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
         <section className="reflection-archive">
           <div>
             <span>Reflection archive</span>

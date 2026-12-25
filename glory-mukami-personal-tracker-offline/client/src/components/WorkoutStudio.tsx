@@ -28,6 +28,8 @@ import {
   type PersonalRecord,
 } from "@/lib/core/workoutLoad";
 import { useState } from "react";
+import { useExtraScope } from "@/hooks/useExtraScope";
+import "../page-additions.css";
 
 const SCOPE = "workout-set";
 
@@ -94,6 +96,8 @@ export function WorkoutStudio() {
   const [effort, setEffort] = useState("");
   const [restSeconds, setRestSeconds] = useState(DEFAULT_REST_SECONDS);
   const [pr, setPr] = useState<string>();
+  // Added: rest days, so a gap isn't read as a missed day.
+  const [extras, setExtras] = useExtraScope<{ restDays: string[] }>("workout-extras", { restDays: [] });
 
   const byDay = journal.byDay(SCOPE);
   const todaysSets = journal.onDay(SCOPE, journal.today);
@@ -343,6 +347,46 @@ export function WorkoutStudio() {
           ))}
         </div>
       ) : null}
+
+      {(() => {
+        const lastDay = past[past.length - 1];
+        const lastSets = lastDay ? byDay.get(lastDay) ?? [] : [];
+        const typedBest = name.trim() ? board.get(exerciseKey(name)) : undefined;
+        const weekDays = Array.from({ length: 7 }, (_, i) => shiftDayKey(thisWeekStart, i));
+        const restToday = extras.restDays.includes(journal.today);
+        return (
+          <div className="px-card" aria-label="Workout shortcuts">
+            {typedBest ? (
+              <p style={{ marginBottom: 10 }}>
+                Your best for <b>{name.trim()}</b>: {[typedBest.bestWeightKg !== undefined ? `${typedBest.bestWeightKg} kg` : null, typedBest.bestReps !== undefined ? `${typedBest.bestReps} reps` : null].filter(Boolean).join(" · ") || "no numbers yet"}
+              </p>
+            ) : null}
+            <div className="px-row">
+              <button type="button" className="px-btn" disabled={!lastSets.length} onClick={() => {
+                for (const set of lastSets) {
+                  journal.add({ scope: SCOPE, body: { ...set.body }, undoLabel: `Logged ${String(set.body.name ?? "set")}` });
+                }
+              }}>
+                {lastSets.length ? `Repeat last workout (${lastSets.length} set${lastSets.length === 1 ? "" : "s"} from ${new Date(`${lastDay}T12:00:00`).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })})` : "Repeat last workout (none yet)"}
+              </button>
+              <button type="button" className={`px-btn${restToday ? " is-primary" : ""}`} aria-pressed={restToday} onClick={() => setExtras(current => ({ ...current, restDays: restToday ? current.restDays.filter(d => d !== journal.today) : [...current.restDays, journal.today] }))}>
+                {restToday ? "Rest day marked" : "Mark today as a rest day"}
+              </button>
+            </div>
+            <div className="px-row" style={{ marginTop: 10 }} aria-label="This week">
+              {weekDays.map(day => {
+                const trained = (byDay.get(day) ?? []).length > 0;
+                const rest = extras.restDays.includes(day);
+                return (
+                  <span key={day} className="px-tag" title={trained ? "Trained" : rest ? "Rest day" : "Nothing logged"} style={{ opacity: trained || rest ? 1 : 0.5 }}>
+                    {new Date(`${day}T12:00:00`).toLocaleDateString([], { weekday: "short" })} · {trained ? "trained" : rest ? "rest" : "—"}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="studio-week">
         <b>This week</b>

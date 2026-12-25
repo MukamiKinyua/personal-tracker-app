@@ -7,6 +7,7 @@ import { compareLocalActivitySources, filterAnalyticsActivityByPeriod, localActi
 import { type InsightActivity, JournalActions, type View } from "./shared";
 
 
+import { MonthlySummary, WeeklyReview } from "./ReviewExtras";
 export function InsightsPage({
   onContents,
   onCover,
@@ -322,6 +323,8 @@ export function InsightsPage({
             )
           )}
         </div>
+        <WeeklyReview />
+        <MonthlySummary />
         <section className="insight-method-note">
           <b>How to read this page</b>
           <span>

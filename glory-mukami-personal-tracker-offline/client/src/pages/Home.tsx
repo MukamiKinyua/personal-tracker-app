@@ -22,9 +22,11 @@ import { cn } from "@/lib/utils";
 import { pageTurnDestinationClass, pageTurnDuration } from "../lib/journalMotion";
 import { migratePixelRecords, setPixelCell, type PixelCells, updatePixelCell } from "../lib/pixelsTracker";
 import { type MoodEntry } from "../lib/moodTracker";
+import { type HabitRecord } from "../lib/habitTracker";
 import { assignmentDueDetail, sortAssignments, type AssignmentPlan } from "../lib/assignmentTracker";
 import { factualGoalProgress, type GoalWorkspaceRecord } from "../lib/goalTracker";
 import { descriptiveActivityTrend } from "../lib/analyticsTracker";
+import { OPEN_VIEW_EVENT } from "../lib/openView";
 import { activePageAfterNavigation, resolveJournalView, toggleQuickAddVisibility, journalViews } from "../lib/journalState";
 import { OverviewDashboard } from "../components/OverviewDashboard";
 import "../journal.css";
@@ -32,7 +34,8 @@ import "../merged-tabs.css";
 import "../log-boxes.css";
 import "../liquid-glass.css";
 import "../standard-type.css";
-import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, displayGroups, mergedPageFor, utilityItems } from "./journal/shared";
+import "../contrast-fixes.css";
+import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, displayGroups, mergedPageFor } from "./journal/shared";
 
 // Each journal page is its own module, loaded the first time it is
 // needed; preloadJournalPages() fetches the rest once the cover is up.
@@ -377,6 +380,179 @@ function reminderNotificationBody(
   return reminder.title;
 }
 
+/**
+ * At-a-glance widgets for the dashboard: today's top tasks, habits, water and
+ * check-ins, each read from what the journal holds and opening its page when
+ * tapped. Nothing is written from here.
+ */
+function GlanceWidgets({
+  ownerKey,
+  masked,
+  onOpen,
+}: {
+  ownerKey: string;
+  masked: boolean;
+  onOpen: (view: View) => void;
+}) {
+  const journal = useRecordStore();
+  const today = journal.today;
+  const week = Array.from({ length: 7 }, (_, index) => shiftDayKey(today, index - 6));
+  const weekday = (day: string) =>
+    new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
+
+  function readScope<T>(scope: string): T | null {
+    try {
+      const raw = window.localStorage.getItem(`glory-personal-tracker:${scope}:${ownerKey}`);
+      return raw ? (JSON.parse(raw) as T) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Top 3: today's tasks, most important first, done ones last.
+  const rank = { High: 0, Medium: 1, Low: 2 } as Record<string, number>;
+  const todayTasks = journal
+    .inScope("task")
+    .map(record => record.body as { title?: string; when?: string; done?: boolean; priority?: string })
+    .filter(task => task.when === "today" && task.title);
+  const top = [...todayTasks]
+    .sort((a, b) => Number(!!a.done) - Number(!!b.done) || (rank[a.priority ?? "Medium"] ?? 1) - (rank[b.priority ?? "Medium"] ?? 1))
+    .slice(0, 3);
+  const topDone = top.filter(task => task.done).length;
+
+  // Habits today: active habits and today's mark on each.
+  const habitScope = readScope<{ habits?: Array<{ id: string; name: string; archived?: boolean }>; records?: HabitRecord[] }>("habits");
+  const habits = (habitScope?.habits ?? []).filter(habit => !habit.archived);
+  const habitState = (id: string) =>
+    (habitScope?.records ?? []).find(record => record.habitId === id && record.date === today)?.state;
+  const habitsDone = habits.filter(habit => habitState(habit.id) === "complete").length;
+
+  // Water: today against the goal, in 250 ml glasses, and the week's totals.
+  const goal = journal.preferences.waterGoalMl || 2000;
+  const mlOn = (day: string) =>
+    journal.onDay("water", day).reduce((total, record) => total + (Number(record.body.amountMl) || 0), 0);
+  const intake = mlOn(today);
+  const glasses = Math.max(1, Math.round(goal / 250));
+  const filled = Math.min(glasses, Math.floor(intake / 250));
+  const weekWater = week.map(day => ({ day, ratio: Math.min(1, mlOn(day) / goal) }));
+
+  // Mood: today's check-in and which days this week have one.
+  const checkIns = readScope<{ entries?: MoodEntry[] }>("wellbeing")?.entries ?? [];
+  const checkInOn = (day: string) =>
+    [...checkIns].filter(entry => entry.date === day).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const todayMood = checkInOn(today);
+
+  const ring = (state?: string) => {
+    const amount = state === "complete" ? 1 : state === "partial" ? 0.5 : 0;
+    const length = 2 * Math.PI * 15;
+    return (
+      <svg viewBox="0 0 36 36" className="glance-ring" aria-hidden="true">
+        <circle cx="18" cy="18" r="15" className="glance-ring-track" />
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          className="glance-ring-fill"
+          strokeDasharray={`${length * amount} ${length}`}
+        />
+      </svg>
+    );
+  };
+
+  return (
+    <>
+      <button type="button" className="dashboard-card glance-card" onClick={() => onOpen("tasks")}>
+        <span className="glance-head">
+          <span className="card-label">top 3 today</span>
+          <b className="glance-count">{top.length ? `${topDone}/${top.length}` : "—"}</b>
+        </span>
+        {top.length ? (
+          <ol className="glance-tasks">
+            {top.map((task, index) => (
+              <li key={`${task.title}-${index}`} className={cn(task.done && "is-done")}>
+                <span className="glance-tick" aria-hidden="true">
+                  {task.done ? <CircleCheck size={16} /> : index + 1}
+                </span>
+                <span>{task.title}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <small className="glance-empty">No tasks for today yet — tap to add one.</small>
+        )}
+      </button>
+
+      <button type="button" className="dashboard-card glance-card" onClick={() => onOpen("habits")}>
+        <span className="glance-head">
+          <span className="card-label">habits today</span>
+          <b className="glance-count">{habits.length ? `${habitsDone} of ${habits.length}` : "—"}</b>
+        </span>
+        {habits.length ? (
+          <ul className="glance-habits">
+            {habits.slice(0, 4).map(habit => (
+              <li key={habit.id}>
+                {ring(habitState(habit.id))}
+                <span>{habit.name}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <small className="glance-empty">No habits yet — tap to start one.</small>
+        )}
+      </button>
+
+      <button type="button" className="dashboard-card glance-card" onClick={() => onOpen("water")}>
+        <span className="glance-head">
+          <span className="card-label">water</span>
+          <b className="glance-count">{filled} of {glasses} glasses</b>
+        </span>
+        <span className="glance-glasses" aria-label={`${intake} of ${goal} ml today`}>
+          {Array.from({ length: Math.min(glasses, 12) }, (_, index) => (
+            <i key={index} className={cn(index < filled && "is-full")} />
+          ))}
+        </span>
+        <span className="glance-week" aria-hidden="true">
+          {weekWater.map(({ day, ratio }) => (
+            <span key={day} className={cn(day === today && "is-today")}>
+              <i><b style={{ height: `${Math.round(ratio * 100)}%` }} /></i>
+              {weekday(day)}
+            </span>
+          ))}
+        </span>
+      </button>
+
+      <button type="button" className="dashboard-card glance-card" onClick={() => onOpen("wellbeing")}>
+        <span className="glance-head">
+          <span className="card-label">mood</span>
+          <b className="glance-count">{masked ? "hidden" : todayMood ? todayMood.mood : "not yet"}</b>
+        </span>
+        {masked ? (
+          <small className="glance-empty">Private mode is on.</small>
+        ) : (
+          <>
+            <small className="glance-empty">
+              {todayMood ? `Energy ${todayMood.energy}/5 · tap to add another` : "How do you feel? Tap to check in."}
+            </small>
+            <span className="glance-week glance-moods" aria-hidden="true">
+              {week.map(day => {
+                const entry = checkInOn(day);
+                return (
+                  <span key={day} className={cn(day === today && "is-today")}>
+                    <i className={cn(entry && "has-entry")} title={entry?.mood}>
+                      {entry ? entry.mood.slice(0, 1) : ""}
+                    </i>
+                    {weekday(day)}
+                  </span>
+                );
+              })}
+            </span>
+          </>
+        )}
+      </button>
+    </>
+  );
+}
+
 
 /**
  * The dashboard's cards, computed from what the journal actually holds.
@@ -463,12 +639,6 @@ function DashboardCards({
       ? Math.round((average(thisWeekNights) - average(lastWeekNights)) * 60)
       : null;
 
-  const savedToday = activity.filter(
-    record => record.recordedOn === localToday
-  ).length;
-  const savedThisWeek = activity.filter(
-    record => record.recordedOn && record.recordedOn >= weekAgo
-  ).length;
 
   // Next best step: the nearest deadline's next action, else a goal's, else
   // a plain suggestion — and it says which.
@@ -494,17 +664,59 @@ function DashboardCards({
           label: "Open tasks",
         };
 
+  const nothingDue = dueSoon.length === 0 && openTasksToday === 0;
+  const canCompareSleep = sleepDelta !== null;
+  const canCompareActions = trend.evidence === "descriptive";
+  // A fresh day: nothing due, no check-in, no goal, nothing to compare. One
+  // welcoming card instead of a column of empty states.
+  const freshDay =
+    nothingDue &&
+    !latestCheckIn &&
+    goalLines.length === 0 &&
+    !canCompareSleep &&
+    !canCompareActions;
+
+  const bottomBar = (
+    <div className="dashboard-bottom-bar">
+      <span>Only what you record shows here — nothing is scored.</span>
+      <button type="button" onClick={() => onOpen("reflections")}>
+        Write reflection <NotebookPen size={15} aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  if (freshDay) {
+    return (
+      <>
+        <div className="dashboard-grid is-fresh">
+          <article className="dashboard-card next-card fresh-card">
+            <span className="card-label">start your day</span>
+            <Target size={26} aria-hidden="true" />
+            <h3>A fresh page. Pick one small thing to begin.</h3>
+            <p>
+              Nothing is due today. Use a shortcut above to begin — this page
+              fills in as you go.
+            </p>
+          </article>
+          <GlanceWidgets ownerKey={ownerKey} masked={masked} onOpen={onOpen} />
+        </div>
+        {bottomBar}
+      </>
+    );
+  }
+
   return (
     <>
-      <div className="dashboard-grid">
+      <div className="dashboard-grid is-live">
+          <GlanceWidgets ownerKey={ownerKey} masked={masked} onOpen={onOpen} />
         <article className="dashboard-card attention-card">
           <span className="card-label">what needs attention</span>
-          {dueSoon.length === 0 && openTasksToday === 0 ? (
+          {nothingDue ? (
             <div className="attention-row">
               <span className="priority-dot gold" aria-hidden="true" />
               <div>
                 <b>Nothing due</b>
-                <small>No open assignment has a date, and no task is set for today.</small>
+                <small>No dated assignments or tasks for today.</small>
               </div>
             </div>
           ) : null}
@@ -551,42 +763,7 @@ function DashboardCards({
             </button>
           ) : null}
         </article>
-        <article className="dashboard-card wellbeing-card">
-          <span className="card-label">how you are doing</span>
-          {masked ? (
-            <div className="dashboard-private-mask">
-              <HeartPulse size={20} aria-hidden="true" />
-              <b>Sensitive summary hidden</b>
-              <small>Open Privacy Controls to change this display choice.</small>
-            </div>
-          ) : latestCheckIn ? (
-            <>
-              <div className="wellbeing-orbit">
-                <span className="orbit-orb one" aria-hidden="true" />
-                <span className="orbit-orb two" aria-hidden="true" />
-                <span className="wellbeing-score">
-                  {latestCheckIn.mood}
-                  <small>energy {latestCheckIn.energy}/5</small>
-                </span>
-              </div>
-              <p>
-                Your last check-in, in your own words —{" "}
-                {latestCheckIn.date === localToday
-                  ? "today"
-                  : new Date(`${latestCheckIn.date}T12:00:00`).toLocaleDateString(
-                      undefined,
-                      { weekday: "short", day: "numeric", month: "short" }
-                    )}
-                . Not a score.
-              </p>
-            </>
-          ) : (
-            <p>
-              No check-in yet. When you save one on the Wellbeing page, the
-              word you chose shows here — never a score.
-            </p>
-          )}
-        </article>
+        {/* How you are doing is the Mood widget above. */}
         <article className="dashboard-card next-card">
           <span className="card-label">your next best step</span>
           <Target size={26} aria-hidden="true" />
@@ -596,12 +773,10 @@ function DashboardCards({
             {nextStep.label} <ArrowRight size={15} aria-hidden="true" />
           </button>
         </article>
+        {goalLines.length > 0 ? (
         <article className="dashboard-card goals-card">
           <span className="card-label">toward your goals</span>
-          {goalLines.length === 0 ? (
-            <p>No active goal yet. Set one and its progress appears here.</p>
-          ) : (
-            goalLines.map((goal, index) => (
+          {goalLines.map((goal, index) => (
               <div key={goal.title}>
                 <div className="goal-line">
                   <span>{goal.title}</span>
@@ -626,78 +801,61 @@ function DashboardCards({
                   />
                 </div>
               </div>
-            ))
-          )}
+            ))}
         </article>
+        ) : null}
+        {canCompareSleep || canCompareActions ? (
         <article className="dashboard-card trends-card">
           <span className="card-label">what’s changing</span>
-          {masked ? (
-            <div className="dashboard-private-mask compact">
-              <HeartPulse size={17} aria-hidden="true" />
-              <b>Sensitive health trend hidden</b>
-              <small>Private mode is active.</small>
-            </div>
-          ) : (
+          {canCompareSleep ? (
+            masked ? (
+              <div className="dashboard-private-mask compact">
+                <HeartPulse size={17} aria-hidden="true" />
+                <b>Sleep trend hidden</b>
+                <small>Private mode is on.</small>
+              </div>
+            ) : (
+              <div className="trend-item">
+                <span className={cn("trend-glyph", sleepDelta! >= 0 ? "up" : "soft")} aria-hidden="true">
+                  {sleepDelta! >= 0 ? "↗" : "↘"}
+                </span>
+                <p>
+                  <b>
+                    You slept about {Math.abs(sleepDelta!)} min{" "}
+                    {sleepDelta! >= 0 ? "more" : "less"} a night this week
+                  </b>
+                  <small>compared with the week before</small>
+                </p>
+              </div>
+            )
+          ) : null}
+          {canCompareActions ? (
             <div className="trend-item">
-              <span
-                className={cn(
-                  "trend-glyph",
-                  sleepDelta === null ? "soft" : sleepDelta >= 0 ? "up" : "soft"
-                )}
-                aria-hidden="true"
-              >
-                {sleepDelta === null ? "~" : sleepDelta >= 0 ? "↗" : "↘"}
+              <span className={cn("trend-glyph", trend.direction === "more" ? "up" : "soft")} aria-hidden="true">
+                {trend.direction === "more" ? "↗" : trend.direction === "fewer" ? "↘" : "~"}
               </span>
               <p>
                 <b>
-                  {sleepDelta === null
-                    ? "Sleep: not enough nights to compare"
-                    : `Sleep averages ${Math.abs(sleepDelta)} min ${sleepDelta >= 0 ? "longer" : "shorter"}`}
+                  {trend.direction === "more"
+                    ? "You saved more this week than last"
+                    : trend.direction === "fewer"
+                      ? "A quieter week than last"
+                      : "About the same as last week"}
                 </b>
                 <small>
-                  {sleepDelta === null
-                    ? `${thisWeekNights.length} logged this week, ${lastWeekNights.length} the week before; 3 each are needed`
-                    : "this 7 days against the 7 before, from logged nights"}
+                  {trend.currentCount} this week · {trend.previousCount} the week before
                 </small>
               </p>
             </div>
-          )}
-          <div className="trend-item">
-            <span
-              className={cn(
-                "trend-glyph",
-                trend.direction === "more" ? "up" : "soft"
-              )}
-              aria-hidden="true"
-            >
-              {trend.direction === "more" ? "↗" : trend.direction === "fewer" ? "↘" : "~"}
-            </span>
-            <p>
-              <b>
-                {trend.evidence === "descriptive"
-                  ? `${trend.direction === "more" ? "More" : trend.direction === "fewer" ? "Fewer" : "About as many"} actions saved this week`
-                  : "Not enough saved actions to compare weeks"}
-              </b>
-              <small>
-                {trend.currentCount} this 7 days · {trend.previousCount} the 7
-                before
-              </small>
-            </p>
-          </div>
+          ) : null}
         </article>
+        ) : null}
       </div>
-      <div className="dashboard-bottom-bar">
-        <span>
-          {savedToday} action{savedToday === 1 ? "" : "s"} saved today ·{" "}
-          {savedThisWeek} this week. Counts, not conclusions.
-        </span>
-        <button type="button" onClick={() => onOpen("reflections")}>
-          Write reflection <NotebookPen size={15} aria-hidden="true" />
-        </button>
-      </div>
+      {bottomBar}
     </>
   );
 }
+
 
 
 export default function Home() {
@@ -721,10 +879,10 @@ export default function Home() {
   const [expandedGroup, setExpandedGroup] = useState("Body");
   const [mobileContentsOpen, setMobileContentsOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
-  const [activePage, setActivePage] = useState<View>("dashboard");
+  const [activePage, setActivePage] = useState<View>("overview");
   const [contentsPreferences, setContentsPreferences] = useState({
     expandedGroup: "Body",
-    lastVisitedPage: "dashboard" as View,
+    lastVisitedPage: "overview" as View,
     favorites: [] as View[],
     recentPages: [] as View[],
     /** Page-turn motion: follow the OS setting, always fade, or always flip. */
@@ -749,6 +907,18 @@ export default function Home() {
       security: { enabled: true, timing: "Monthly review" },
     });
   const [localReminders, setLocalReminders] = useState<LocalReminder[]>([]);
+  // Search and the floating quick-add live outside the journal; they ask for a
+  // page with an event and it is turned to the usual way.
+  const turnToLatest = useRef<(next: View) => void>(() => undefined);
+  turnToLatest.current = next => turnTo(next);
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const next = (event as CustomEvent<View>).detail;
+      if (next) turnToLatest.current(next);
+    };
+    window.addEventListener(OPEN_VIEW_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_VIEW_EVENT, onOpen);
+  }, []);
   // The cover (or whichever page was opened) is up: fetch the other pages
   // quietly in the background so turning to one doesn't wait on the network.
   useEffect(() => {
@@ -1156,15 +1326,14 @@ export default function Home() {
     direction: TurnDirection = "forward",
     options?: { fade?: boolean }
   ) {
+    // There is no table of contents any more: the dashboard lists every
+    // chapter, so anything that asked for the contents opens it instead.
+    if (nextView === "contents") nextView = "overview";
     if (isTurning || isFading || nextView === view) return;
     setMobileContentsOpen(false);
     setQuickAddOpen(false);
-    const systemReduced = Boolean(
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    );
-    const reduced =
-      contentsPreferences.motion === "reduced" ||
-      (contentsPreferences.motion === "system" && systemReduced);
+    // Every page turn is the flip; there is no fade-only setting.
+    const reduced = false;
     // Tabs of a merged page fade rather than turn: they are one page.
     const duration = options?.fade ? 0 : pageTurnDuration(reduced);
     if (duration === 0) {
@@ -1376,15 +1545,10 @@ export default function Home() {
               items: group.items.filter(item => item.view !== "dashboard"),
             }))}
             displayName={auth.user?.name?.trim() || undefined}
-            today={
-              <DashboardCards
-                activity={insightActivity}
-                ownerKey={String(auth.user?.id ?? "guest")}
-                privateMode={privateMode}
-                showSensitiveSummaries={showSensitiveSummaries}
-                onOpen={destination => turnTo(destination)}
-              />
-            }
+            ownerKey={String(auth.user?.id ?? "guest")}
+            masked={privateMode || !showSensitiveSummaries}
+            activity={insightActivity}
+            onRecord={recordInsightActivity}
             onOpen={destination => turnTo(destination)}
             onContents={() => turnTo("contents")}
             onCover={() => turnTo("cover", "backward")}
@@ -1443,46 +1607,6 @@ export default function Home() {
                   </button>
                 )}
               </label>
-              <div
-                className="contents-motion"
-                role="radiogroup"
-                aria-labelledby="contents-motion-label"
-              >
-                <span id="contents-motion-label">Page turns</span>
-                {(
-                  [
-                    ["system", "Follow device"],
-                    ["reduced", "Fade only"],
-                    ["full", "Flip"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    type="button"
-                    key={value}
-                    role="radio"
-                    aria-checked={contentsPreferences.motion === value}
-                    className={cn(
-                      contentsPreferences.motion === value && "active"
-                    )}
-                    onClick={() =>
-                      setContentsPreferences(prev => ({
-                        ...prev,
-                        motion: value,
-                      }))
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
-                <small>
-                  {contentsPreferences.motion === "system"
-                    ? "Uses your device’s reduce-motion setting: a fade when it’s on, a page flip when it’s off."
-                    : contentsPreferences.motion === "reduced"
-                      ? "A short fade, no movement — whatever the device says."
-                      : "Always the page flip, even if the device asks for less motion."}
-                </small>
-              </div>
-
               {!isSearching && favorites.length > 0 && (
                 <div className="contents-quick-section" aria-label="Favorite pages">
                   <div className="contents-quick-heading">
@@ -1490,33 +1614,6 @@ export default function Home() {
                   </div>
                   <div className="contents-quick-row">
                     {favorites.map(view => {
-                      const item = findContentsItem(view);
-                      if (!item) return null;
-                      return (
-                        <button
-                          key={view}
-                          type="button"
-                          className={cn(
-                            "contents-quick-chip",
-                            activePage === view && "is-current"
-                          )}
-                          onClick={() => selectContentsItem(view)}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {!isSearching && recentPages.length > 0 && (
-                <div className="contents-quick-section" aria-label="Recently visited pages">
-                  <div className="contents-quick-heading">
-                    <Clock3 size={13} /> <span>Recently visited</span>
-                  </div>
-                  <div className="contents-quick-row">
-                    {recentPages.map(view => {
                       const item = findContentsItem(view);
                       if (!item) return null;
                       return (
@@ -2328,82 +2425,6 @@ export default function Home() {
               >
                 Dismiss
               </button>
-            </div>
-          )}
-          {view !== "cover" && (
-            <button
-              className="mobile-journal-menu"
-              type="button"
-              onClick={() => setMobileContentsOpen(true)}
-              aria-label="Open journal contents"
-            >
-              <Menu size={20} />
-            </button>
-          )}
-          {mobileContentsOpen && (
-            <div className="mobile-contents" role="dialog" aria-modal="true">
-              <div className="mobile-contents-sheet">
-                <button
-                  onClick={() => setMobileContentsOpen(false)}
-                  aria-label="Close contents"
-                >
-                  <X size={19} />
-                </button>
-                <p className="page-kicker glass-panel-fit glass-panel-fit-kicker">journal navigation</p>
-                <h3>Choose a chapter</h3>
-                {displayGroups.map(group => (
-                  <div className="mobile-chapter" key={group.label}>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedGroup(
-                          expandedGroup === group.label ? "" : group.label
-                        )
-                      }
-                      className="mobile-group"
-                    >
-                      <span>{group.label}</span>
-                      {expandedGroup === group.label ? (
-                        <ChevronDown size={16} />
-                      ) : (
-                        <ChevronRight size={16} />
-                      )}
-                    </button>
-                    {expandedGroup === group.label &&
-                      group.items.map(item => (
-                        <button
-                          type="button"
-                          onClick={() => selectContentsItem(item.view)}
-                          className={cn(
-                            "mobile-subtopic",
-                            activePage === item.view && "is-current"
-                          )}
-                          key={item.label}
-                        >
-                          {item.label}
-                          <ArrowRight size={14} />
-                        </button>
-                      ))}
-                  </div>
-                ))}
-                <div className="mobile-utility-block">
-                  <span>shared tools</span>
-                  {utilityItems.map(({ label }) => (
-                    <button
-                      type="button"
-                      onClick={() => selectContentsItem("utilities")}
-                      className={cn(
-                        "mobile-subtopic",
-                        activePage === "utilities" && "is-current"
-                      )}
-                      key={label}
-                    >
-                      {label}
-                      <ArrowRight size={14} />
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
           <div className="chapter-marker" aria-live="polite">

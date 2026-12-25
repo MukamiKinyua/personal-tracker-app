@@ -9,6 +9,7 @@ import { portraitDayAnchors, portraitDayRegion } from "../../lib/portraitScene";
 import { pixelsCellKey } from "../../lib/pixelsTracker";
 import { portraitMonthsForYear, toggleAnnualSlotFill } from "../../lib/journalState";
 import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import "../../page-additions.css";
 
 
 const colorKey = [
@@ -365,6 +366,7 @@ export function AnnualPortraitPage({
             </small>
           </div>
         </div>
+        <PortraitCompare fillsByYear={fillsByYear} currentYear={portraitYear} colorKey={colorKey} />
       </div>
     </section>
   );
@@ -917,5 +919,63 @@ function AnnualMonthObject({
         })}
       </g>
     </g>
+  );
+}
+
+
+/** Added: two portrait years side by side — filled days by colour and by month. */
+function PortraitCompare({
+  fillsByYear,
+  currentYear,
+  colorKey,
+}: {
+  fillsByYear: Record<string, Record<string, string>>;
+  currentYear: number;
+  colorKey: Array<{ name: string; value: string }>;
+}) {
+  const [left, setLeft] = useState(String(currentYear - 1));
+  const [right, setRight] = useState(String(currentYear));
+  const years = Array.from(new Set([...Object.keys(fillsByYear), String(currentYear), String(currentYear - 1)])).sort();
+  const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  const summary = (year: string) => {
+    const fills = fillsByYear[year] ?? {};
+    const byMonth = Array.from({ length: 12 }, () => 0);
+    for (const key of Object.keys(fills)) {
+      const month = Number(key.split("-")[0]); // keys are "monthIndex-day", January = 0
+      if (month >= 0 && month < 12) byMonth[month]++;
+    }
+    const byColour = colorKey.map(colour => ({ ...colour, count: Object.values(fills).filter(v => v === colour.value).length }));
+    return { total: Object.keys(fills).length, byMonth, byColour };
+  };
+  const a = summary(left);
+  const b = summary(right);
+  const max = Math.max(1, ...a.byMonth, ...b.byMonth);
+  const column = (year: string, setYear: (y: string) => void, data: ReturnType<typeof summary>) => (
+    <div>
+      <label>Year <select value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></label>
+      <div className="px-big" style={{ marginTop: 6 }}>{data.total} <small style={{ fontSize: 12 }}>days filled</small></div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 3, alignItems: "end", height: 60, marginTop: 8 }}>
+        {data.byMonth.map((count, i) => (
+          <span key={i} title={`${count} days`} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", fontSize: 9, fontWeight: 700, color: "rgba(255,248,255,.6)" }}>
+            <i style={{ width: "100%", height: `${Math.max(count ? 4 : 2, (count / max) * 40)}px`, borderRadius: "4px 4px 1px 1px", background: "#e0559f", opacity: count ? 1 : 0.25 }} />
+            {months[i]}
+          </span>
+        ))}
+      </div>
+      <ul className="px-list" style={{ marginTop: 8 }}>
+        {data.byColour.map(colour => (
+          <li key={colour.value}><i style={{ width: 10, height: 10, borderRadius: 3, background: colour.value }} /><span>{colour.name}</span><small>{colour.count}</small></li>
+        ))}
+      </ul>
+    </div>
+  );
+  return (
+    <section className="px-card" aria-label="Compare two portrait years">
+      <span className="px-title">Compare two years</span>
+      <div className="px-grid2">
+        {column(left, setLeft, a)}
+        {column(right, setRight, b)}
+      </div>
+    </section>
   );
 }

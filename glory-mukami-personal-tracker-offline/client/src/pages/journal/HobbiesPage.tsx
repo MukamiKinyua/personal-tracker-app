@@ -9,6 +9,7 @@ import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { JournalActions } from "./shared";
 
 
+import { HobbyExtras } from "./HobbyExperienceExtras";
 export function HobbiesPage({
   onContents,
   onCover,
@@ -235,6 +236,7 @@ export function HobbiesPage({
             ) : null}
           </div>
         </form>
+        <HobbyExtras hobbies={hobbies} />
         <div className="hobby-list">
           <div>
             <span>creative notebook</span>

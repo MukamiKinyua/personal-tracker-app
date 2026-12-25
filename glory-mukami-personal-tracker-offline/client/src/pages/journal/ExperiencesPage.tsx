@@ -10,6 +10,7 @@ import { assignmentDueDetail } from "../../lib/assignmentTracker";
 import { JournalActions } from "./shared";
 
 
+import { ExperienceExtras } from "./HobbyExperienceExtras";
 export function ExperiencesPage({
   onContents,
   onCover,
@@ -247,6 +248,7 @@ export function ExperiencesPage({
             ) : null}
           </div>
         </form>
+        <ExperienceExtras experiences={experiences} />
         <div className="experience-list">
           <div>
             <span>memory map</span>

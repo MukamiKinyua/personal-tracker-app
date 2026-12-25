@@ -36,3 +36,75 @@
   outline: 2px solid #f6b8e0;
   outline-offset: 2px;
 }
+
+/* Five-tab pages: one row that scrolls sideways instead of wrapping into a
+   block, and the page counter never breaks across two lines. */
+.journal-actions .merged-tabs {
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.journal-actions .merged-tabs::-webkit-scrollbar { display: none; }
+.journal-actions .merged-tab { flex: 0 0 auto; white-space: nowrap; }
+.journal-actions .journal-action-chapter { white-space: nowrap; }
+/* Pages with five tabs: the tab bar gets its own row under the
+   top buttons, so every tab is visible. */
+.journal-actions:has(.merged-tabs > .merged-tab:nth-child(5)) { flex-wrap: wrap; row-gap: 0.5rem; }
+.journal-actions .merged-tabs:has(> .merged-tab:nth-child(5)) {
+  flex: 0 0 auto;
+  margin-left: 0;
+  order: 99;
+  overflow: visible;
+}
+.journal-actions:has(.merged-tabs > .merged-tab:nth-child(5)) > :not(.merged-tabs) { order: 0; }
+/* Make room under that second row so it doesn't sit on the page label:
+   the intro is centred, so margins are absorbed; nudge it instead. */
+.spread-page:has(> .journal-actions .merged-tabs > .merged-tab:nth-child(5)) > :not(.journal-actions) {
+  position: relative;
+  top: 1.6rem;
+}
+
+/* Phones: the tab bar takes its own full-width row and wraps, so no tab is
+   cut off past the screen edge. */
+@media (max-width: 640px) {
+  html body #root .journal-actions:has(.merged-tabs) { flex-wrap: wrap; row-gap: 0.5rem; max-width: 100%; }
+  html body #root .journal-actions .merged-tabs {
+    order: 99;
+    flex: 1 1 100%;
+    max-width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    border-radius: 1.1rem;
+  }
+}
+/* Phones: the top bar sits in the page flow instead of floating over the
+   chapter label and title. */
+@media (max-width: 640px) {
+  html body #root .spread-page > .journal-actions {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: 0 0 0.9rem !important;
+    width: 100%;
+  }
+}
+/* Phones: with the bar in flow the intro is taller, so the spread's rows
+   size to their content instead of sharing one screen height. */
+@media (max-width: 640px) {
+  html body #root .journal-spread:has(> .spread-page > .journal-actions) {
+    grid-template-rows: auto !important;
+    align-content: start !important;
+    grid-auto-rows: auto !important;
+  }
+}
+@media (max-width: 640px) {
+  html body #root .spread-page:has(> .journal-actions) { min-height: max-content !important; }
+}
+@media (max-width: 640px) {
+  html body #root .portrait-copy-page .portrait-editorial-surface { height: auto !important; min-height: max-content !important; }
+}

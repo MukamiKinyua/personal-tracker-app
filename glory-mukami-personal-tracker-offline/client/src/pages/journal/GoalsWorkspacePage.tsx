@@ -11,6 +11,7 @@ import { factualGoalProgress, goalStateSummary, reviewGoals, type GoalMilestoneR
 import { JournalActions } from "./shared";
 
 
+import { GoalsExtras } from "./GoalsExtras";
 export function GoalsWorkspacePage({
   onContents,
   onCover,
@@ -633,6 +634,7 @@ export function GoalsWorkspacePage({
             </div>
           </div>
         </section>
+        <GoalsExtras goals={goals} />
         <section className="goal-garden-workspace">
           <div className="goal-section-heading">
             <div>

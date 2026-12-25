@@ -303,3 +303,266 @@
 .vision-page.vision-page .vision-caption { color: #fff; text-shadow: 0 1px 2px rgba(40, 6, 20, 0.4); }
 .vision-page.vision-page .vision-caption::placeholder { color: rgba(255, 255, 255, 0.7) !important; }
 .page-flip .vision-page .vision-print { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ----------------------------------------------------------------------
+   Page turns to and from the vision board (same approach as the
+   dashboard): only the vision board's own turns are matched. The leaf gets
+   the painting, and the copy on it uses static layers with no blur, since
+   fixed backgrounds and backdrop blur don't survive a transformed leaf.
+   ---------------------------------------------------------------------- */
+.page-flip.to-visionBoard .flip-p1 > div,
+.page-flip.to-visionBoard .flip-p2 > div,
+.page-flip.to-visionBoard .flip-p3 > div,
+.page-flip .flip-p1 > div:has(.journal-stage[data-journal-view="visionBoard"]),
+.page-flip:has(.flip-p1 .journal-stage[data-journal-view="visionBoard"]) .flip-p3 > div {
+  background:
+    linear-gradient(rgba(40, 6, 20, 0.18), rgba(40, 6, 20, 0.18)),
+    url("/media/runtime/vision-board-painting_66ba3784.webp") center / cover no-repeat !important;
+  box-shadow:
+    0 18px 36px rgba(25, 4, 14, 0.42),
+    inset -18px 0 28px rgba(25, 4, 14, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+.page-flip .flip-face-content > .journal-stage > .vision-page {
+  height: 100vh;
+  overflow: hidden;
+}
+.page-flip .vision-page.vision-page {
+  position: relative;
+  background-attachment: scroll !important;
+  background-color: transparent;
+}
+.page-flip .vision-page.vision-page * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}
+.page-flip .vision-page.vision-page :is(.vision-header, .vision-group-label, .vision-section h3, .vision-add, .vision-header nav button, .vision-print:not(.vision-add)) {
+  background: rgba(120, 30, 70, 0.55) !important;
+}
+
+/* Performance: the jump pills sit on the already-blurred header, so they
+   only tint; and sections off-screen are skipped until scrolled near. */
+.vision-page.vision-page .vision-header nav button {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.vision-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+.page-flip .vision-section { content-visibility: visible; }
+
+/* ----------------------------------------------------------------------
+   Same components as the rest of the journal. The layout above stays; only
+   the glass recipe and the type scale are brought in line with the other
+   pages (liquid-glass.css and standard-type.css).
+   ---------------------------------------------------------------------- */
+html body #root .vision-page.vision-page :is(.vision-header, .vision-group-label, .vision-section h3, .vision-add, .vision-print:not(.vision-add)) {
+  background: rgba(18, 8, 28, 0.5);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 26px rgba(10, 4, 24, 0.22);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow: none;
+}
+/* Glass inside glass only tints, as on the other pages. */
+html body #root .vision-page.vision-page .vision-header nav button {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow: none;
+  box-shadow: none;
+  min-height: 34px;
+  padding: 0 0.95rem;
+  font: 800 12px/1 "DM Sans", system-ui, sans-serif;
+}
+html body #root .vision-page.vision-page .vision-header nav button b {
+  background: #fff;
+  color: #6e1c22;
+  -webkit-text-fill-color: #6e1c22;
+  font: 800 11px/1.5 "DM Sans", system-ui, sans-serif;
+}
+html body #root .vision-page.vision-page .vision-header { border-radius: 18px; padding: 1.4rem 1.5rem; }
+html body #root .vision-page.vision-page .vision-print:not(.vision-add),
+html body #root .vision-page.vision-page .vision-add { border-radius: 16px; }
+html body #root .vision-page.vision-page .vision-add { border-style: dashed; }
+
+/* Type: the page title in the journal's display serif, everything else in
+   DM Sans at the shared sizes. */
+html body #root .vision-page.vision-page .vision-header h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+html body #root .vision-page.vision-page .vision-header p {
+  font: 600 12.5px/1.5 "DM Sans", system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.85);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.85);
+}
+/* Group labels read like the page kickers elsewhere. */
+html body #root .vision-page.vision-page .vision-group-label {
+  font: 800 11.5px/1.4 "DM Sans", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.4rem 0.95rem;
+}
+html body #root .vision-page.vision-page .vision-section h3 {
+  font: 800 16px/1.3 "DM Sans", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+html body #root .vision-page.vision-page .vision-section h3 em {
+  font: 600 11px/1.45 "DM Sans", system-ui, sans-serif;
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.8);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.8);
+}
+html body #root .vision-page.vision-page .vision-add {
+  font: 800 12px/1.3 "DM Sans", system-ui, sans-serif;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+html body #root .vision-page.vision-page .vision-print-top {
+  font: 800 11px/1.4 "DM Sans", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.85);
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.85);
+  text-shadow: none;
+}
+html body #root .vision-page.vision-page .vision-caption {
+  font: 600 12.5px/1.5 "DM Sans", system-ui, sans-serif;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow: none;
+}
+html body #root .vision-page.vision-page .vision-caption::placeholder {
+  color: rgba(255, 255, 255, 0.65) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+/* The turning leaf: same gutter as the live, scrolling board so nothing
+   shifts on landing, and no blur (as everywhere else). */
+.page-flip .flip-face-content > .journal-stage > .vision-page { scrollbar-gutter: stable; }
+.page-flip .vision-page.vision-page * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ---- 24 areas: panels, scores, items (liquid glass, no gradients) ---- */
+.vision-page.vision-page .vision-panel {
+  margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: 16px; max-width: 640px;
+  background: rgba(40, 8, 24, 0.38); border: 1px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(18px) saturate(118%); -webkit-backdrop-filter: blur(18px) saturate(118%);
+  color: #fff; -webkit-text-fill-color: #fff;
+}
+.vision-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin: 0.2rem 0 0.45rem; }
+.vision-panel-head small, .vision-panel > small { opacity: 0.85; font-size: 0.78rem; }
+.vision-focus { list-style: none; margin: 0 0 0.6rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.vision-focus li { display: flex; flex-direction: column; gap: 0.1rem; }
+.vision-page.vision-page .vision-focus button, .vision-page.vision-page .vision-panel-btn {
+  font: inherit; font-size: 0.82rem; padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.9); color: #4a1424; -webkit-text-fill-color: #4a1424; border: 0;
+}
+.vision-page.vision-page .vision-panel-btn:disabled { opacity: 0.5; cursor: default; }
+.vision-focus small { font-size: 0.72rem; opacity: 0.85; padding-left: 0.4rem; }
+.vision-tricks summary { cursor: pointer; font-weight: 600; }
+.vision-tricks table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; font-size: 0.82rem; }
+.vision-tricks th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; padding: 0.3rem 0.4rem 0.3rem 0; }
+.vision-tricks td { padding: 0.4rem 0.4rem 0.4rem 0; border-top: 1px solid rgba(255, 255, 255, 0.18); vertical-align: top; overflow-wrap: anywhere; }
+
+.vision-area-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin: 0.1rem 0 0.55rem; }
+.vision-score { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 999px;
+  background: rgba(40, 8, 24, 0.38); border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.vision-page.vision-page .vision-score button {
+  width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); cursor: pointer;
+  background: transparent; color: #fff; -webkit-text-fill-color: #fff; font: inherit; font-size: 0.72rem; padding: 0;
+}
+.vision-page.vision-page .vision-score button.is-on { background: rgba(255, 255, 255, 0.92); color: #4a1424; -webkit-text-fill-color: #4a1424; border-color: transparent; }
+.vision-score-value { color: #fff; -webkit-text-fill-color: #fff; font-size: 0.78rem; padding: 0 0.4rem; white-space: nowrap; }
+.vision-page.vision-page .vision-focus-toggle {
+  font: inherit; font-size: 0.78rem; padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer;
+  background: rgba(40, 8, 24, 0.38); color: #fff; -webkit-text-fill-color: #fff; border: 1px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.vision-page.vision-page .vision-focus-toggle.is-on { background: rgba(255, 255, 255, 0.92); color: #4a1424; -webkit-text-fill-color: #4a1424; }
+
+.vision-items { list-style: none; margin: 0 0 0.4rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.vision-page.vision-page .vision-items button {
+  font: inherit; font-size: 0.78rem; line-height: 1.3; text-align: left; padding: 0.3rem 0.7rem; border-radius: 12px; cursor: pointer;
+  background: rgba(40, 8, 24, 0.32); color: #fff; -webkit-text-fill-color: #fff; border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); max-width: 100%; overflow-wrap: anywhere;
+}
+.vision-page.vision-page .vision-items button.is-on { background: rgba(255, 255, 255, 0.9); color: #4a1424; -webkit-text-fill-color: #4a1424; }
+.vision-page.vision-page .vision-items button:focus-visible,
+.vision-page.vision-page .vision-score button:focus-visible,
+.vision-page.vision-page .vision-focus-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.vision-action { font-size: 0.72rem !important; opacity: 0.9; }
+.vision-group { scroll-margin-top: 4.5rem; }
+
+/* The area's items, written under the photo frames as one caption. */
+.vision-area-caption { margin: 10px 2px 0; max-width: 62ch; font-style: italic; font-size: 13px; line-height: 1.5; color: rgba(255, 246, 251, 0.88); text-shadow: 0 1px 6px rgba(20, 6, 20, 0.7); }
+.vision-area-caption { width: fit-content; padding: 8px 12px; border-radius: 14px; background: rgba(30, 10, 28, 0.55); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff6fb; }
+
+/* Guideline: every area with its items, inside the collapsible panel. */
+.vision-guide { display: grid; gap: 14px; margin-top: 10px; max-height: 60vh; overflow: auto; padding-right: 6px; }
+.vision-guide-part h4 { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255, 246, 251, 0.75); }
+.vision-guide-part { display: grid; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.vision-guide-area b { display: block; font-size: 14px; color: #fff6fb; }
+.vision-guide-area ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: 13px; color: rgba(255, 246, 251, 0.88); }
+
+/* Polaroid proportions (instant film: 88 x 107 mm frame, 79 x 79 mm square
+   picture, ~4.5 mm sides, ~6 mm top, ~22 mm bottom strip). Padding in %
+   is measured against the frame's width, so the borders scale with it. */
+html body #root .vision-page.vision-page .vision-print {
+  aspect-ratio: 88 / 107;
+  display: flex;
+  flex-direction: column;
+  padding: 6.8% 5.1% 0;
+  border-radius: 3px;
+}
+html body #root .vision-page.vision-page .vision-print .vision-photo {
+  aspect-ratio: 1 / 1;
+  flex: none;
+  border-radius: 1px;
+}
+html body #root .vision-page.vision-page .vision-print .vision-caption {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-family: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  font-size: 17px;
+}
+/* The label and year sit small in the wide bottom strip, as if written on it. */
+html body #root .vision-page.vision-page .vision-print .vision-print-top {
+  position: absolute;
+  left: 5.1%;
+  right: 5.1%;
+  bottom: 4%;
+  font-size: 9px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+html body #root .vision-page.vision-page .vision-print .vision-caption { padding-bottom: 14px; }
+html body #root .vision-page.vision-page .vision-section .vision-add { min-height: 0; }
+html body #root .vision-page.vision-page .vision-section:not(.has-photos) .vision-prints { grid-template-columns: repeat(auto-fill, minmax(min(190px, 44vw), 1fr)); }
+html body #root .vision-page.vision-page .vision-print .vision-caption { padding: 0 0 12px; height: auto; align-self: stretch; display: block; }
+html body #root .vision-page.vision-page .vision-print .vision-print-top { bottom: 3%; font-size: 8.5px; }
+html body #root .vision-page.vision-page .vision-print.vision-add { display: grid; place-items: center; align-content: center; padding: 5.1%; }
+html body #root .vision-page.vision-page .vision-section .vision-prints { grid-template-columns: repeat(auto-fill, minmax(min(190px, 44vw), 220px)); }
+html body #root .vision-page.vision-page .vision-print .vision-caption { padding: 2px 0 18px; line-height: 1.2; } html body #root .vision-page.vision-page .vision-print .vision-print-top { bottom: 2.5%; }
+
+/* Closer to a real print: thicker even borders on three sides, a deep
+   bottom strip, almost square corners, and no label on the frame. */
+html body #root .vision-page.vision-page .vision-print { padding: 7.5% 7.5% 0 !important; border-radius: 2px !important; }
+html body #root .vision-page.vision-page .vision-print .vision-photo { border-radius: 0 !important; aspect-ratio: 1 / 1.02; }
+html body #root .vision-page.vision-page .vision-print .vision-print-top { display: none !important; }
+html body #root .vision-page.vision-page .vision-print .vision-caption { display: flex; align-items: center; justify-content: center; padding: 0 0 4px; }
+html body #root .vision-page.vision-page .vision-print.vision-add { border-radius: 2px !important; }
+html body #root .vision-page.vision-page .vision-print { max-width: 220px; width: 100%; }

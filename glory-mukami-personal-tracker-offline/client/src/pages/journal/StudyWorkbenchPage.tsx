@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { formatStudyTimer, studyTimeSummary, type StudySessionRecord } from "../../lib/studyTracker";
+import { SessionQuickPicks } from "./StudiesExtras";
 import { JournalActions } from "./shared";
 
 
@@ -228,6 +229,13 @@ export function StudyWorkbenchPage({
         </div>
       </div>
       <div className="spread-page study-workbench">
+        <SessionQuickPicks
+          onPick={(type, name) => {
+            setContextType(type);
+            setContextName(name);
+            setTopic(current => current || name);
+          }}
+        />
         <section className="study-context">
           <div>
             <span>What are you studying?</span>

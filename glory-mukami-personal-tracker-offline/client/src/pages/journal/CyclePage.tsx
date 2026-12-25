@@ -10,6 +10,8 @@ import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { addCycleContextTag, toggleCycleContextTag } from "../../lib/cycleContext";
 import { estimateCycle } from "../../lib/journalState";
 import { JournalActions } from "./shared";
+import { useExtraScope } from "../../hooks/useExtraScope";
+import "../../page-additions.css";
 
 
 export function CyclePage({
@@ -124,6 +126,20 @@ export function CyclePage({
     setContextNote("");
   }
   const estimate = estimateCycle(entries);
+  // Added: a monthly symptom pattern and an opt-in heads-up.
+  const [extras, setExtras] = useExtraScope<{ headsUp: boolean; daysBefore: number }>("cycle-extras", { headsUp: false, daysBefore: 3 });
+  const daysUntilNext = estimate?.estimatedNextPeriod
+    ? Math.round((new Date(`${estimate.estimatedNextPeriod}T12:00:00`).getTime() - new Date(`${sleepDateInputValue(new Date())}T12:00:00`).getTime()) / 86_400_000)
+    : null;
+  const patternMonths = Array.from({ length: 3 }, (_, i) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const inMonth = contextEntries.filter(entry => entry.date.startsWith(key));
+    const counts = symptomOptions.map(symptom => ({ symptom, count: inMonth.filter(entry => entry.symptoms.includes(symptom)).length }));
+    return { label: d.toLocaleDateString([], { month: "long" }), counts, days: inMonth.length };
+  });
   return (
     <section
       className="journal-spread cycle-spread glass-scope"
@@ -356,6 +372,45 @@ export function CyclePage({
           predictedStart={estimate?.estimatedNextPeriod}
           predictedLength={estimate?.averagePeriodLength}
         />
+        <section className="px-card" aria-label="Heads-up before your period">
+          <span className="px-title">Heads-up</span>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: "#fff" }}>
+            <input type="checkbox" checked={extras.headsUp} onChange={e => { const on = e.target.checked; setExtras(current => ({ ...current, headsUp: on })); }} />
+            Remind me on this page
+            <select aria-label="Days before" value={extras.daysBefore} onChange={e => { const n = Number(e.target.value); setExtras(current => ({ ...current, daysBefore: n })); }}>
+              {[1, 2, 3, 5, 7].map(n => <option key={n} value={n}>{n} day{n === 1 ? "" : "s"} before</option>)}
+            </select>
+          </label>
+          {extras.headsUp ? (
+            <p style={{ marginTop: 8 }}>
+              {daysUntilNext === null
+                ? "Add a period entry first, so there's an estimate to count down to."
+                : daysUntilNext >= 0 && daysUntilNext <= extras.daysBefore
+                  ? `Your next period is estimated ${daysUntilNext === 0 ? "today" : `in ${daysUntilNext} day${daysUntilNext === 1 ? "" : "s"}`}. It's an estimate, not a certainty.`
+                  : daysUntilNext > extras.daysBefore
+                    ? `Nothing yet — the heads-up shows here ${extras.daysBefore} day${extras.daysBefore === 1 ? "" : "s"} before the estimate.`
+                    : "The estimated date has passed; log a start when it comes."}
+            </p>
+          ) : <p style={{ marginTop: 8 }}>Off. Private by default — nothing leaves this page.</p>}
+        </section>
+        <section className="px-card" aria-label="Symptom pattern by month">
+          <span className="px-title">Symptom pattern by month</span>
+          {patternMonths.every(month => month.days === 0) ? (
+            <p>Tag symptoms in Daily context above and a month-by-month pattern appears here.</p>
+          ) : (
+            <div className="px-grid2">
+              {patternMonths.map(month => (
+                <div key={month.label}>
+                  <b style={{ fontSize: 12.5 }}>{month.label}</b> <small>· {month.days} day{month.days === 1 ? "" : "s"} noted</small>
+                  <ul className="px-list" style={{ marginTop: 6 }}>
+                    {month.counts.filter(c => c.count > 0).map(c => <li key={c.symptom}><span>{c.symptom}</span><small>{c.count}×</small></li>)}
+                    {month.counts.every(c => c.count === 0) ? <li><span>No symptoms tagged</span></li> : null}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
         <div className="cycle-history">
           <div>
             <span>recent cycle history</span>

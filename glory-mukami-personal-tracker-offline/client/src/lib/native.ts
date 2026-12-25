@@ -14,7 +14,6 @@ import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Preferences } from "@capacitor/preferences";
 import { Share } from "@capacitor/share";
-import { SocialLogin } from "@capgo/capacitor-social-login";
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -37,6 +36,8 @@ let socialLoginReady: Promise<void> | undefined;
 export async function nativeGoogleIdToken(
   webClientId: string
 ): Promise<string> {
+  // The sign-in plugin is only needed on the phone, and only at sign-in.
+  const { SocialLogin } = await import("@capgo/capacitor-social-login");
   socialLoginReady ??= SocialLogin.initialize({ google: { webClientId } });
   await socialLoginReady;
 

@@ -15,6 +15,76 @@ import {
   type SearchDoc,
 } from "@/lib/core/search";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { OPEN_SEARCH_EVENT, openView, viewForScope } from "@/lib/openView";
+
+/**
+ * Pages that keep their own saved data (not the record store), with the page
+ * each opens and a readable name for the results group. Cycle is left out on
+ * purpose: it is the most private chapter and has nothing worth finding by
+ * a word.
+ */
+const PAGE_SCOPES: Array<[scope: string, view: string, label: string]> = [
+  ["goals", "goals", "Goals"],
+  ["courses", "courses", "Courses"],
+  ["assignments", "assignments", "Assignments"],
+  ["exams", "exams", "Exams"],
+  ["reflections", "reflections", "Reflections"],
+  ["social-life", "social", "Social life"],
+  ["family", "family", "Family"],
+  ["hobbies", "hobbies", "Hobbies"],
+  ["experiences", "experiences", "Experiences"],
+  ["projects", "projects", "Projects"],
+  ["internships", "internships", "Internships"],
+  ["certifications", "certifications", "Certifications"],
+  ["documents", "documents", "Documents"],
+  ["learning", "learning", "Learning"],
+  ["purchases", "purchases", "Purchases"],
+  ["finances", "finances", "Finances"],
+  ["habits", "habits", "Habits"],
+  ["wellbeing", "wellbeing", "Wellbeing"],
+  ["responsibilities", "responsibilities", "Responsibilities"],
+  ["environment", "environment", "Home & Space"],
+  ["personal-growth", "personalGrowth", "Growth"],
+  ["achievements", "achievements", "Achievements"],
+  ["career", "career", "Career"],
+  ["portfolio", "portfolio", "Portfolio"],
+];
+
+/** Every object inside a page's saved arrays, as a search document. */
+function pageDocs(ownerKey: string): SearchDoc[] {
+  const out: SearchDoc[] = [];
+  for (const [scope, view, label] of PAGE_SCOPES) {
+    let payload: unknown;
+    try {
+      const raw = window.localStorage.getItem(`glory-personal-tracker:${scope}:${ownerKey}`);
+      payload = raw ? JSON.parse(raw) : null;
+    } catch {
+      continue;
+    }
+    if (!payload || typeof payload !== "object") continue;
+    for (const value of Object.values(payload as Record<string, unknown>)) {
+      if (!Array.isArray(value)) continue;
+      value.forEach((item, index) => {
+        if (!item || typeof item !== "object") return;
+        const body = item as Record<string, unknown>;
+        const text = Object.values(body)
+          .flatMap(v => (typeof v === "string" ? [v] : v && typeof v === "object" && !Array.isArray(v) ? Object.values(v).filter(x => typeof x === "string") : []))
+          .join(" ");
+        if (!text.trim()) return;
+        out.push({
+          id: `${scope}:${String(body.id ?? index)}`,
+          scope: label,
+          title: titleOf(body, label),
+          body: text,
+          day: typeof body.date === "string" ? body.date.slice(0, 10) : undefined,
+          target: view,
+        });
+      });
+    }
+  }
+  return out;
+}
 
 /** Pulls something human-readable out of a record whose shape varies by page. */
 function titleOf(body: Record<string, unknown>, scope: string): string {
@@ -41,7 +111,16 @@ export function SearchPalette({
   onOpenPage?: (view: string) => void;
 }) {
   const journal = useRecordStore();
+  const auth = useAuth();
+  const ownerKey = String(auth.user?.id ?? "guest");
   const [open, setOpen] = useState(false);
+  // Without a handler from the caller, results turn to their page directly.
+  const goTo = onOpenPage ?? openView;
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_SEARCH_EVENT, show);
+    return () => window.removeEventListener(OPEN_SEARCH_EVENT, show);
+  }, []);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -70,7 +149,7 @@ export function SearchPalette({
     const records = Object.values(journal.store.records).filter(
       record => !record.deletedAt
     );
-    return records.map(record => ({
+    const fromRecords: SearchDoc[] = records.map(record => ({
       id: record.id,
       scope: record.scope,
       title: titleOf(record.body, record.scope),
@@ -78,9 +157,11 @@ export function SearchPalette({
         .filter(value => typeof value === "string")
         .join(" "),
       day: journal.dayOf(record),
-      target: record.scope,
+      target: viewForScope(record.scope),
     }));
-  }, [journal]);
+    // Page data is read fresh each time the palette opens.
+    return open ? fromRecords.concat(pageDocs(ownerKey)) : fromRecords;
+  }, [journal, open, ownerKey]);
 
   const groups = useMemo(
     () => (query.trim() ? groupHits(search(query, docs, { limit: 20 })) : []),
@@ -127,7 +208,7 @@ export function SearchPalette({
                       <button
                         type="button"
                         onClick={() => {
-                          onOpenPage?.(hit.target ?? hit.scope);
+                          goTo(hit.target ?? viewForScope(hit.scope));
                           setOpen(false);
                         }}
                       >

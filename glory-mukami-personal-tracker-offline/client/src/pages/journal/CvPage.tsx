@@ -8,6 +8,7 @@ import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { JournalActions } from "./shared";
 
 
+import { ProjectsToCv } from "./CareerExtras";
 export function CvPage({
   onContents,
   onCover,
@@ -110,6 +111,12 @@ export function CvPage({
         </p>
       </div>
       <div className="spread-page cv-page">
+        <ProjectsToCv
+          experience={profile.experience}
+          onAppend={line =>
+            update("experience", profile.experience.trim() ? `${profile.experience.trimEnd()}\n${line}` : line)
+          }
+        />
         <form className="cv-form" onSubmit={saveProfile}>
           <label>
             Profile summary

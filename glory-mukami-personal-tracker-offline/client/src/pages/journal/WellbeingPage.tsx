@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { moodContextOptions, moodPatternSummary, toggleMoodContext, type MoodEntry } from "../../lib/moodTracker";
+import { MoodSleepWeek, moodPrompt } from "./WellbeingExtras";
 import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext, pixelsProfiles } from "./shared";
 
 
@@ -221,7 +222,7 @@ export function WellbeingPage({
             <textarea
               value={note}
               onChange={event => setNote(event.target.value)}
-              placeholder="What would make today feel a little kinder?"
+              placeholder={moodPrompt(mood)}
             />
           </label>
           <div className="tracker-action-row">
@@ -246,6 +247,7 @@ export function WellbeingPage({
             ) : null}
           </div>
         </section>
+        <MoodSleepWeek entries={entries} />
         <section className="mood-pattern">
           <div>
             <span>Recent pattern</span>

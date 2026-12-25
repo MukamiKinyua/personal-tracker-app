@@ -10,6 +10,7 @@ import { cashFlowCsv, cashFlowSummary, cashOutByCategory, entriesForPeriod, form
 import { JournalActions } from "./shared";
 
 
+import { FinanceExtras } from "./FinanceExtras";
 export function FinanceCashflowPage({
   onContents,
   onCover,
@@ -478,6 +479,7 @@ export function FinanceCashflowPage({
             </button>
           </form>
         </section>
+        <FinanceExtras entries={entries} categories={categories} currency={currency} />
         <section className="finance-visuals">
           <div className="finance-chart-heading">
             <div>

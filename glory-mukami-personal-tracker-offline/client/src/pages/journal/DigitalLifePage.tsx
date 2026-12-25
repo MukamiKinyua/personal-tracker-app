@@ -9,6 +9,8 @@ import { digitalSummary, type DigitalEntry } from "../../lib/digitalTracker";
 import { JournalActions } from "./shared";
 
 
+import { DigitalWeekChart } from "./DigitalExtras";
+
 export function DigitalLifePage({
   onContents,
   onCover,
@@ -30,6 +32,7 @@ export function DigitalLifePage({
     category: "Study",
     purpose: "Intentional",
     note: "",
+    app: "",
   });
   const [editingId, setEditingId] = useState<string | null>(null);
   const minutesRef = useRef<HTMLInputElement>(null);
@@ -109,6 +112,7 @@ export function DigitalLifePage({
       category: "Study",
       purpose: "Intentional",
       note: "",
+      app: "",
     });
     setEditingId(null);
   }
@@ -127,6 +131,7 @@ export function DigitalLifePage({
       category: draft.category,
       purpose: draft.purpose,
       note: draft.note.trim(),
+      ...(draft.app.trim() ? { app: draft.app.trim() } : {}),
     };
     setEntries(current =>
       editingId
@@ -151,6 +156,7 @@ export function DigitalLifePage({
       category: entry.category,
       purpose: entry.purpose,
       note: entry.note,
+      app: entry.app ?? "",
     });
     setEditingId(entry.id);
   }
@@ -249,7 +255,7 @@ export function DigitalLifePage({
                 ref={minutesRef}
                 type="number"
                 min="1"
-                step="5"
+                step="1"
                 inputMode="numeric"
                 value={draft.minutes}
                 onChange={event =>
@@ -296,6 +302,16 @@ export function DigitalLifePage({
                 <option>Necessary</option>
                 <option>Unplanned</option>
               </select>
+            </label>
+            <label>
+              App or site
+              <input
+                value={draft.app}
+                placeholder="Optional, e.g. YouTube"
+                onChange={event =>
+                  setDraft(current => ({ ...current, app: event.target.value }))
+                }
+              />
             </label>
             <label className="digital-entry-note">
               A little context{" "}
@@ -412,6 +428,7 @@ export function DigitalLifePage({
             </small>
           )}
         </section>
+        <DigitalWeekChart entries={entries} goal={goal} />
         <section className="digital-week">
           <div>
             <span>Last 7 days, factually</span>
@@ -456,6 +473,7 @@ export function DigitalLifePage({
                 <div>
                   <b>
                     {entry.minutes} min · {entry.category} · {entry.purpose}
+                    {entry.app ? ` · ${entry.app}` : ""}
                   </b>
                   <small>
                     {entry.date === today ? "Today" : entry.date}

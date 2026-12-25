@@ -6,6 +6,8 @@ export type DigitalEntry = {
   category: string;
   purpose: string;
   note: string;
+  /** Optional app or site name. */
+  app?: string;
 };
 
 export function digitalSummary(

@@ -8,6 +8,7 @@ import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { assignmentDueDetail } from "../../lib/assignmentTracker";
 import { nextAcademicItem, standingDetail, type CourseAssessment, type CourseMilestone, type CourseWork } from "../../lib/academicTracker";
 import { JournalActions } from "./shared";
+import { Flashcards, GradePlanner, TermCalendar } from "./StudiesExtras";
 
 
 export function CourseWorkspacePage({
@@ -397,7 +398,7 @@ export function CourseWorkspacePage({
                 <input
                   type="number"
                   min="0"
-                  step="15"
+                  step="1"
                   value={draft.weeklyGoal}
                   onChange={event =>
                     setDraft(current => ({
@@ -715,6 +716,9 @@ export function CourseWorkspacePage({
             <button type="submit">Save course</button>
           </form>
         ) : null}
+        <GradePlanner courses={courses} />
+        <TermCalendar courses={courses} />
+        <Flashcards />
         <section className="course-active-list">
           {active.length ? (
             active.map(courseCard)

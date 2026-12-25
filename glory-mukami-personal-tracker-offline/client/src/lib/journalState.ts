@@ -58,6 +58,8 @@ const journalViewSet = new Set<JournalView>(journalViews);
 
 export function resolveJournalView(search: string): JournalView {
   const requestedView = new URLSearchParams(search).get("view");
+  // The table of contents was folded into the dashboard.
+  if (requestedView === "contents") return "overview";
   return requestedView && journalViewSet.has(requestedView as JournalView)
     ? (requestedView as JournalView)
     : "cover";

@@ -1,0 +1,141 @@
+/*
+ * Shared look for features added to existing pages. Prefixed px- so nothing
+ * here can restyle what the pages already had. Liquid glass, no gradients.
+ */
+html body #root .px-card {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(18, 8, 28, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 26px rgba(10, 4, 24, 0.22);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font-family: "DM Sans", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+html body #root .px-card * { -webkit-text-fill-color: currentColor; }
+html body #root .px-card h3, html body #root .px-card .px-title {
+  display: block; margin: 0 0 8px; font: 800 11.5px "DM Sans", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 248, 255, 0.8);
+}
+html body #root .px-card p, html body #root .px-card small, html body #root .px-muted { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: rgba(255, 248, 255, 0.8); }
+html body #root .px-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+html body #root .px-row > * { min-width: 0; }
+html body #root .px-stack { display: grid; gap: 10px; }
+html body #root .px-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; }
+html body #root .px-btn, html body #root .px-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 5px 13px; border-radius: 999px;
+  font: 800 12px "DM Sans", sans-serif; cursor: pointer; text-align: left; max-width: 100%;
+  background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+html body #root .px-btn:hover, html body #root .px-chip:hover { border-color: rgba(255, 255, 255, 0.7); }
+html body #root .px-btn:disabled { opacity: 0.45; cursor: default; }
+html body #root .px-btn.is-primary, html body #root .px-chip.is-on { background: #fff6fb; color: #2e1d48; border-color: #fff6fb; }
+html body #root .px-btn.is-quiet { background: none; border-color: transparent; text-decoration: underline; padding-left: 4px; padding-right: 4px; }
+html body #root .px-input, html body #root .px-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), html body #root .px-card select, html body #root .px-card textarea {
+  min-height: 34px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08); color: #fff; font: 700 12.5px "DM Sans", sans-serif; color-scheme: dark; max-width: 100%;
+}
+html body #root .px-card textarea { width: 100%; min-height: 70px; resize: vertical; }
+html body #root .px-card label { display: grid; gap: 4px; font-size: 11px; font-weight: 800; color: rgba(255, 248, 255, 0.7); }
+html body #root .px-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+html body #root .px-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); font-size: 12.5px; font-weight: 700; }
+html body #root .px-list li > span { flex: 1 1 auto; min-width: 0; }
+html body #root .px-list li > small { flex-shrink: 0; white-space: nowrap; }
+html body #root .px-meter { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+html body #root .px-meter i { display: block; height: 100%; border-radius: 999px; background: var(--px-accent, #e0559f); transition: width 500ms; }
+html body #root .px-meter.is-over i { background: #f5c259; }
+html body #root .px-big { font: 700 26px/1.1 "Playfair Display", serif; }
+html body #root .px-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: rgba(255, 255, 255, 0.12); }
+html body #root .px-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+html body #root .px-week > div { min-height: 64px; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 11px; font-weight: 700; }
+html body #root .px-week > div b { display: block; margin-bottom: 4px; font-size: 10.5px; color: rgba(255, 248, 255, 0.6); text-transform: uppercase; }
+@media (max-width: 640px) { html body #root .px-week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Sit in the page's column like its own sections, and keep inputs compact
+   even where a page styles every input large. */
+html body #root .px-card { width: 100%; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+html body #root .px-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html body #root .px-card select { padding: 6px 10px !important; min-height: 34px !important; height: auto !important; font-size: 12.5px !important; line-height: 1.3 !important; border-radius: 10px !important; }
+html body #root .px-card form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 !important; margin: 10px 0 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html body #root .px-card form > input { flex: 1 1 140px; }
+/* Week plan: one row per day. */
+html body #root .px-plan { display: grid; gap: 6px; }
+html body #root .px-plan > div { display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+html body #root .px-plan > div > b { font-size: 11px; font-weight: 800; text-transform: uppercase; color: rgba(255, 248, 255, 0.7); }
+html body #root .px-plan input { width: 100%; }
+@media (max-width: 520px) { html body #root .px-plan > div { grid-template-columns: 1fr; } }
+/* Pages lay their sections in a 512px column; cards placed beside them match it. */
+html body #root .spread-page > .px-card { max-width: 512px; }
+
+/* Grocery "Add" button was squeezed narrower than its label. */
+html body #root .grocery-list form button[type="submit"] { flex-shrink: 0; min-width: max-content; }
+
+/* Grocery "Add" button was squeezed narrower than its label. */
+html body #root .grocery-plan form button[type="submit"] { flex-shrink: 0; min-width: max-content; }
+
+/* Calendar columns could not shrink below their content, pushing the grid
+   and the next-month button past the card on phones. */
+html body #root .journal-calendar { min-width: 0; max-width: 100%; }
+html body #root .journal-calendar .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+html body #root .journal-calendar .calendar-heading { min-width: 0; }
+html body #root .journal-calendar .calendar-heading > * { min-width: 0; }
+
+/* Vision board slideshow: a solid full-screen layer, photo contained. */
+.vision-slideshow { position: fixed; inset: 0; z-index: 9999; background: #0d0710; display: flex; flex-direction: column; }
+.vision-slideshow-photo { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.vision-slideshow-photo img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; animation: vision-fade .6s ease; }
+.vision-slideshow-bar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .8rem 1.2rem 1.2rem; color: #f4eef6; }
+.vision-slideshow-bar span { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+@keyframes vision-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vision-slideshow-photo img { animation: none; } }
+html body #root .vision-header .vision-extras { max-width: 640px; margin: 1rem 0 0; }
+
+/* Floating search + quick add (bottom-left; the timer pill is bottom-right). */
+.fqa { position: fixed; left: max(1rem, env(safe-area-inset-left)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
+.fqa-buttons { display: flex; gap: .5rem; }
+.fqa-fab { width: 2.75rem; height: 2.75rem; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
+  color: #fff; -webkit-text-fill-color: #fff; background: rgba(28, 12, 34, .55); border: 1px solid rgba(255, 255, 255, .28);
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.fqa-fab.is-primary { background: rgba(255, 255, 255, .92); color: #2a1030; -webkit-text-fill-color: #2a1030; }
+.fqa-fab:focus-visible, .fqa-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fqa-panel { width: min(20rem, calc(100vw - 2rem)); padding: .85rem; border-radius: 1rem; display: flex; flex-direction: column; gap: .55rem;
+  background: rgba(24, 10, 30, .82); border: 1px solid rgba(255, 255, 255, .22); color: #f6eef8; -webkit-text-fill-color: #f6eef8;
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.fqa-row { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
+.fqa-row input { flex: 1 1 8rem; min-width: 0; padding: .5rem .7rem; border-radius: .6rem; border: 1px solid rgba(255, 255, 255, .25);
+  background: rgba(0, 0, 0, .3); color: #fff; -webkit-text-fill-color: #fff; font: inherit; font-size: .9rem; }
+.fqa-btn { padding: .45rem .75rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .08);
+  color: #fff; -webkit-text-fill-color: #fff; font: inherit; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+.fqa-btn.is-primary { background: #fff; color: #2a1030; -webkit-text-fill-color: #2a1030; }
+@media print { .fqa { display: none; } }
+
+/* Lock screen and hide-now cover: solid, so nothing shows through. */
+.app-lock { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 1.5rem; background: #120814; color: #f6eef8; -webkit-text-fill-color: #f6eef8; border: 0; font: inherit; }
+.app-lock-cover { cursor: pointer; }
+.app-lock-cover span { opacity: .55; font-size: .9rem; }
+.app-lock-card { width: min(22rem, 100%); display: flex; flex-direction: column; gap: .7rem; text-align: center; }
+.app-lock-card h2 { margin: 0; font-size: 1.4rem; }
+.app-lock-card p { margin: 0; opacity: .8; }
+.app-lock-card input { font: inherit; font-size: 1.6rem; letter-spacing: .5em; text-align: center; padding: .6rem; border-radius: .8rem; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; -webkit-text-fill-color: #fff; }
+.app-lock-card button { font: inherit; padding: .7rem; border-radius: 999px; border: 0; background: #fff; color: #2a1030; -webkit-text-fill-color: #2a1030; cursor: pointer; }
+.app-lock-card button:disabled { opacity: .5; cursor: default; }
+.app-lock-note { opacity: .6; font-size: .75rem; line-height: 1.4; }
+
+/* Notes directly in a card sit on their own line. */
+.px-card > small { display: block; }
+
+/* Inputs and dropdowns never push a card wider than itself. */
+html body #root .px-card select, html body #root .px-card input:not([type="checkbox"]):not([type="radio"]) { max-width: 100%; }
+
+/* Plan Your Day: tasks that can be dragged or tapped into a block. */
+.time-task-tray { display: grid; gap: 6px; margin: 4px 0 10px; }
+.time-task-tray > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.time-task-tray button { max-width: 100%; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: grab; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time-task-tray button:active { cursor: grabbing; }
+.time-block-planner.is-drop-over { outline: 2px dashed rgba(255, 255, 255, 0.7); outline-offset: 4px; }
+html body #root .time-task-tray button { color: #fff6fb !important; -webkit-text-fill-color: #fff6fb !important; }

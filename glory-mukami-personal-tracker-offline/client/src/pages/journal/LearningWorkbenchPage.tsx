@@ -10,6 +10,7 @@ import { addPracticeSession, practiceProgress, practiceTotals, type PracticeMile
 import { JournalActions, PixelsGrid } from "./shared";
 
 
+import { PracticeReminders } from "./LearningExtras";
 export function LearningWorkbenchPage({
   onContents,
   onCover,
@@ -618,6 +619,7 @@ export function LearningWorkbenchPage({
             </section>
           </>
         ) : null}
+        <PracticeReminders skills={skills} />
         <section className="learning-year">
           <div>
             <span>Year in practice</span>

@@ -11,6 +11,7 @@ import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { JournalActions, type View } from "./shared";
 
 
+import { BackupReminder } from "./ExportExtras";
 export function ExportPage({
   onContents,
   onCover,
@@ -239,6 +240,7 @@ export function ExportPage({
         </p>
       </div>
       <div className="spread-page export-page">
+        <BackupReminder lastExport={lastExport} />
         <div className="export-scope">
           <span>Choose what to include</span>
           <label>

@@ -10,6 +10,9 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { formatClockSeconds, isTimerRun, localTimingSummary, timerSecondsAt, type LocalTimerRecord, type TimerRun } from "../../lib/timeTracker";
 import { JournalActions } from "./shared";
+import { useRecordStore } from "@/contexts/RecordStoreContext";
+
+const BLOCK_CATEGORIES = ["Study", "Work", "Movement", "Rest", "Social", "Life admin"];
 
 
 export function TimePage({
@@ -243,6 +246,26 @@ export function TimePage({
     );
     setDraft({ title: "", category: "Study", minutes: 60, time: "" });
     toast(`Block added${block.time ? ` at ${block.time}` : ""} · ${block.minutes} min`);
+  }
+  /* Open tasks can be dragged (or tapped, on phones) onto the block
+     planner to fill in a block from them. */
+  const journal = useRecordStore();
+  const openTasks = journal
+    .inScope("task")
+    .map(t => ({ id: t.id, ...(t.body as { title?: string; when?: string; area?: string; done?: boolean }) }))
+    .filter(t => !t.done && t.title)
+    .sort((a, b) => Number(b.when === "today") - Number(a.when === "today"))
+    .slice(0, 12);
+  const [dropOver, setDropOver] = useState(false);
+  function planTaskAsBlock(taskId: string) {
+    const task = openTasks.find(t => t.id === taskId);
+    if (!task?.title) return;
+    setDraft(current => ({
+      ...current,
+      title: task.title as string,
+      category: task.area && BLOCK_CATEGORIES.includes(task.area) ? task.area : current.category,
+    }));
+    toast(`“${task.title}” is ready — pick a time and add the block`);
   }
   function chooseCountdown(value: number) {
     if (running) return;
@@ -541,7 +564,25 @@ export function TimePage({
             </div>
           ) : null}
         </section>
-        <section className="time-block-planner">
+        <section
+          className={cn("time-block-planner", dropOver && "is-drop-over")}
+          onDragOver={event => {
+            if (!event.dataTransfer.types.includes("application/x-task-id")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            setDropOver(true);
+          }}
+          onDragLeave={event => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropOver(false);
+          }}
+          onDrop={event => {
+            const id = event.dataTransfer.getData("application/x-task-id");
+            setDropOver(false);
+            if (!id) return;
+            event.preventDefault();
+            planTaskAsBlock(id);
+          }}
+        >
           <div className="time-section-heading">
             <div>
               <span>Plan a block</span>
@@ -549,6 +590,27 @@ export function TimePage({
             </div>
             <small>A plan can become a timer when you are ready.</small>
           </div>
+          {openTasks.length > 0 && (
+            <div className="time-task-tray">
+              <small>Drag a task here, or tap one, to plan a block for it</small>
+              <div>
+                {openTasks.map(task => (
+                  <button
+                    type="button"
+                    key={task.id}
+                    draggable
+                    onDragStart={event => {
+                      event.dataTransfer.setData("application/x-task-id", task.id);
+                      event.dataTransfer.effectAllowed = "copy";
+                    }}
+                    onClick={() => planTaskAsBlock(task.id)}
+                  >
+                    {task.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <form className="time-form" onSubmit={addBlock}>
             <label>
               Time block

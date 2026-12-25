@@ -6,6 +6,13 @@ import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { cn } from "@/lib/utils";
 import { formatSleepDuration, sleepDateInputValue, sleepDurationBand, sleepDurationCheck, sleepDurationHours, sleepNightStart } from "../../lib/sleepTracker";
 import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { useExtraScope } from "../../hooks/useExtraScope";
+import "../../page-additions.css";
+
+const WAKE_FEELINGS = ["Groggy", "Okay", "Fresh"];
+const toMinutes = (time: string) => { const [h, m] = time.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+/** Bedtime against the goal, in minutes; late is positive. Wraps at midnight. */
+const bedtimeOffset = (bedtime: string, goal: string) => { let d = toMinutes(bedtime) - toMinutes(goal); if (d > 720) d -= 1440; if (d < -720) d += 1440; return d; };
 
 
 export function SleepPage({
@@ -31,6 +38,11 @@ export function SleepPage({
   const [quality, setQuality] = useState("Restful");
   const [windDown, setWindDown] = useState(true);
   const [note, setNote] = useState("");
+  // Added: how you woke up, a bedtime goal, and naps kept apart from nights.
+  const [wakeFeeling, setWakeFeeling] = useState("");
+  const [extras, setExtras] = useExtraScope<{ bedtimeGoal: string; naps: Array<{ id: string; date: string; minutes: number; note: string }> }>("sleep-extras", { bedtimeGoal: "23:00", naps: [] });
+  const [napMinutes, setNapMinutes] = useState("20");
+  const [napNote, setNapNote] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
 
   /**
@@ -63,6 +75,7 @@ export function SleepPage({
       quality: String(record.body.quality ?? ""),
       windDown: Boolean(record.body.windDown),
       note: String(record.body.note ?? ""),
+      wakeFeeling: typeof record.body.wakeFeeling === "string" ? record.body.wakeFeeling : "",
     }));
   const qualityOptions = ["Restless", "Light", "Restful", "Deep"];
   const computedHours = sleepDurationHours(bedtime, wakeTime);
@@ -82,6 +95,7 @@ export function SleepPage({
   function resetForm() {
     setEditingId(null);
     setNote("");
+    setWakeFeeling("");
     setHoursOverride("");
     setWakeDate(todayValue);
   }
@@ -98,6 +112,7 @@ export function SleepPage({
       quality,
       windDown,
       note,
+      ...(wakeFeeling ? { wakeFeeling } : {}),
     };
 
     const start = sleepNightStart(wakeDate, bedtime, wakeTime);
@@ -133,6 +148,7 @@ export function SleepPage({
   function editSleepLog(log: (typeof logs)[number]) {
     setEditingId(log.id);
     setBedtime(log.bedtime);
+    setWakeFeeling(log.wakeFeeling);
     setWakeTime(log.wakeTime);
     setWakeDate(log.wakeDate);
     setQuality(log.quality);
@@ -303,6 +319,14 @@ export function SleepPage({
               placeholder="Optional note, e.g. late study session"
             />
           </label>
+          <div className="px-card" role="group" aria-label="How did you wake up?">
+            <span className="px-title">How did you wake up? (optional)</span>
+            <div className="px-row">
+              {WAKE_FEELINGS.map(feeling => (
+                <button type="button" key={feeling} className={cn("px-chip", wakeFeeling === feeling && "is-on")} aria-pressed={wakeFeeling === feeling} onClick={() => setWakeFeeling(current => (current === feeling ? "" : feeling))}>{feeling}</button>
+              ))}
+            </div>
+          </div>
           <div className="tracker-action-row">
             <Button
               type="button"
@@ -347,6 +371,7 @@ export function SleepPage({
                   <b>
                     {log.date} · {formatSleepDuration(log.hours)} ·{" "}
                     {log.quality}
+                    {log.wakeFeeling ? ` · woke ${log.wakeFeeling.toLowerCase()}` : ""}
                   </b>
                   <small>
                     {log.bedtime}–{log.wakeTime} ·{" "}
@@ -373,6 +398,55 @@ export function SleepPage({
               </article>
             ))
           )}
+        </section>
+        <section className="px-card" aria-label="Bedtime goal">
+          <span className="px-title">Bedtime goal</span>
+          <div className="px-row">
+            <label>Aim to be in bed by <input type="time" value={extras.bedtimeGoal} onChange={e => { const value = e.target.value; setExtras(current => ({ ...current, bedtimeGoal: value })); }} /></label>
+          </div>
+          {logs.length ? (
+            <ul className="px-list" style={{ marginTop: 10 }}>
+              {logs.slice(0, 7).map(log => {
+                const off = bedtimeOffset(log.bedtime, extras.bedtimeGoal);
+                return (
+                  <li key={log.id}>
+                    <span>{log.date} · in bed {log.bedtime}</span>
+                    <small>{Math.abs(off) <= 15 ? "on time" : off > 0 ? `${off} min later` : `${-off} min earlier`}</small>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p style={{ marginTop: 8 }}>Save a night to see how close you got.</p>}
+          {logs.length ? (
+            <p style={{ marginTop: 8 }}>
+              {logs.slice(0, 7).filter(log => Math.abs(bedtimeOffset(log.bedtime, extras.bedtimeGoal)) <= 15).length} of the last {Math.min(7, logs.length)} nights within 15 minutes of your goal.
+            </p>
+          ) : null}
+        </section>
+        <section className="px-card" aria-label="Naps">
+          <span className="px-title">Naps</span>
+          <p>Kept separate, so a nap never changes a night’s hours.</p>
+          <form onSubmit={event => {
+            event.preventDefault();
+            const minutes = Math.round(Number(napMinutes));
+            if (!(minutes > 0)) return;
+            setExtras(current => ({ ...current, naps: [{ id: `${Date.now()}`, date: sleepDateInputValue(new Date()), minutes, note: napNote.trim() }, ...current.naps] }));
+            setNapNote("");
+          }}>
+            <input type="number" min="1" aria-label="Nap length in minutes" style={{ maxWidth: 110 }} value={napMinutes} onChange={e => setNapMinutes(e.target.value)} />
+            <input aria-label="Nap note" placeholder="Optional note" value={napNote} onChange={e => setNapNote(e.target.value)} />
+            <button type="submit" className="px-btn">Add nap</button>
+          </form>
+          {extras.naps.length ? (
+            <ul className="px-list" style={{ marginTop: 10 }}>
+              {extras.naps.slice(0, 7).map(nap => (
+                <li key={nap.id}>
+                  <span>{new Date(`${nap.date}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · {nap.minutes} min{nap.note ? ` · ${nap.note}` : ""}</span>
+                  <button type="button" className="px-btn is-quiet" aria-label="Remove nap" onClick={() => setExtras(current => ({ ...current, naps: current.naps.filter(item => item.id !== nap.id) }))}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
         <section className="sleep-pattern">
           <div>

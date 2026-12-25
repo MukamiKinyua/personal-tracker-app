@@ -10,6 +10,7 @@ import { normalizePlanningTasks, taskPlanningSummary, taskSection, type Planning
 import { type InsightActivity, JournalActions } from "./shared";
 
 
+import { TasksExtras } from "./TasksExtras";
 export function TasksPage({
   onContents,
   onCover,
@@ -445,6 +446,7 @@ export function TasksPage({
             </button>
           )}
         </div>
+        <TasksExtras />
         <div className="task-section-heading">
           <span>
             {section === "today"

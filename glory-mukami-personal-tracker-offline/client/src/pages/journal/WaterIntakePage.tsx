@@ -6,6 +6,10 @@ import { cn } from "@/lib/utils";
 import { pixelsCellKey } from "../../lib/pixelsTracker";
 import { waterProgress, waterRemaining } from "../../lib/waterTracker";
 import { JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { useExtraScope } from "../../hooks/useExtraScope";
+import "../../page-additions.css";
+
+const DRINKS = ["Water", "Tea", "Coffee", "Juice", "Other"];
 
 
 export function WaterIntakePage({
@@ -17,6 +21,11 @@ export function WaterIntakePage({
 }) {
   const pixelStore = useContext(PixelsTrackerContext);
   const [customAmount, setCustomAmount] = useState("300");
+  // Added: your own cup sizes and what you're drinking.
+  const [extras, setExtras] = useExtraScope<{ cups: Array<{ name: string; ml: number }> }>("water-extras", { cups: [] });
+  const [drink, setDrink] = useState("Water");
+  const [cupName, setCupName] = useState("");
+  const [cupMl, setCupMl] = useState("");
 
   /**
    * Every sip is its own record in the shared store, rather than a running
@@ -48,6 +57,7 @@ export function WaterIntakePage({
     .map(record => ({
       id: record.id,
       amount: Number(record.body.amountMl) || 0,
+      drink: typeof record.body.drink === "string" ? record.body.drink : "",
       time: new Date(record.period.start).toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -86,7 +96,7 @@ export function WaterIntakePage({
     const rounded = Math.round(amount);
     journal.add({
       scope: "water",
-      body: { amountMl: rounded },
+      body: drink === "Water" ? { amountMl: rounded } : { amountMl: rounded, drink },
       undoLabel: `Added ${rounded} ml`,
     });
     paintWaterDay(intake + rounded);
@@ -184,7 +194,7 @@ export function WaterIntakePage({
               <input
                 type="number"
                 min="1"
-                step="25"
+                step="1"
                 inputMode="numeric"
                 value={customAmount}
                 onChange={event => setCustomAmount(event.target.value)}
@@ -202,6 +212,40 @@ export function WaterIntakePage({
             >
               Add
             </button>
+          </div>
+          <div className="px-card" aria-label="Your cups and drinks">
+            <span className="px-title">What are you drinking?</span>
+            <div className="px-row" role="group" aria-label="Drink">
+              {DRINKS.map(name => (
+                <button type="button" key={name} className={cn("px-chip", drink === name && "is-on")} aria-pressed={drink === name} onClick={() => setDrink(name)}>{name}</button>
+              ))}
+            </div>
+            <span className="px-title" style={{ marginTop: 12 }}>Your cups</span>
+            <div className="px-row">
+              {extras.cups.map((cup, index) => (
+                <span key={`${cup.name}-${index}`} className="px-row" style={{ gap: 2 }}>
+                  <button type="button" className="px-btn" disabled={justAdded !== null} onClick={() => addWater(cup.ml)}>+ {cup.name} · {cup.ml} ml</button>
+                  <button type="button" className="px-btn is-quiet" aria-label={`Remove the ${cup.name} cup`} onClick={() => setExtras(current => ({ ...current, cups: current.cups.filter((_, i) => i !== index) }))}>×</button>
+                </span>
+              ))}
+              {extras.cups.length === 0 ? <small>Save the mug or bottle you use most.</small> : null}
+            </div>
+            <form className="px-row" style={{ marginTop: 10 }} onSubmit={event => {
+              event.preventDefault();
+              const ml = Math.round(Number(cupMl));
+              if (!cupName.trim() || !(ml > 0)) return;
+              setExtras(current => ({ ...current, cups: [...current.cups, { name: cupName.trim(), ml }] }));
+              setCupName(""); setCupMl("");
+            }}>
+              <input aria-label="Cup name" placeholder="e.g. Big bottle" value={cupName} onChange={e => setCupName(e.target.value)} />
+              <input aria-label="Cup size in millilitres" type="number" min="1" placeholder="ml" style={{ width: 90 }} value={cupMl} onChange={e => setCupMl(e.target.value)} />
+              <button type="submit" className="px-btn">Save cup</button>
+            </form>
+            {entries[0] ? (
+              <button type="button" className="px-btn" style={{ marginTop: 10 }} onClick={() => removeWater(entries[0].id, entries[0].amount)}>
+                Undo last sip ({entries[0].amount} ml at {entries[0].time})
+              </button>
+            ) : null}
           </div>
           <small className="water-undo-hint">
             Every entry can be undone from the message that appears after
@@ -286,7 +330,7 @@ export function WaterIntakePage({
               <article key={entry.id}>
                 <i />
                 <span>{entry.time}</span>
-                <b>+{entry.amount} ml</b>
+                <b>+{entry.amount} ml{entry.drink ? ` · ${entry.drink}` : ""}</b>
                 <button
                   type="button"
                   onClick={() => removeWater(entry.id, entry.amount)}

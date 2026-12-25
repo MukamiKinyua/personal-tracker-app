@@ -639,7 +639,7 @@ export function ExamPlannerPage({
                   <input
                     type="number"
                     min="0"
-                    step="15"
+                    step="1"
                     value={checkpointDraft.minutes}
                     onChange={event =>
                       setCheckpointDraft(current => ({

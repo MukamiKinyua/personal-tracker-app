@@ -9,6 +9,12 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { pixelsCellKey } from "../../lib/pixelsTracker";
 import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { useExtraScope } from "../../hooks/useExtraScope";
+import "../../page-additions.css";
+
+type FavouriteMeal = { name: string; meal: string; ingredients: string[] };
+const PLAN_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const PLAN_SLOTS = ["Breakfast", "Lunch", "Dinner"];
 
 
 export function NutritionPage({
@@ -158,6 +164,31 @@ export function NutritionPage({
     }
 
     if (result.added === 0) toast(fromMealMessage(result));
+  }
+
+  // Added: favourite meals, meal → groceries, and a weekly plan.
+  const [extras, setExtras] = useExtraScope<{ favourites: FavouriteMeal[]; plan: Record<string, string> }>("nutrition-extras", { favourites: [], plan: {} });
+  const [favName, setFavName] = useState("");
+  const [favMeal, setFavMeal] = useState("Lunch");
+  const [favIngredients, setFavIngredients] = useState("");
+  function logFavourite(favourite: FavouriteMeal) {
+    journal.add({ scope: "meal", body: { meal: favourite.meal, note: favourite.name, tags: [] }, undoLabel: `Logged ${favourite.meal.toLowerCase()}` });
+    onRecord({ module: "Nutrition", amount: 1, label: `${favourite.meal} meal note` });
+    const monthIndex = new Date().getMonth();
+    const day = new Date().getDate();
+    if (!pixelStore?.records.nutrition?.[pixelsCellKey(monthIndex, day)]) pixelStore?.set("nutrition", monthIndex, day, "#ec4899");
+  }
+  function ingredientsToGroceries(ingredients: string[]) {
+    const open = new Set(groceries.filter(item => !item.done).map(item => item.title.trim().toLowerCase()));
+    let added = 0;
+    for (const name of ingredients) {
+      const key = name.trim().toLowerCase();
+      if (!key || open.has(key)) continue;
+      open.add(key);
+      journal.add({ scope: "grocery", body: { title: name.trim(), quantity: "", category: "Pantry", done: false }, undoLabel: `Added ${name.trim()}` });
+      added++;
+    }
+    toast(added ? `Added ${added} item${added === 1 ? "" : "s"} to the grocery list` : "Everything is already on the list");
   }
 
   function addGrocery(event: React.FormEvent<HTMLFormElement>) {
@@ -317,6 +348,61 @@ export function NutritionPage({
                 ))}
               </div>
             )}
+          </div>
+        </section>
+        <section className="px-card" aria-label="Favourite meals">
+          <span className="px-title">Favourite meals</span>
+          {extras.favourites.length ? (
+            <ul className="px-list">
+              {extras.favourites.map((favourite, index) => (
+                <li key={`${favourite.name}-${index}`}>
+                  <span>{favourite.name} <small className="px-tag">{favourite.meal}</small>{favourite.ingredients.length ? <small> · {favourite.ingredients.join(", ")}</small> : null}</span>
+                  <button type="button" className="px-btn" onClick={() => logFavourite(favourite)}>Log it</button>
+                  {favourite.ingredients.length ? <button type="button" className="px-btn" onClick={() => ingredientsToGroceries(favourite.ingredients)}>To groceries</button> : null}
+                  <button type="button" className="px-btn is-quiet" aria-label={`Remove ${favourite.name}`} onClick={() => setExtras(current => ({ ...current, favourites: current.favourites.filter((_, i) => i !== index) }))}>×</button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Save a meal you have often, then log it — or send its ingredients to the grocery list — in one tap.</p>
+          )}
+          <form className="px-row" style={{ marginTop: 10 }} onSubmit={event => {
+            event.preventDefault();
+            if (!favName.trim()) return;
+            const ingredients = favIngredients.split(",").map(item => item.trim()).filter(Boolean);
+            setExtras(current => ({ ...current, favourites: [...current.favourites, { name: favName.trim(), meal: favMeal, ingredients }] }));
+            setFavName(""); setFavIngredients("");
+          }}>
+            <input aria-label="Favourite meal name" placeholder="e.g. Pasta night" value={favName} onChange={e => setFavName(e.target.value)} />
+            <select aria-label="Meal type" value={favMeal} onChange={e => setFavMeal(e.target.value)}>
+              {["Breakfast", "Lunch", "Dinner", "Snack"].map(item => <option key={item}>{item}</option>)}
+            </select>
+            <input aria-label="Ingredients, separated by commas" placeholder="Ingredients, comma separated" value={favIngredients} onChange={e => setFavIngredients(e.target.value)} />
+            <button type="submit" className="px-btn">Save favourite</button>
+          </form>
+        </section>
+        <section className="px-card" aria-label="This week's meal plan">
+          <span className="px-title">This week's meal plan</span>
+          <div className="px-plan">
+            {PLAN_DAYS.map(day => (
+              <div key={day}>
+                <b>{day}</b>
+                {PLAN_SLOTS.map(slot => (
+                  <input key={slot} aria-label={`${day} ${slot}`} placeholder={slot}
+                    value={extras.plan[`${day}-${slot}`] ?? ""}
+                    onChange={e => { const value = e.target.value; setExtras(current => ({ ...current, plan: { ...current.plan, [`${day}-${slot}`]: value } })); }} />
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="px-row" style={{ marginTop: 8 }}>
+            <button type="button" className="px-btn" onClick={() => {
+              const planned = Object.values(extras.plan).map(text => text.trim()).filter(Boolean);
+              const fromFavourites = extras.favourites.filter(f => planned.some(p => p.toLowerCase() === f.name.toLowerCase())).flatMap(f => f.ingredients);
+              if (!fromFavourites.length) { toast("Plan a favourite meal (with ingredients) to send its groceries"); return; }
+              ingredientsToGroceries(fromFavourites);
+            }}>Send planned favourites to groceries</button>
+            <button type="button" className="px-btn is-quiet" onClick={() => setExtras(current => ({ ...current, plan: {} }))}>Clear the week</button>
           </div>
         </section>
         <section className="nutrition-section meal-rhythm">

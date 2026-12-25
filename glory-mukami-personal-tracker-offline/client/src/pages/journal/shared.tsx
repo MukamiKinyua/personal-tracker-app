@@ -182,11 +182,6 @@ export const groups: ContentsGroup[] = [
         view: "exportData",
         note: "download your local session",
       },
-      {
-        label: "Daily Dashboard",
-        view: "dashboard",
-        note: "your day in focus",
-      },
     ],
   },
 ];
@@ -215,34 +210,90 @@ export const mergedPages: Array<{
       { view: "tasks", label: "Tasks" },
       { view: "time", label: "Time" },
       { view: "productivity", label: "Focus" },
+      { view: "responsibilities", label: "Responsibilities" },
+      { view: "environment", label: "Home & Space" },
     ],
   },
   {
     label: "Goals",
-    note: "goals, career, growth & wins",
+    note: "goals, career & wins",
     tabs: [
       { view: "goals", label: "Goals" },
       { view: "career", label: "Career" },
-      { view: "personalGrowth", label: "Growth" },
       { view: "achievements", label: "Achievements" },
     ],
   },
   {
     label: "Projects & CV",
-    note: "projects, portfolio & CV",
+    note: "projects, portfolio, CV & internships",
     tabs: [
       { view: "projects", label: "Projects" },
       { view: "portfolio", label: "Portfolio" },
       { view: "cv", label: "CV" },
+      { view: "internships", label: "Internships" },
     ],
   },
   {
     label: "Privacy & Security",
-    note: "privacy, security & reminders",
+    note: "privacy, security, connections & export",
     tabs: [
       { view: "privacy", label: "Privacy" },
       { view: "security", label: "Security" },
       { view: "notifications", label: "Reminder Preview" },
+      { view: "integrations", label: "Integrations" },
+      { view: "exportData", label: "Export" },
+    ],
+  },
+  {
+    label: "Reflections",
+    note: "reflections & personal growth",
+    tabs: [
+      { view: "reflections", label: "Reflections" },
+      { view: "personalGrowth", label: "Growth" },
+    ],
+  },
+  {
+    label: "Finances",
+    note: "money notes & purchases",
+    tabs: [
+      { view: "finances", label: "Finances" },
+      { view: "purchases", label: "Purchases" },
+    ],
+  },
+  {
+    label: "Workout Studio",
+    note: "workouts & progress portraits",
+    tabs: [
+      { view: "workouts", label: "Workouts" },
+      { view: "portraits", label: "Portraits" },
+    ],
+  },
+  {
+    label: "Review",
+    note: "insights, analytics, suggestions & history",
+    tabs: [
+      { view: "insights", label: "Review" },
+      { view: "analytics", label: "Analytics" },
+      { view: "recommendations", label: "Recommendations" },
+      { view: "history", label: "History" },
+    ],
+  },
+  {
+    label: "Studies",
+    note: "courses, assignments, exams & study time",
+    tabs: [
+      { view: "courses", label: "Courses" },
+      { view: "assignments", label: "Assignments" },
+      { view: "exams", label: "Exams" },
+      { view: "studySessions", label: "Study Sessions" },
+    ],
+  },
+  {
+    label: "Learning",
+    note: "skills, practice & certifications",
+    tabs: [
+      { view: "learning", label: "Learning" },
+      { view: "certifications", label: "Certifications" },
     ],
   },
 ];
@@ -682,20 +733,18 @@ export function JournalActions({
         <HomeIcon size={15} />
         <span>Cover</span>
       </button>
-      <button className="journal-action" onClick={onContents} type="button">
-        <BookOpen size={15} />
-        <span>Contents</span>
+      {/* There is no table of contents: the dashboard lists every chapter. */}
+      <button
+        className="journal-action"
+        onClick={
+          onDashboard ??
+          (nav ? () => nav.turnTo("overview", "backward") : onContents)
+        }
+        type="button"
+      >
+        <LayoutDashboard size={15} />
+        <span>Dashboard</span>
       </button>
-      {(onDashboard || nav) && (
-        <button
-          className="journal-action"
-          onClick={onDashboard ?? (() => nav?.turnTo("overview", "backward"))}
-          type="button"
-        >
-          <LayoutDashboard size={15} />
-          <span>Dashboard</span>
-        </button>
-      )}
       {chapterIndex >= 0 && (
         <>
           <button

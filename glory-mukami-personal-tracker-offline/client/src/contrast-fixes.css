@@ -1,0 +1,174 @@
+/*
+ * Readability fixes found by checking every page's text against the
+ * background it actually sits on. Each rule lifts a spot that was below a
+ * readable contrast (4.5:1 for normal text, 3:1 for large).
+ */
+html body #root#root#root .journal-stage {
+  --readable-light: #fffaf2;
+  --readable-dark: #1d1026;
+}
+
+/* Page counter in the top bar ("29 / 39") on the full-screen pages. */
+html body #root#root#root .overview-page .journal-action-chapter,
+html body #root#root#root .overview-page .journal-action span {
+  color: var(--readable-light, #fffaf2) !important;
+  -webkit-text-fill-color: var(--readable-light, #fffaf2) !important;
+}
+
+/* Integrations: the sign-in details list (green and grey text on brown). */
+html body #root#root#root .journal-stage :is(.integration-live-card, .integration-card) :is(dt, dd, p, small, span) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+html body #root#root#root .journal-stage :is(.integration-live-card, .integration-card) dt {
+  opacity: 0.85;
+}
+
+/* Fitness overview: the cream goal, progress and suggestion strips get the
+   same glass as their card so their white text reads. */
+html body #root#root#root .journal-stage :is(.fitness-goal-row, .fitness-progress, .fitness-recommendation) {
+  background: rgba(18, 8, 28, 0.4) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+html body #root#root#root .journal-stage :is(.fitness-goal-row, .fitness-progress, .fitness-recommendation) * {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+
+/* Pixel trackers: black text sat on the coloured card. */
+html body #root#root#root .journal-stage .pixels-tracker :is(p, b, span, small, strong, h3, h4):not(.pixels-cell *) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+html body #root#root#root .journal-stage .pixels-tracker :is(.pixels-summary, .pixels-help) { opacity: 1 !important; }
+
+/* Gold-on-gold and faded labels. */
+html body #root#root#root .journal-stage .journal-spread > .spread-page:last-child .page-kicker {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+  opacity: 0.9;
+}
+html body #root#root#root .journal-stage :is(.avoidance-tracker, .export-scope, .export-csv) :is(p, label, span, small, button) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+
+/* Dark text on darker or mid-tone surfaces. */
+html body #root#root#root .journal-stage :is(.contents-list-heading span, .task-footnote, .cv-actions button, .reflection-tabs button:not(.active):not([aria-selected="true"]), .fitness-log-button) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+html body #root#root#root .journal-stage :is(.cv-actions button, .fitness-log-button) {
+  background: rgba(18, 8, 28, 0.45) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+/* Light buttons whose white label washed out. */
+html body #root#root#root .journal-stage :is(.time-save, .finance-history-tools button) {
+  background: rgba(18, 8, 28, 0.5) !important;
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+}
+html body #root#root#root .journal-stage .study-timer-actions button {
+  color: var(--readable-dark) !important;
+  -webkit-text-fill-color: var(--readable-dark) !important;
+}
+html body #root#root#root .journal-stage .insights-review-controls button.active {
+  color: var(--readable-dark) !important;
+  -webkit-text-fill-color: var(--readable-dark) !important;
+}
+
+/* Workouts (bright gold page): its guidance boxes, motion bar and routine
+   tabs use the same dark glass; gold accents on dark glass become cream. */
+html body #root#root#root .journal-stage :is(.workout-guidance > div, .motion-library-controls, .workout-routine-tabs button:not(.active):not([aria-pressed="true"])) {
+  background: rgba(18, 8, 28, 0.42) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+html body #root#root#root .journal-stage :is(.workout-complete-toggle, .workout-video-label, .basic-crunches-label) {
+  color: #ffe2a3 !important;
+  -webkit-text-fill-color: #ffe2a3 !important;
+}
+html body #root#root#root .journal-stage :is(.workout-video-status, .basic-crunches-status, .studio-exercise-copy p) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+  opacity: 1 !important;
+}
+html body #root#root#root .journal-stage .workout-routine-tabs :is(button.active, button[aria-pressed="true"]) * {
+  color: var(--readable-dark) !important;
+  -webkit-text-fill-color: var(--readable-dark) !important;
+}
+
+/* Pixel tracker key: the selected chip is light, so its label is dark. */
+html body #root#root#root .journal-stage .pixels-tracker.pixels-tracker .selected.selected,
+html body #root#root#root .journal-stage .pixels-tracker.pixels-tracker .selected.selected * {
+  color: var(--readable-dark) !important;
+  -webkit-text-fill-color: var(--readable-dark) !important;
+}
+
+/* Buttons that were dark-on-dark or light-on-gold. */
+html body #root#root#root .journal-stage :is(.goal-form-actions button, .study-break) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+html body #root#root#root .journal-stage .avoidance-add button {
+  color: var(--readable-dark) !important;
+  -webkit-text-fill-color: var(--readable-dark) !important;
+}
+html body #root#root#root .journal-stage .habit-weekly :is(p, small, span, b) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+
+/* Text sitting straight on a mid-tone page colour gets a soft dark halo so
+   it separates from the paint without changing the design. */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child :is(p, small, label, span, b, h3, h4, dt, dd, button) {
+  text-shadow: 0 1px 2px rgba(12, 4, 20, 0.45);
+}
+html body #root#root#root .journal-stage .journal-spread > .spread-page:last-child :is(.selected, .active, [aria-pressed="true"], [aria-selected="true"]) :is(*),
+html body #root#root#root .journal-stage .journal-spread > .spread-page:last-child :is(.selected, .active, [aria-pressed="true"], [aria-selected="true"]) {
+  text-shadow: none;
+}
+
+/* Sections that sat straight on a mid-tone page colour get the same dark glass. */
+html body #root#root#root .journal-stage :is(.wellbeing-section, .mood-checkin, .mood-year, .hobby-list, .history-filters, .history-module-summary, .certifications-list, .responsibility-list, .export-scope, .export-csv, .reflection-tabs) {
+  background: rgba(18, 8, 28, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 16px !important;
+  padding: 0.8rem 1rem !important;
+  backdrop-filter: blur(16px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(120%) !important;
+}
+html body #root#root#root .journal-stage :is(.wellbeing-section, .mood-checkin, .mood-year, .hobby-list, .history-filters, .history-module-summary, .certifications-list, .responsibility-list, .export-scope, .export-csv) :is(p, small, span, label, b, strong):not(.selected *, .active *) {
+  color: var(--readable-light) !important;
+  -webkit-text-fill-color: var(--readable-light) !important;
+}
+
+/* Workouts: the exercise cards sit on bright gold, so their glass is deeper. */
+html body #root#root#root .journal-stage[data-journal-view="workouts"] :is(.exercise-card, .workout-guidance > div, .motion-library-controls) {
+  background: rgba(18, 8, 28, 0.55) !important;
+}
+
+/* Full-screen pages: the light top-bar pills and the jump pills get a dark tint. */
+html body #root#root#root .overview-page .journal-actions :is(.journal-action, button) {
+  background: rgba(40, 8, 26, 0.45) !important;
+}
+
+/* Yellow "Add" buttons (grocery plan and similar): dark text. */
+html body #root#root#root .grocery-plan button,
+html body #root#root#root .wellbeing-section button.active {
+  color: #2a1606 !important;
+  -webkit-text-fill-color: #2a1606 !important;
+  text-shadow: none !important;
+}
+
+/* Vision board top bar: same readable counter and pills as the dashboard. */
+html body #root#root#root .vision-page .journal-action-chapter,
+html body #root#root#root .vision-page .journal-action span {
+  color: #fffaf2 !important;
+  -webkit-text-fill-color: #fffaf2 !important;
+}
+html body #root#root#root .vision-page .journal-actions :is(.journal-action, button) {
+  color: #fffaf2 !important;
+  background: rgba(40, 8, 26, 0.45) !important;
+}

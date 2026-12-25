@@ -113,7 +113,8 @@ html body #root#root#root .journal-stage:not([data-journal-view="cover"]) :is(
     .integration-card,
     .integration-summary
   ) {
-  background: rgba(255, 255, 255, 0.14) !important;
+  /* Dark-tinted glass: white text stays readable on every page colour. */
+  background: rgba(18, 8, 28, 0.5) !important;
   background-image: none !important;
   backdrop-filter: blur(18px) saturate(125%) !important;
   -webkit-backdrop-filter: blur(18px) saturate(125%) !important;
@@ -233,4 +234,14 @@ html body #root#root#root .journal-stage .water-orb > div {
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
   color: #fff !important;
+}
+
+/* ---------------- Performance ----------------
+ * Blur is the most expensive thing on a page. A glass box inside another
+ * glass box already sits on a blurred backdrop, so blurring it again looks
+ * the same and costs a second pass: nested glass only tints. */
+html body #root#root#root .journal-stage .journal-spread :is(form, article, [class*="-card"], .spread-page section[class])
+  :is(form, article, section[class], [class*="-history"], [class*="-card"], label) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

@@ -9,6 +9,7 @@ import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { habitWeekSummary, setHabitDayState, type HabitDailyState, type HabitRecord } from "../../lib/habitTracker";
 import { avoidanceMilestone, elapsedAvoidanceSeconds, formatAvoidanceDuration, resetAvoidanceHabit, type AvoidanceHabit } from "../../lib/avoidanceTracker";
 import { JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { HabitsExtras } from "./HabitsExtras";
 
 
 export function HabitsPage({
@@ -734,6 +735,15 @@ export function HabitsPage({
             <Plus size={15} /> Add a gentle habit
           </button>
         )}
+        <HabitsExtras
+          habits={habits}
+          records={records}
+          today={today}
+          isDue={(habitId, day) => {
+            const habit = habits.find(h => h.id === habitId);
+            return habit ? isDueOn(habitSchedule(habit), day) : true;
+          }}
+        />
         <section className="habit-weekly">
           <div>
             <span>This week, factually</span>

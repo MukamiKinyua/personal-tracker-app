@@ -11,7 +11,6 @@
  */
 
 import type { SignInState } from "@/hooks/useGoogleSignIn";
-import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
 function useQrSvg(text: string | undefined) {
@@ -19,7 +18,9 @@ function useQrSvg(text: string | undefined) {
   useEffect(() => {
     if (!text) return;
     let cancelled = false;
-    QRCode.toString(text, { type: "svg", margin: 1, width: 192 })
+    // Loaded only when a QR code is actually shown.
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toString(text, { type: "svg", margin: 1, width: 192 }))
       .then(markup => {
         if (!cancelled) setSvg(markup);
       })

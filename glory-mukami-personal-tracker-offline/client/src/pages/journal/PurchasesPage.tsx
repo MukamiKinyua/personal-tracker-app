@@ -10,6 +10,7 @@ import { assignmentDueDetail } from "../../lib/assignmentTracker";
 import { JournalActions } from "./shared";
 
 
+import { WaitList } from "./FinanceExtras";
 export function PurchasesPage({
   onContents,
   onCover,
@@ -127,6 +128,7 @@ export function PurchasesPage({
         </div>
       </div>
       <div className="spread-page purchases-page">
+        <WaitList />
         <form className="purchase-form" onSubmit={addPurchase}>
           <label>
             Item or purchase
