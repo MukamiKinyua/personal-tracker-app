@@ -175,3 +175,22 @@
     }
   }
 }
+
+/*
+ * iPhone Safari gives date and time fields a fixed width of their own, which
+ * pushes them past the edge of their card. Without the native appearance they
+ * size like any other field; tapping still opens the system picker.
+ */
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  /* An empty field would otherwise collapse to no height on iPhone. */
+  min-height: 2.75rem;
+}
+input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
