@@ -1,4 +1,6 @@
+import { useMongoJournalScope } from "@/hooks/useMongoJournalScope";
 import {
+  useCallback,
   lazy as lazyPage,
   Suspense as PageSuspense,
   useState as usePageState,
@@ -958,7 +960,6 @@ export default function Home() {
   const [pixelRecords, setPixelRecords] = useState<Record<string, PixelCells>>(
     {}
   );
-  const hydratedOwnerRef = useRef<number | null>(null);
   const mongoConnection = trpc.journal.connection.useQuery(undefined, {
     retry: 1,
     retryDelay: 750,
@@ -967,26 +968,31 @@ export default function Home() {
   });
   const persistenceEnabled =
     auth.isAuthenticated && mongoConnection.data?.ready === true;
-  const journalStateQuery = trpc.journal.state.get.useQuery(
-    { scope: "journal-shell" },
-    { enabled: persistenceEnabled, retry: false, refetchOnWindowFocus: false }
-  );
-  const saveJournalState = trpc.journal.state.upsert.useMutation({
-    onError: error => {
-      console.warn(
-        "[Persistence] Could not save journal shell; local fallback remains active.",
-        error
-      );
-    },
-  });
   const recordJournalEvent = trpc.journal.events.record.useMutation();
 
-  useEffect(() => {
-    if (!persistenceEnabled || !auth.user || !journalStateQuery.isSuccess)
-      return;
-    if (hydratedOwnerRef.current === auth.user.id) return;
-    const payload = (journalStateQuery.data?.payload ||
-      {}) as JournalShellPayload;
+  const journalShellPayload = useMemo<JournalShellPayload>(
+    () => ({
+      insightActivity,
+      privateMode,
+      showSensitiveSummaries,
+      notificationPreviewMode,
+      reminderPreferences,
+      localReminders,
+      pixelRecords,
+      contentsPreferences,
+    }),
+    [
+      insightActivity,
+      privateMode,
+      showSensitiveSummaries,
+      notificationPreviewMode,
+      reminderPreferences,
+      localReminders,
+      pixelRecords,
+      contentsPreferences,
+    ]
+  );
+  const hydrateShell = useCallback((payload: Partial<JournalShellPayload>) => {
     if (Array.isArray(payload.insightActivity))
       setInsightActivity(normalizeInsightActivity(payload.insightActivity));
     if (typeof payload.privateMode === "boolean")
@@ -1014,125 +1020,17 @@ export default function Home() {
         favorites: payload.contentsPreferences?.favorites ?? [],
         recentPages: payload.contentsPreferences?.recentPages ?? [],
       }));
-    hydratedOwnerRef.current = auth.user.id;
-  }, [
-    auth.user,
-    journalStateQuery.data,
-    journalStateQuery.isSuccess,
-    persistenceEnabled,
-  ]);
-
-  const journalShellPayload = useMemo<JournalShellPayload>(
-    () => ({
-      insightActivity,
-      privateMode,
-      showSensitiveSummaries,
-      notificationPreviewMode,
-      reminderPreferences,
-      localReminders,
-      pixelRecords,
-      contentsPreferences,
-    }),
-    [
-      insightActivity,
-      privateMode,
-      showSensitiveSummaries,
-      notificationPreviewMode,
-      reminderPreferences,
-      localReminders,
-      pixelRecords,
-      contentsPreferences,
-    ]
-  );
-  const shellLocalStorageKey = `glory-personal-tracker:journal-shell:${auth.user?.id ?? "guest"}`;
-  const hydratedShellLocalKeyRef = useRef("");
-  useEffect(() => {
-    if (hydratedShellLocalKeyRef.current === shellLocalStorageKey) return;
-    hydratedShellLocalKeyRef.current = shellLocalStorageKey;
-    try {
-      const raw = window.localStorage.getItem(shellLocalStorageKey);
-      if (!raw) return;
-      const payload = JSON.parse(raw) as JournalShellPayload;
-      if (Array.isArray(payload.insightActivity))
-        setInsightActivity(normalizeInsightActivity(payload.insightActivity));
-      if (typeof payload.privateMode === "boolean")
-        setPrivateMode(payload.privateMode);
-      if (typeof payload.showSensitiveSummaries === "boolean")
-        setShowSensitiveSummaries(payload.showSensitiveSummaries);
-      if (typeof payload.notificationPreviewMode === "string")
-        setNotificationPreviewMode(payload.notificationPreviewMode);
-      if (
-        payload.reminderPreferences &&
-        typeof payload.reminderPreferences === "object"
-      )
-        setReminderPreferences(payload.reminderPreferences);
-      if (Array.isArray(payload.localReminders))
-        setLocalReminders(payload.localReminders as LocalReminder[]);
-      if (payload.pixelRecords && typeof payload.pixelRecords === "object")
-        setPixelRecords(migratePixelRecords(payload.pixelRecords));
-      if (
-        payload.contentsPreferences &&
-        typeof payload.contentsPreferences === "object"
-      )
-        setContentsPreferences(prev => ({
-          ...prev,
-          ...payload.contentsPreferences,
-          favorites: payload.contentsPreferences?.favorites ?? [],
-          recentPages: payload.contentsPreferences?.recentPages ?? [],
-        }));
-    } catch {
-      // A blocked or malformed browser-local store must not stop the journal shell.
-    }
-  }, [shellLocalStorageKey]);
+  }, []);
+  useMongoJournalScope({
+    scope: "journal-shell",
+    payload: journalShellPayload,
+    hydrate: hydrateShell,
+  });
 
   useEffect(() => {
     setExpandedGroup(contentsPreferences.expandedGroup);
   }, [contentsPreferences.expandedGroup]);
 
-  useEffect(() => {
-    if (hydratedShellLocalKeyRef.current !== shellLocalStorageKey) return;
-    const timer = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(
-          shellLocalStorageKey,
-          JSON.stringify(journalShellPayload)
-        );
-      } catch {
-        // Browser storage is an enhancement; the server path remains available.
-      }
-      if (
-        persistenceEnabled &&
-        auth.user &&
-        hydratedOwnerRef.current === auth.user.id
-      ) {
-        saveJournalState.mutate({
-          scope: "journal-shell",
-          payload: journalShellPayload,
-        });
-      }
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [
-    auth.user,
-    journalShellPayload,
-    persistenceEnabled,
-    saveJournalState,
-    shellLocalStorageKey,
-  ]);
-  useEffect(() => {
-    const flushJournalShell = () => {
-      try {
-        window.localStorage.setItem(
-          shellLocalStorageKey,
-          JSON.stringify(journalShellPayload)
-        );
-      } catch {
-        // Browser storage may be unavailable; the UI remains usable.
-      }
-    };
-    window.addEventListener("pagehide", flushJournalShell);
-    return () => window.removeEventListener("pagehide", flushJournalShell);
-  }, [journalShellPayload, shellLocalStorageKey]);
   useEffect(() => {
     const nextReminder = localReminders
       .filter(

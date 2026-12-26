@@ -159,8 +159,13 @@ export function useGoogleSignIn(clientId?: string): SignInState {
         // The session is set; re-read who we are rather than assuming.
         await utils.auth.me.invalidate();
       } catch (caught) {
+        // Server faults can carry internal addresses; do not show those.
+        const serverFault =
+          (caught as { data?: { code?: string } }).data?.code === "INTERNAL_SERVER_ERROR";
         const message =
-          caught instanceof Error ? caught.message : "Could not sign in.";
+          caught instanceof Error && !serverFault
+            ? caught.message
+            : "The server could not sign you in. Please try again later.";
         setError(message);
         throw caught;
       } finally {

@@ -212,8 +212,10 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pullQuery = trpc.useUtils();
-  const pushMutation = trpc.records.push.useMutation();
-  const registerDevice = trpc.devices.register.useMutation();
+  // Only the functions: the mutation objects change on every request, which
+  // would re-create runSync and start another pass, without end.
+  const { mutateAsync: pushWrites } = trpc.records.push.useMutation();
+  const { mutateAsync: registerDevice } = trpc.devices.register.useMutation();
 
   // Load everything this owner already has before anything is written back, so
   // a fresh mount cannot overwrite a populated journal with an empty one.
@@ -336,9 +338,9 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
     () => ({
       pull: (since, limit) =>
         pullQuery.records.pull.fetch({ since, limit: limit ?? 500 }),
-      push: writes => pushMutation.mutateAsync({ writes }),
+      push: writes => pushWrites({ writes }),
     }),
-    [pullQuery, pushMutation]
+    [pullQuery, pushWrites]
   );
 
   /**
@@ -420,12 +422,12 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
         setSync(syncRef.current);
         void journalRef.current?.set(`${SYNC_KEY}:${ownerId}`, syncRef.current);
 
-        void registerDevice.mutateAsync({
+        if (!result.report.error) void registerDevice({
           deviceId: device.deviceId,
           label: device.label,
           kind: device.kind,
           cursor: result.state.cursor,
-        });
+        }).catch(() => undefined);
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Could not reach the server";
