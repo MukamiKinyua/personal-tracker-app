@@ -194,3 +194,25 @@ input::-webkit-date-and-time-value {
   margin: 0;
   text-align: left;
 }
+
+/*
+ * A grid column with no stated size grows to whatever its widest field asks
+ * for. These say the column may never be wider than the card.
+ */
+#root .sleep-capture,
+#root .sleep-date-field,
+#root .sleep-time-fields label {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+#root .sleep-capture > *,
+#root .sleep-time-fields label > input,
+#root .sleep-date-field > input {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+@media (max-width: 520px) {
+  #root .sleep-time-fields {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
