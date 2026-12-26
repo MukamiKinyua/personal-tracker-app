@@ -13,7 +13,10 @@ const FIRST_SYNC_WAIT_MS = 8000;
  * without each page having to be visited first. Then keeps doing so.
  */
 export function ScopeSyncGate({ owner, children }: { owner: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+  // Only a device that has never synced this account waits: afterwards the
+  // journal opens at once from what is stored here and syncs behind it.
+  const syncedKey = `glory-personal-tracker-device:synced:${owner}`;
+  const [open, setOpen] = useState(() => localStorage.getItem(syncedKey) === "1");
   const utils = trpc.useUtils();
   const { mutateAsync: upsert } = trpc.journal.state.upsert.useMutation();
 
@@ -41,6 +44,7 @@ export function ScopeSyncGate({ owner, children }: { owner: string; children: Re
           await upsert({ scope, payload: JSON.parse(raw) });
           if (localStorage.getItem(scopeKey(scope, owner)) === raw) writeMark(scope, owner, null);
         }
+        localStorage.setItem(syncedKey, "1");
       } catch (error) {
         console.warn("[sync] could not reach the account; will retry", error);
       } finally {
@@ -71,7 +75,7 @@ export function ScopeSyncGate({ owner, children }: { owner: string; children: Re
       window.removeEventListener("focus", run);
       window.clearInterval(timer);
     };
-  }, [owner, upsert, utils]);
+  }, [owner, syncedKey, upsert, utils]);
 
   if (!open) {
     return (
