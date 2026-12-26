@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useExtraScope } from "../../hooks/useExtraScope";
-import { formatMoney, type CashFlowEntry } from "../../lib/financeTracker";
+import { formatMoney, sumMoney, type CashFlowEntry } from "../../lib/financeTracker";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 
 export function useSavedScope<T>(scope: string): T | null {
@@ -39,7 +39,7 @@ export function FinanceExtras({ entries, categories, currency }: { entries: Cash
 
 function CategoryBudgets({ entries, categories, currency, extras, setExtras }: { entries: CashFlowEntry[]; categories: string[]; currency: string; extras: Extras; setExtras: SetExtras }) {
   const month = sleepDateInputValue(new Date()).slice(0, 7);
-  const spent = (c: string) => entries.filter(e => e.direction === "out" && e.category === c && e.date.startsWith(month)).reduce((n, e) => n + e.amount, 0);
+  const spent = (c: string) => sumMoney(entries.filter(e => e.direction === "out" && e.category === c && e.date.startsWith(month)).map(e => e.amount));
   const list = categories.filter(c => c !== "Income");
   return (
     <section className="px-card" aria-label="Monthly budgets">

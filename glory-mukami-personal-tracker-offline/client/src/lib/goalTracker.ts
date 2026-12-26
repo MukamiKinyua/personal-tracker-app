@@ -18,7 +18,11 @@ export function factualGoalProgress(
   milestones: GoalMilestoneRecord[],
   manualProgress: number
 ) {
-  if (!milestones.length) return Math.max(0, Math.min(100, manualProgress));
+  if (!milestones.length) {
+    // A blank or non-numeric manual value reads as 0%, never "NaN%".
+    const manual = Number(manualProgress);
+    return Number.isFinite(manual) ? Math.round(Math.max(0, Math.min(100, manual))) : 0;
+  }
   return Math.round(
     (milestones.filter(milestone => milestone.done).length /
       milestones.length) *

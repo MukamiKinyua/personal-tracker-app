@@ -45,7 +45,9 @@ describe("PIN storage", () => {
     expect(await checkPin("4821")).toBe(true);
     expect(await checkPin("4822")).toBe(false);
     expect(await checkPin("")).toBe(false);
-  });
+    // Four deliberately slow key derivations: ~4.5 s alone, more under a
+    // full parallel run, so the default 5 s limit made this flaky.
+  }, 20_000);
 
   it("uses a fresh salt each time, so the same PIN hashes differently", async () => {
     await setPin("1111", 1);

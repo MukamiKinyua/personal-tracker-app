@@ -3,20 +3,14 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { registerAuthRateLimit } from "./rateLimit";
 import { registerCors } from "./cors";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
-import { storagePut } from "../storage";
 import { registerFileRoutes } from "../filesRoutes";
 import { registerCalendarRoutes } from "../googleCalendar";
 import compression from "compression";
-import {
-  DOCUMENT_UPLOAD_MAX_BYTES,
-  isSupportedDocumentMimeType,
-  sanitizeDocumentFileName,
-} from "../documentStorage";
-import { sdk } from "./sdk";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
@@ -96,59 +90,8 @@ async function startServer() {
   registerOAuthRoutes(app);
   registerFileRoutes(app);
   registerCalendarRoutes(app);
-  app.post(
-    `/api/documents/upload`,
-    express.raw({ type: "*/*", limit: `${DOCUMENT_UPLOAD_MAX_BYTES}b` }),
-    async (req, res) => {
-      let user;
-      try {
-        user = await sdk.authenticateRequest(req);
-      } catch {
-        return res.status(401).json({ error: "owner-authentication-required" });
-      }
-      try {
-        if (user.isCron || !user.id)
-          return res
-            .status(403)
-            .json({ error: "owner-authentication-required" });
-        if (!Buffer.isBuffer(req.body) || req.body.length === 0)
-          return res.status(400).json({ error: "file-body-required" });
-        const contentType =
-          typeof req.headers["content-type"] === "string"
-            ? req.headers["content-type"].split(";")[0].toLowerCase()
-            : "application/octet-stream";
-        if (!isSupportedDocumentMimeType(contentType))
-          return res.status(415).json({ error: "unsupported-document-type" });
-        const rawName =
-          typeof req.headers["x-file-name"] === "string"
-            ? req.headers["x-file-name"]
-            : "document";
-        let decodedName = "document";
-        try {
-          decodedName = decodeURIComponent(rawName);
-        } catch {
-          decodedName = rawName;
-        }
-        const safeName = sanitizeDocumentFileName(decodedName);
-        const stored = await storagePut(
-          `journal-documents/${user.id}/${Date.now()}-${safeName}`,
-          req.body,
-          contentType
-        );
-        return res.json({
-          key: stored.key,
-          url: stored.url,
-          originalName: safeName,
-          mimeType: contentType,
-          size: req.body.length,
-          uploadedAt: new Date().toISOString(),
-        });
-      } catch (error) {
-        console.error("[Documents] Upload failed", error);
-        return res.status(502).json({ error: "document-upload-failed" });
-      }
-    }
-  );
+  // Per-address limit on the sign-in steps, ahead of the API itself.
+  registerAuthRateLimit(app);
   // tRPC API
   app.use(
     "/api/trpc",

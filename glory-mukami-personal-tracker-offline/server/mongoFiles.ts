@@ -107,12 +107,24 @@ export async function saveFile(
     name: file.name,
     mimeType: file.mimeType,
   };
-  await new Promise<void>((resolve, reject) => {
-    const upload = gridfs.openUploadStream(file.id, { metadata });
-    upload.on("error", reject);
-    upload.on("finish", () => resolve());
-    Readable.from(file.data).pipe(upload);
-  });
+  const upload = gridfs.openUploadStream(file.id, { metadata });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      upload.on("error", reject);
+      upload.on("finish", () => resolve());
+      Readable.from(file.data).pipe(upload);
+    });
+  } catch (error) {
+    // The same upload arriving twice at once (a retry racing the original):
+    // the unique (owner, id) index lets only one file record in. The loser
+    // clears the chunks it wrote and answers with the winner's file.
+    if ((error as { code?: number })?.code !== 11000) throw error;
+    const { db } = await bucket();
+    await db.collection(`${BUCKET}.chunks`).deleteMany({ files_id: upload.id });
+    const winner = await findFile(ownerId, file.id);
+    if (winner) return { stored: winner, created: false };
+    throw error;
+  }
 
   const stored = await findFile(ownerId, file.id);
   if (!stored) throw new Error("The file was not stored.");

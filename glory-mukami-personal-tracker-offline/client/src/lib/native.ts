@@ -139,11 +139,6 @@ export async function scheduleAll(
   });
 }
 
-/** Daily repeats only; kept for callers that have no dated notifications. */
-export function scheduleDaily(plan: PlannedNotification[]): Promise<void> {
-  return scheduleAll(plan, []);
-}
-
 /**
  * Runs `callback` each time the app returns to the foreground. The dated
  * notifications are planned a fortnight ahead, so every return is a chance to

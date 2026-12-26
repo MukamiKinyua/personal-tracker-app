@@ -20,8 +20,10 @@ export type CourseWork = {
 export function weightedStanding(
   assessments: CourseAssessment[]
 ): number | null {
+  // A score that is not a number is missing, not zero: it must not pull the
+  // standing down or count toward the graded weight.
   const graded = assessments.filter(
-    item => item.score !== null && item.weight > 0
+    item => item.score !== null && Number.isFinite(item.score) && item.weight > 0
   );
   const totalWeight = graded.reduce((total, item) => total + item.weight, 0);
   if (!totalWeight) return null;
@@ -50,7 +52,7 @@ export function standingDetail(assessments: CourseAssessment[]): {
   totalCount: number;
 } {
   const weighted = assessments.filter(item => item.weight > 0);
-  const graded = weighted.filter(item => item.score !== null);
+  const graded = weighted.filter(item => item.score !== null && Number.isFinite(item.score));
   return {
     standing: weightedStanding(assessments),
     gradedWeight: graded.reduce((total, item) => total + item.weight, 0),

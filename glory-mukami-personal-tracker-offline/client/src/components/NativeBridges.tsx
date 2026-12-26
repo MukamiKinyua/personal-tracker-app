@@ -13,7 +13,7 @@ import { useTimers } from "@/contexts/TimersContext";
 import { markSent } from "@/lib/core/notifications";
 import { formatTimer } from "@/lib/core/timers";
 import { buildWidgetExtras } from "@/lib/widgetSummary";
-import { planEventNotifications } from "@/lib/eventReminders";
+import { plannedDatedNotifications, plannedPageReminders, wallClock } from "@/lib/notificationPlan";
 import {
   isNative,
   onAppResume,
@@ -23,21 +23,14 @@ import {
   type WidgetSummary,
 } from "@/lib/native";
 import { dueNow, planDailyReminders } from "@/lib/reminders";
-import { useUpcomingSnapshot } from "@/lib/upcoming";
+import { getUpcomingSnapshot, useUpcomingSnapshot } from "@/lib/upcoming";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   EXTRAS_CHANGED_EVENT,
-  inQuietHours,
-  planExtraReminders,
   readExtraSources,
 } from "@/lib/extraReminders";
 
-function wallClock(now = new Date()): string {
-  return `${String(now.getHours()).padStart(2, "0")}:${String(
-    now.getMinutes()
-  ).padStart(2, "0")}`;
-}
 
 export function NativeBridges() {
   useReminderDelivery();
@@ -87,25 +80,13 @@ function useReminderDelivery() {
     // Daily check-ins and dated notifications are scheduled in one call:
     // scheduling replaces everything pending, so two calls would erase each
     // other.
-    const events = upcoming.settings
-      ? planEventNotifications({
-          items: upcoming.items,
-          settings: {
-            ...upcoming.settings,
-            notificationsEnabled: preferences.notifications.enabled,
-            quietHoursStart: preferences.notifications.quietHoursStart,
-            quietHoursEnd: preferences.notifications.quietHoursEnd,
-          },
-        })
-      : [];
-    const { quietHoursStart, quietHoursEnd, enabled } = preferences.notifications;
-    const extras = enabled
-      ? planExtraReminders(readExtraSources(ownerKey))
-          .filter(r => !inQuietHours(wallClock(r.at), quietHoursStart, quietHoursEnd))
-          // Android keeps a limited number pending; the soonest matter most.
-          .slice(0, 60)
-          .map(({ id, title, body, at }) => ({ id, title, body, at }))
-      : [];
+    // The same planning the notification list on the Notifications page uses.
+    const now = new Date();
+    const events = plannedDatedNotifications(upcoming, preferences, now);
+    const extras = plannedPageReminders(readExtraSources(ownerKey), preferences, now)
+      // Android keeps a limited number pending; the soonest matter most.
+      .slice(0, 60)
+      .map(({ id, title, body, at }) => ({ id, title, body, at }));
     void scheduleAll(planDailyReminders(preferences, today), [...events, ...extras]).catch(
       error => console.warn("[reminders] could not schedule", error)
     );
@@ -155,7 +136,7 @@ function useReminderDelivery() {
 }
 
 /**
- * Browser delivery for page reminders: each minute, anything planned for this
+ * Browser delivery for page reminders and dated notices: each minute, anything planned for this
  * minute is shown. Planned fresh from the saved data every time, so a habit
  * logged a moment ago is not nagged about.
  */
@@ -168,15 +149,21 @@ function useExtraReminderDelivery() {
   useEffect(() => {
     if (!ready || isNative()) return;
     const tick = () => {
-      const { enabled, quietHoursStart, quietHoursEnd } = preferences.notifications;
-      if (!enabled) return;
+      if (!preferences.notifications.enabled) return;
       const now = new Date();
       const minuteStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+      const from = new Date(minuteStart.getTime() - 1);
       const hhmm = wallClock(now);
-      if (inQuietHours(hhmm, quietHoursStart, quietHoursEnd)) return;
-      const due = planExtraReminders(readExtraSources(ownerKey), new Date(minuteStart.getTime() - 1), 1).filter(
-        r => wallClock(r.at) === hhmm && r.at.getDate() === now.getDate()
-      );
+      const thisMinute = (at: Date) => wallClock(at) === hhmm && at.getDate() === now.getDate();
+      // Page reminders, and the assignment and document notices, which until
+      // now only reached Android. Reminders added on the Notifications page
+      // are left out: Home already shows those in the browser.
+      const snapshot = getUpcomingSnapshot();
+      const dated = { ...snapshot, items: snapshot.items.filter(item => item.source !== "reminder") };
+      const due = [
+        ...plannedPageReminders(readExtraSources(ownerKey), preferences, from, 1),
+        ...plannedDatedNotifications(dated, preferences, from, 1),
+      ].filter(r => thisMinute(r.at));
       for (const r of due) {
         if (shown.current.has(r.id)) continue;
         shown.current.add(r.id);
@@ -186,7 +173,7 @@ function useExtraReminderDelivery() {
     tick();
     const handle = window.setInterval(tick, 30_000);
     return () => window.clearInterval(handle);
-  }, [ownerKey, preferences.notifications, ready]);
+  }, [ownerKey, preferences, ready]);
 }
 
 function useWidgetSync() {

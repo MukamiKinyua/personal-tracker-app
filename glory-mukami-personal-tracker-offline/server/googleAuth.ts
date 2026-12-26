@@ -130,7 +130,7 @@ export async function createSessionToken(user: StoredUser): Promise<string> {
     .sign(sessionSecret());
 }
 
-export type SessionClaims = { userId: number; openId: string };
+export type SessionClaims = { userId: number; openId: string; issuedAtMs: number };
 
 /**
  * Reads a session back. Returns null rather than throwing, because an expired
@@ -144,7 +144,7 @@ export async function readSessionToken(
     const { payload } = await jwtVerify(token, sessionSecret());
     const userId = payload.uid;
     if (typeof userId !== "number" || !payload.sub) return null;
-    return { userId, openId: payload.sub };
+    return { userId, openId: payload.sub, issuedAtMs: typeof payload.iat === "number" ? payload.iat * 1000 : 0 };
   } catch {
     return null;
   }

@@ -8,7 +8,7 @@ import { fromMeal, fromMealMessage } from "@/lib/core/grocery";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { pixelsCellKey } from "../../lib/pixelsTracker";
-import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext, useSeeMore } from "./shared";
 import { useExtraScope } from "../../hooks/useExtraScope";
 import "../../page-additions.css";
 
@@ -75,6 +75,12 @@ export function NutritionPage({
     category: String(record.body.category ?? "Other"),
     done: Boolean(record.body.done),
   }));
+  // Long lists open with a few items and a "See more" button.
+  const mealList = useSeeMore(meals);
+  const openGroceries = groceries.filter(item => !item.done);
+  const basketGroceries = groceries.filter(item => item.done);
+  const openGroceryList = useSeeMore(openGroceries);
+  const basketGroceryList = useSeeMore(basketGroceries);
 
   /**
    * Meals worth offering as one tap.
@@ -207,6 +213,42 @@ export function NutritionPage({
     setGroceryTitle("");
     setGroceryQuantity("");
   }
+  function renderGrocery(item: GroceryItem) {
+    return (
+      <article key={item.id} className={cn(item.done && "is-done")}>
+        <button
+          type="button"
+          className="grocery-tick"
+          onClick={() =>
+            journal.edit(
+              item.id,
+              { ...item, done: !item.done },
+              item.done ? "Back on the list" : "Picked up"
+            )
+          }
+          aria-label={`Mark ${item.title} ${item.done ? "not picked up" : "picked up"}`}
+          aria-pressed={item.done}
+        >
+          {item.done ? "✓" : ""}
+        </button>
+        <p>
+          <b>{item.title}</b>
+          <small>
+            {item.quantity || "No quantity"} · {item.category}
+          </small>
+        </p>
+        <button
+          type="button"
+          className="grocery-remove"
+          onClick={() => journal.remove(item.id, `Removed ${item.title}`)}
+          aria-label={`Remove ${item.title}`}
+        >
+          Remove
+        </button>
+      </article>
+    );
+  }
+
   return (
     <section
       className="journal-spread nutrition-spread glass-scope"
@@ -407,6 +449,13 @@ export function NutritionPage({
             <button type="button" className="px-btn is-quiet" onClick={() => setExtras(current => ({ ...current, plan: {} }))}>Clear the week</button>
           </div>
         </section>
+        <section className="nutrition-pattern nutrition-pattern-visible">
+          <div className="nutrition-pattern-heading">
+            <span>Year in meals</span>
+            <small>Long-term meal pattern</small>
+          </div>
+          <PixelsGrid tracker="nutrition" />
+        </section>
         <section className="nutrition-section meal-rhythm">
           <div className="nutrition-section-heading">
             <span>Meals noted</span>
@@ -421,7 +470,7 @@ export function NutritionPage({
               Start with a meal you remember. There is no ideal day to meet.
             </small>
           ) : (
-            meals.map(entry => (
+            mealList.visible.map(entry => (
               <article key={entry.id}>
                 <div>
                   <b>{entry.meal}</b>
@@ -450,6 +499,7 @@ export function NutritionPage({
               </article>
             ))
           )}
+          {mealList.control}
         </section>
         <section className="nutrition-section grocery-plan">
           <div className="nutrition-section-heading">
@@ -485,47 +535,29 @@ export function NutritionPage({
           {groceries.length === 0 ? (
             <small>Add what would make the next meals easier.</small>
           ) : (
-            <div className="grocery-items">
-              {groceries.map(item => (
-                <article key={item.id} className={cn(item.done && "is-done")}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      journal.edit(
-                        item.id,
-                        { ...item, done: !item.done },
-                        item.done ? "Unticked" : "Picked up"
-                      )
-                    }
-                    aria-label={`Mark ${item.title} ${item.done ? "not done" : "done"}`}
-                  >
-                    {item.done ? "✓" : ""}
-                  </button>
-                  <p>
-                    <b>{item.title}</b>
-                    <small>
-                      {item.quantity || "No quantity"} · {item.category}
-                    </small>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      journal.remove(item.id, `Removed ${item.title}`)
-                    }
-                  >
-                    Remove
-                  </button>
-                </article>
-              ))}
-            </div>
+            <>
+              {openGroceries.length === 0 ? (
+                <small>Everything is in the basket.</small>
+              ) : (
+                <div className="grocery-items">
+                  {openGroceryList.visible.map(item => renderGrocery(item))}
+                </div>
+              )}
+              {openGroceryList.control}
+              {basketGroceries.length > 0 ? (
+                <div className="grocery-basket">
+                  <div className="nutrition-section-heading">
+                    <span>In the basket</span>
+                    <b>{basketGroceries.length} picked up</b>
+                  </div>
+                  <div className="grocery-items">
+                    {basketGroceryList.visible.map(item => renderGrocery(item))}
+                  </div>
+                  {basketGroceryList.control}
+                </div>
+              ) : null}
+            </>
           )}
-        </section>
-        <section className="nutrition-pattern nutrition-pattern-visible">
-          <div className="nutrition-pattern-heading">
-            <span>Year in meals</span>
-            <small>Long-term meal pattern</small>
-          </div>
-          <PixelsGrid tracker="nutrition" />
         </section>
       </div>
     </section>

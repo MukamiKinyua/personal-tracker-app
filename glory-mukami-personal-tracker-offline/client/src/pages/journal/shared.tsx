@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Compass, HeartPulse, Hom
 import { cn } from "@/lib/utils";
 import { pixelsCellKey, pixelsDaysInMonth, pixelsMonthNames, pixelsMonths, type PixelCells } from "../../lib/pixelsTracker";
 import { journalViews, type JournalView } from "../../lib/journalState";
+import "../../list-tools.css";
 
 
 export type View = JournalView;
@@ -704,6 +705,41 @@ export const JournalNavContext = createContext<{
   switchTo: (nextView: View) => void;
 } | null>(null);
 
+/**
+ * Long lists show their first few items and a "See more" button, so the page
+ * stays short enough to move around in. Each press reveals another batch;
+ * "See less" folds it back. Nothing is hidden for good: the count says how
+ * many are waiting.
+ */
+export function useSeeMore<T>(items: readonly T[], initial = 5) {
+  const [limit, setLimit] = useState(initial);
+  const visible = items.slice(0, limit);
+  const hidden = items.length - visible.length;
+  const control =
+    items.length > initial ? (
+      <div className="see-more-row">
+        {hidden > 0 ? (
+          <button
+            type="button"
+            className="see-more"
+            onClick={() => setLimit(current => current + initial * 2)}
+          >
+            See more ({hidden})
+          </button>
+        ) : null}
+        {limit > initial ? (
+          <button
+            type="button"
+            className="see-more is-less"
+            onClick={() => setLimit(initial)}
+          >
+            See less
+          </button>
+        ) : null}
+      </div>
+    ) : null;
+  return { visible, control };
+}
 
 export function JournalActions({
   onContents,

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
-import { JournalActions } from "./shared";
+import { JournalActions, useSeeMore } from "./shared";
 
 
 export function ProjectsPage({
@@ -96,6 +96,24 @@ export function ProjectsPage({
       closeout: project.closeout,
     });
   }
+  const isComplete = (project: Project) =>
+    /^(complete|completed|done)$/i.test(project.status.trim());
+  const activeProjects = projects.filter(project => !isComplete(project));
+  const completedProjects = projects.filter(isComplete);
+  const activeList = useSeeMore(activeProjects);
+  const completedList = useSeeMore(completedProjects);
+  function setProjectStatus(project: Project, status: string) {
+    setProjects(current =>
+      current.map(item =>
+        item.id === project.id ? { ...item, status, updatedAt: today } : item
+      )
+    );
+    toast(
+      status === "Complete"
+        ? `“${project.title}” marked complete`
+        : `“${project.title}” reopened`
+    );
+  }
   function removeProject(project: Project) {
     setLastProjects(projects);
     setProjects(current => current.filter(item => item.id !== project.id));
@@ -104,6 +122,58 @@ export function ProjectsPage({
       setDraft(emptyProjectDraft);
     }
     toast(`Removed “${project.title}”`);
+  }
+  function renderProject(project: Project, complete: boolean) {
+    return (
+      <article
+        key={project.id}
+        className={cn(editingId === project.id && "is-editing", complete && "is-complete")}
+      >
+        <i aria-hidden="true">{project.title.slice(0, 1)}</i>
+        <p>
+          <b>{project.title}</b>
+          <small>
+            {complete
+              ? "Complete"
+              : `${project.status} · Next: ${project.milestone || "Add a milestone"}`}
+          </small>
+          <em>Evidence: {project.evidence || "Add an artifact"}</em>
+          <em>Close-out: {project.closeout || "Keep a note for later"}</em>
+          <small className="career-stamp">
+            {formatDay(project.updatedAt)
+              ? `Updated ${formatDay(project.updatedAt)}`
+              : formatDay(project.createdAt)
+                ? `Saved ${formatDay(project.createdAt)}`
+                : "Saved before dates were kept"}
+          </small>
+          <span className="career-actions">
+            {complete ? (
+              <button type="button" onClick={() => setProjectStatus(project, "In progress")}>
+                Reopen
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="project-complete"
+                onClick={() => setProjectStatus(project, "Complete")}
+              >
+                Mark complete
+              </button>
+            )}
+            <button type="button" onClick={() => editProject(project)}>
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => removeProject(project)}
+              aria-label={`Remove ${project.title}`}
+            >
+              Remove
+            </button>
+          </span>
+        </p>
+      </article>
+    );
   }
   return (
     <section
@@ -234,44 +304,24 @@ export function ProjectsPage({
               Start with one project that deserves a clear next milestone.
             </small>
           ) : (
-            projects.map(project => (
-              <article
-                key={project.id}
-                className={cn(editingId === project.id && "is-editing")}
-              >
-                <i aria-hidden="true">{project.title.slice(0, 1)}</i>
-                <p>
-                  <b>{project.title}</b>
-                  <small>
-                    {project.status} · Next:{" "}
-                    {project.milestone || "Add a milestone"}
-                  </small>
-                  <em>Evidence: {project.evidence || "Add an artifact"}</em>
-                  <em>
-                    Close-out: {project.closeout || "Keep a note for later"}
-                  </em>
-                  <small className="career-stamp">
-                    {formatDay(project.updatedAt)
-                      ? `Updated ${formatDay(project.updatedAt)}`
-                      : formatDay(project.createdAt)
-                        ? `Saved ${formatDay(project.createdAt)}`
-                        : "Saved before dates were kept"}
-                  </small>
-                  <span className="career-actions">
-                    <button type="button" onClick={() => editProject(project)}>
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeProject(project)}
-                      aria-label={`Remove ${project.title}`}
-                    >
-                      Remove
-                    </button>
-                  </span>
-                </p>
-              </article>
-            ))
+            <>
+              {activeProjects.length === 0 ? (
+                <small>Nothing in progress. Every project here is complete.</small>
+              ) : (
+                activeList.visible.map(project => renderProject(project, false))
+              )}
+              {activeList.control}
+              {completedProjects.length > 0 ? (
+                <div className="projects-completed">
+                  <div>
+                    <span>completed</span>
+                    <b>{completedProjects.length} done</b>
+                  </div>
+                  {completedList.visible.map(project => renderProject(project, true))}
+                  {completedList.control}
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       </div>

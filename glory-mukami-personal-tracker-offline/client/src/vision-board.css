@@ -566,3 +566,21 @@ html body #root .vision-page.vision-page .vision-print .vision-print-top { displ
 html body #root .vision-page.vision-page .vision-print .vision-caption { display: flex; align-items: center; justify-content: center; padding: 0 0 4px; }
 html body #root .vision-page.vision-page .vision-print.vision-add { border-radius: 2px !important; }
 html body #root .vision-page.vision-page .vision-print { max-width: 220px; width: 100%; }
+
+/* Whole pictures, never cropped: each print takes the shape of its photo
+   (tall photos make tall prints, wide ones wide prints). The frame keeps its
+   Polaroid borders and bottom strip; only the window follows the picture.
+   Extremely tall pictures (phone screenshots) are capped and shown whole
+   inside the cap rather than cut. The "Add photos" tile and a photo that is
+   still loading keep the classic square so the board doesn't jump. */
+html body #root .vision-page.vision-page .vision-prints { align-items: start; }
+html body #root .vision-page.vision-page .vision-print:not(.vision-add) { aspect-ratio: auto; }
+html body #root .vision-page.vision-page .vision-print .vision-photo { aspect-ratio: auto; height: auto; }
+html body #root .vision-page.vision-page .vision-print .vision-photo img {
+  width: 100%;
+  height: auto;
+  max-height: min(340px, 60vh);
+  object-fit: contain;
+}
+html body #root .vision-page.vision-page .vision-print .vision-photo:has(.vision-photo-empty) { aspect-ratio: 1 / 1.02; }
+html body #root .vision-page.vision-page .vision-print:not(.vision-add) .vision-caption { flex: none; min-height: 2.6em; }

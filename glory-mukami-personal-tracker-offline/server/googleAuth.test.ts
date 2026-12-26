@@ -28,11 +28,13 @@ const user = {
 
 describe("the session", () => {
   it("round-trips the account it was minted for", async () => {
+    const before = Math.floor(Date.now() / 1000) * 1000;
     const token = await auth.createSessionToken(user);
-    expect(await auth.readSessionToken(token)).toEqual({
-      userId: 42,
-      openId: "google:1234567890",
-    });
+    const claims = await auth.readSessionToken(token);
+    expect(claims).toMatchObject({ userId: 42, openId: "google:1234567890" });
+    // The issue time is carried so a revoke can end older sessions.
+    expect(claims!.issuedAtMs).toBeGreaterThanOrEqual(before);
+    expect(claims!.issuedAtMs).toBeLessThanOrEqual(Date.now());
   });
 
   it("refuses a tampered token rather than trusting it", async () => {

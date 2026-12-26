@@ -17,10 +17,36 @@ function parseLocalDate(value: string) {
   return new Date(`${value}T12:00:00`);
 }
 
-/** Two decimal places, half-up, applied at every boundary so float noise
- * from summing (0.1 + 0.2) never reaches the screen or the stored value. */
+/**
+ * An amount in whole cents, rounded half away from zero. Shifting the decimal
+ * point through the number's own decimal text ("1.005" -> "100.5") rather
+ * than multiplying by 100 keeps values like 1.005 from landing on 100.4999…
+ * and rounding the wrong way.
+ */
+export function toCents(value: number): number {
+  if (!Number.isFinite(value)) return NaN;
+  const sign = value < 0 ? -1 : 1;
+  const text = String(Math.abs(value));
+  const shifted = text.includes("e") ? Math.abs(value) * 100 : Number(`${text}e2`);
+  return sign * Math.round(shifted);
+}
+
+/** Two decimal places, half away from zero, applied at every boundary. */
 export function roundMoney(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  return toCents(value) / 100;
+}
+
+/** Adds amounts in whole cents, so 0.1 + 0.2 is exactly 0.3 and the order of
+ * the list never changes the total. */
+export function sumMoney(values: number[]) {
+  return values.reduce((cents, value) => cents + toCents(value), 0) / 100;
+}
+
+/** A spreadsheet treats a cell starting with = + - @ (or a tab/return) as a
+ * formula. Text fields from the journal are prefixed with ' so an exported
+ * title can never run as one. */
+function spreadsheetSafe(text: string) {
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }
 
 /** Formats an amount with exactly two decimals and the user's own currency
@@ -75,12 +101,12 @@ export function cashFlowCsv(entries: CashFlowEntry[], currency: string) {
       [
         entry.date,
         entry.direction,
-        entry.title,
+        spreadsheetSafe(entry.title),
         roundMoney(entry.amount).toFixed(2),
-        currency.trim().toUpperCase(),
-        entry.category,
+        spreadsheetSafe(currency.trim().toUpperCase()),
+        spreadsheetSafe(entry.category),
         entry.recurring ? "yes" : "no",
-        entry.note,
+        spreadsheetSafe(entry.note),
       ]
         .map(escape)
         .join(",")
@@ -123,32 +149,25 @@ export function cashFlowSummary(
   openingAmount: number,
   entries: CashFlowEntry[]
 ) {
-  const moneyIn = entries
-    .filter(entry => entry.direction === "in")
-    .reduce((total, entry) => total + entry.amount, 0);
-  const moneyOut = entries
-    .filter(entry => entry.direction === "out")
-    .reduce((total, entry) => total + entry.amount, 0);
+  const moneyIn = sumMoney(entries.filter(entry => entry.direction === "in").map(entry => entry.amount));
+  const moneyOut = sumMoney(entries.filter(entry => entry.direction === "out").map(entry => entry.amount));
   return {
     openingAmount: roundMoney(openingAmount),
-    moneyIn: roundMoney(moneyIn),
-    moneyOut: roundMoney(moneyOut),
-    currentBalance: roundMoney(openingAmount + moneyIn - moneyOut),
+    moneyIn,
+    moneyOut,
+    currentBalance: sumMoney([openingAmount, moneyIn, -moneyOut]),
   };
 }
 
 export function cashOutByCategory(entries: CashFlowEntry[]) {
-  const totals = new Map<string, number>();
+  const cents = new Map<string, number>();
   entries
     .filter(entry => entry.direction === "out")
     .forEach(entry =>
-      totals.set(
-        entry.category,
-        (totals.get(entry.category) || 0) + entry.amount
-      )
+      cents.set(entry.category, (cents.get(entry.category) || 0) + toCents(entry.amount))
     );
-  return Array.from(totals.entries())
-    .map(([category, amount]) => ({ category, amount }))
+  return Array.from(cents.entries())
+    .map(([category, total]) => ({ category, amount: total / 100 }))
     .sort((a, b) => b.amount - a.amount);
 }
 
@@ -156,11 +175,11 @@ export function runningBalanceSeries(
   openingAmount: number,
   entries: CashFlowEntry[]
 ) {
-  let balance = openingAmount;
+  let cents = toCents(openingAmount);
   return [...entries]
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     .map(entry => {
-      balance += entry.direction === "in" ? entry.amount : -entry.amount;
-      return { id: entry.id, date: entry.date, balance };
+      cents += entry.direction === "in" ? toCents(entry.amount) : -toCents(entry.amount);
+      return { id: entry.id, date: entry.date, balance: cents / 100 };
     });
 }

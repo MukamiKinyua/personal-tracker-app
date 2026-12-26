@@ -125,6 +125,7 @@ Set these **environment variables** on the host:
 | `GOOGLE_CLIENT_ID_ANDROID` | Android client ID from 2b                          |
 | `NODE_ENV`                 | `production`                                       |
 | `PORT`                     | whatever the host expects (Render: `10000`)        |
+| `TRUST_PROXY_HOPS`         | `1` on Render or Fly (one proxy in front), so the sign-in rate limit sees each visitor's own address. Leave unset when nothing sits in front of the server. |
 
 And these **build arguments** (Docker `--build-arg`; on Render they are set
 as environment variables too and picked up at build):

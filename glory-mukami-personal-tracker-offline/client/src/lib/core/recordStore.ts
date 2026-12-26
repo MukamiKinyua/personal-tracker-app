@@ -11,7 +11,7 @@
  */
 
 import { dayKeyOf, type DayKey } from "./datetime";
-import { pruneLinks, type EntityKind, type RecordLink } from "./links";
+import { type RecordLink } from "./links";
 import {
   createRecord,
   deleteRecord,
@@ -267,23 +267,6 @@ export function applyUndo(
     default:
       return { store: withStack, applied: false };
   }
-}
-
-/** Permanent removal, for a privacy-centre deletion rather than a mistake. */
-export function purgeRecord(
-  store: RecordStore,
-  id: RecordId,
-  kind: EntityKind
-): RecordStore {
-  const { [id]: _removed, ...records } = store.records;
-  return { ...store, records, links: pruneLinks(store.links, kind, id) };
-}
-
-export function getRecord(
-  store: RecordStore,
-  id: RecordId
-): AnyRecord | undefined {
-  return store.records[id];
 }
 
 /** Live records for a scope, newest first. */

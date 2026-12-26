@@ -67,15 +67,6 @@ export const VISION_PARTS: VisionPart[] = [
 export const VISION_AREAS: VisionArea[] = VISION_PARTS.flatMap(part => part.areas);
 const AREA_IDS = new Set(VISION_AREAS.map(area => area.id));
 
-export const VISION_TRICKS: Array<[mistake: string, fix: string]> = [
-  ["Only pretty pictures", "Add one action per picture"],
-  ["Copying a Pinterest girl", "Ask whether you'd want it in secret"],
-  ["Changing all 24 at once", "Pick 3, review every 3 months"],
-  ["Goals you can't control (\"get hired\")", "Use actions (\"apply to 2 a week\")"],
-  ["Only things to buy", "Balance having, doing and being"],
-  ["Making it, then forgetting it", "Phone wallpaper and a monthly check-in"],
-];
-
 /**
  * Pictures pinned under the old board (one section per journal page) move to
  * the nearest area, so nothing anyone pinned disappears.

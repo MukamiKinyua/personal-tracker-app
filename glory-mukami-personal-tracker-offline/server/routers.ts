@@ -15,6 +15,7 @@ import {
   enableTwoFactor,
   getUserById,
   replaceRecoveryCodes,
+  endSessionsBefore,
   type StoredUser,
 } from "./mongoUsers";
 import {
@@ -382,9 +383,23 @@ export const appRouter = router({
       .mutation(({ ctx, input }) =>
         renameDevice(ctx.user.id, input.deviceId, input.label)
       ),
+    /**
+     * Cuts a device off. Marking it revoked alone would leave its session
+     * working, so every session issued before now is ended too, and the
+     * device doing the revoking gets a fresh one in the same answer. Other
+     * devices the person still uses sign in again.
+     */
     revoke: protectedProcedure
       .input(z.object({ deviceId: z.string().min(1).max(100) }))
-      .mutation(({ ctx, input }) => revokeDevice(ctx.user.id, input.deviceId)),
+      .mutation(async ({ ctx, input }) => {
+        const revoked = await revokeDevice(ctx.user.id, input.deviceId);
+        if (!revoked) return { revoked: false as const };
+        await endSessionsBefore(ctx.user.id);
+        const user = await getUserById(ctx.user.id);
+        if (!user) return { revoked: true as const };
+        const session = await startSession(ctx, user);
+        return { revoked: true as const, sessionToken: session.sessionToken };
+      }),
     // The account-deletion path the privacy requirements ask for.
     purge: protectedProcedure
       .input(z.object({ confirm: z.literal("delete everything") }))
@@ -412,10 +427,15 @@ export const appRouter = router({
         ),
       upsert: protectedProcedure
         .input(
-          z.object({ scope: journalScopeSchema, payload: journalPayloadSchema })
+          z.object({
+            scope: journalScopeSchema,
+            payload: journalPayloadSchema,
+            // The stored version this device last saw; omitted by older clients.
+            baseVersion: z.number().int().min(0).optional(),
+          })
         )
         .mutation(({ ctx, input }) =>
-          upsertMongoJournalState(ctx.user.id, input.scope, input.payload)
+          upsertMongoJournalState(ctx.user.id, input.scope, input.payload, input.baseVersion)
         ),
     }),
     events: router({

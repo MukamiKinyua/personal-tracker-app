@@ -367,6 +367,7 @@ export function GoalsWorkspacePage({
         {goal.state !== "active" ? (
           <div className="goal-review-note">
             <input
+              aria-label={`Review note for ${goal.title}`}
               value={goal.reviewNote}
               onChange={event =>
                 updateGoal(goal.id, item => ({

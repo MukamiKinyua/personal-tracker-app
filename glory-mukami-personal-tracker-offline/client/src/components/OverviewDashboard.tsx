@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import type { JournalView } from "../lib/journalState";
 import { greetingFor } from "../lib/core/today";
 import { shiftDayKey, localCalendarDay } from "../lib/core/datetime";
-import { setHabitDayState, type HabitDailyState, type HabitRecord } from "../lib/habitTracker";
+import { habitStreak, setHabitDayState, type HabitDailyState, type HabitRecord } from "../lib/habitTracker";
 import type { MoodEntry } from "../lib/moodTracker";
 import type { FocusSession } from "../lib/productivityTracker";
 import { assignmentDueDetail, sortAssignments, type AssignmentPlan } from "../lib/assignmentTracker";
@@ -178,7 +178,7 @@ export function OverviewDashboard({
 
   /* ---------- Habits: read and written like the Habits page ---------- */
   type HabitPayload = {
-    habits: Array<{ id: string; name: string; archived?: boolean }>;
+    habits: Array<{ id: string; name: string; archived?: boolean; schedule?: string; days?: number[] }>;
     states: Record<string, HabitDailyState>;
     records: HabitRecord[];
     avoidanceHabits: unknown[];
@@ -198,14 +198,10 @@ export function OverviewDashboard({
   const habits = habitPayload.habits.filter(habit => !habit.archived);
   const habitState = (id: string) =>
     habitPayload.records.find(record => record.habitId === id && record.date === today)?.state;
+  // The same engine as the Habits page, so both show the same streak.
   const streak = (id: string) => {
-    let count = 0;
-    for (let i = 0; i < 400; i++) {
-      const state = habitPayload.records.find(r => r.habitId === id && r.date === shiftDayKey(today, -i))?.state;
-      if (state === "complete" || state === "partial") count++;
-      else if (i > 0) break;
-    }
-    return count;
+    const habit = habitPayload.habits.find(item => item.id === id);
+    return habit ? habitStreak(habitPayload.records, habit, today).current : 0;
   };
   const toggleHabit = (id: string, name: string) => {
     const done = habitState(id) === "complete";

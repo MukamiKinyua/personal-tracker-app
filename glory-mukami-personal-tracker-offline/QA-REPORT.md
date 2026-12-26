@@ -1,241 +1,269 @@
-# QA Report — Personal Tracker
+# QA Report — Personal Tracker (round 2)
 
-Date: 25 Dec 2026 · Branch: `main` (changes uncommitted) · Tester: Claude Code (automated)
+- **Date:** 26 Dec 2026
+- **Branch:** `calendar-and-usability`. The changes in this report are not committed.
+- **Tester:** Claude Code (automated)
+- **Environment:** Windows 11, Node 24.13, Chrome (headless control over CDP)
+- **Round 1:** the 25 Dec report is in git history at `49e7c6d`.
 
 **Test-type key:**
 - **CI**: code inspection
-- **SIM**: simulated
 - **MOCK**: automated with mocks
-- **INT**: real integration (isolated DB)
-- **E2E**: against a running build in a headless browser or over HTTP
+- **INT**: real integration with an isolated database
+- **E2E**: against a running production build, over HTTP or in a real browser
 
 **Data safety:**
-- All database tests used a throwaway in-memory MongoDB on 127.0.0.1:27999 (`qa_e2e`), with synthetic users and a test-only JWT secret.
-- No production data was read or written.
-- Nothing was deployed and no credentials were rotated or shown.
-- The UI was not visually changed. Accessibility fixes are attribute-only.
+- Every database and end-to-end test ran against a throwaway in-memory MongoDB on 127.0.0.1:27999 (`qa_e2e`).
+- Those tests used synthetic users (A, B, C), a test-only JWT secret, and a production build served on :3200.
+- The real journal (dev server :3000) was only viewed, never written to.
+- Nothing was deployed. No credentials were changed or shown. The real `.env` was not touched.
+
+**One incident:**
+- **What happened:** the first local production build had the hosted API address baked in from `.env` (`VITE_API_URL`). For a few seconds, one test tab sent requests with a throwaway test token to the hosted server.
+- **Result:** the hosted server rejected every request with 403. The token was signed with a fake test secret, so it could not have been accepted, and nothing was written.
+- **Change made:** test builds now use `VITE_API_URL=/`.
 
 ---
 
-## A. Executive summary
+## A. Release decision
 
-The app is in good shape. 11 defects were found and fixed. Three of them matter most:
-- Concurrent edits silently overwrote each other (lost updates).
-- A database outage made signed-in users look signed out (401 instead of 503).
-- Rapid double-clicks created duplicate entries.
+**Web app: READY WITH ACCEPTED RISKS.**
 
-After the fixes, every check passes:
+**Android app: INCONCLUSIVE.** A debug APK was built and tested on an emulator (Android 12, API 32): start-up with no reachable server, navigation, saving, totals, and persistence after a force-stop all pass. Not tested:
+- a real phone;
+- signed-in sync from the phone;
+- native notifications;
+- the home-screen widget;
+- a release-signed build.
+
+### Most important finding
+
+Testing in a real browser found **two pre-existing defects that a person would hit every day**. Neither was visible in unit tests.
+
+| Defect | What it did |
+|---|---|
+| Runaway sync loop | While signed in, the app sent `records.pull` and `devices.register` about 160 times a second each: 789 of each in 5 seconds. This drains battery and data, and loads the hosted server. |
+| Blank screen offline | Opening the app with no connection showed an empty screen indefinitely. A signed-in person offline would also have been treated as signed out, and shown an empty guest journal instead of their own. |
+
+Both are fixed and verified in the browser:
+- The loop is down to 3 calls per page load.
+- The offline app now opens on the person's own journal.
+
+### Results after fixes
+
+| Check | Type | Result |
+|---|---|---|
+| Type check (`tsc --noEmit`) | CI | pass |
+| Unit, component and database tests (`RUN_DB_TESTS=1 vitest run`) | MOCK + INT | **927 pass**, 1 skipped (live production DB ping, intentionally not run) |
+| Signed-in API end-to-end tests | E2E | 33 / 33 |
+| Sessions, device revoke and rate-limit end-to-end tests | E2E | 11 / 11 |
+| Offline and multi-device page-save test, in a real browser | E2E | 15 / 15, three runs in a row |
+| Session edges in a real browser (expired session, offline after expiry, sign-out) | E2E | 8 / 8 |
+| Android debug APK on an emulator (Medium Phone, API 32) | E2E | build OK with JDK 21; 9 / 9 checks (see section E2) |
+| Production dependency audit (`pnpm audit --prod`) | CI | 0 vulnerabilities |
+| Accessibility (axe-core, WCAG 2.2 A/AA, 12 pages × 2 widths) | E2E | 2 rule types fail (see section D) |
+| Layout sweep (51 views × 19 screen sizes, demo build) | E2E | 0 overflow in 969 checks; 1 unlabelled field (fixed) |
+| Load (autocannon, 10 s, local machine) | E2E | 0 errors; p99 under 100 ms at 50–100 connections |
+
+---
+
+## B. Defects found and fixed in this round
+
+Severity is about the effect on a real person: **High** means data loss, a blank or unusable app, or a security gap.
+
+| # | Sev | Area | Defect | Fix | Proof |
+|---|---|---|---|---|---|
+| D1 | High | Sync | Endless request loop while signed in. `runSync` depended on whole mutation objects, which change on every status change. Each sync therefore re-created `runSync` and re-ran the "opened" sync. (pre-existing) | Depend only on the stable `mutateAsync` functions (`RecordStoreContext.tsx`). | Browser probe: 789 → 3 calls per load |
+| D2 | High | Offline | Blank screen when the server can't be reached. A never-answered `auth.me` returns to "pending" on refetch; the sign-in gate unmounted the app; the remount refetched again. (pre-existing) | `loading` is true only until the first check settles (`useAuth.ts`). | SYNC-05, screenshot |
+| D3 | High | Offline | A signed-in person opening the app offline was treated as a guest, so their journal looked empty and edits went to the guest copy. (pre-existing) | Remember the last account the server confirmed. Use it only while the server is unreachable. Clear it when the server says signed out, and on sign-out. | SYNC-05 to SYNC-07 |
+| D4 | High | Sync | Whole-page saves (finances, habits and the rest) were last-write-wins. A stale tab or phone silently overwrote newer changes from another device. | Versioned saves: the server refuses a save made from an old version. The device keeps its own copy as a backup, shows the newer copy, and tells the person. Offline edits are marked unsaved and upload on reconnect. | 3 INT tests (including an 8-way race with exactly one winner) + SYNC-08 to SYNC-13 |
+| D5 | High | Security | Revoking a device in Account did not end that device's session. | Revoking ends all older sessions; the revoking device gets a fresh one. | API QA2: the revoked token gets 401 |
+| D6 | Medium | Security | No request limit on sign-in and two-step endpoints. | 30 attempts per 10 minutes per IP, then 429 with `Retry-After` (`TRUST_PROXY_HOPS` documented in DEPLOY.md). | 4 unit tests + E2E: attempt 31 gets 429 |
+| D7 | Medium | Money | Money was summed in floating point (0.1 + 0.2 ≠ 0.3), so totals, budgets and the running balance could round to the wrong cent. | All money sums and rounding are done in cents. | 4 unit tests |
+| D8 | Medium | Security | CSV export allowed spreadsheet formula injection (`=HYPERLINK(...)`). | Cells starting with `= + - @` or a tab or return are prefixed with `'`. | unit test |
+| D9 | Medium | Habits | The dashboard streak broke on rest days and unscheduled days, so it disagreed with the Habits page. | One shared, schedule-aware `habitStreak`. | 5 unit tests |
+| D10 | Low | Files | Two identical uploads at the same moment left orphaned file chunks and threw an error. | Lose the race cleanly: delete own chunks and return the winner. | INT test |
+| D11 | Low | Goals and Studies | A blank manual progress showed "NaN%"; non-finite scores corrupted the grade average. | Treat them as 0 or ignore them. | 2 unit tests |
+| D12 | Low | Money | Invalid amounts were silently ignored on Add. | Plain inline messages (amount, too large, missing category, date). | CI + screenshot |
+| D13 | Low | Notifications | The preview said assignment and document reminders were phone-only; they also work in the browser. The page also didn't show what was actually coming. | Corrected wording and added a "coming up · next 7 days" list from the real planners. | 3 unit tests + screenshot |
+| D15 | Low (a11y) | Goals | The "review note" box on finished goals had no label for screen readers. | `aria-label="Review note for <goal>"` (attribute only, no visual change). | layout sweep finding; type-checked |
+| D14 | Test | Tests | The PIN test was flaky: about 4.5 s of deliberate key-derivation against a 5 s limit. The router test expected the old call shape. | Raised that test's limit to 20 s. Updated the router test and added a `baseVersion` pass-through test. | full suite green |
+
+---
+
+## C. Defects and risks still open (accepted or recommended)
+
+| # | Sev | Area | Issue | Recommendation |
+|---|---|---|---|---|
+| O1 | High (a11y) | All pages | Pinch-zoom is disabled (`maximum-scale=1`), an axe "critical" violation of WCAG 1.4.4. It was kept so the phone app doesn't zoom on input focus. | Remove `maximum-scale=1` and use inputs of 16px or larger to prevent focus zoom. Needs a check on a real phone. |
+| O2 | Medium (a11y) | Habits and Wellbeing year grid | 288 cells are smaller than 24px at desktop width (WCAG 2.5.8). | Larger cells, or a list or keyboard alternative. This is a visual change, so it needs the owner's approval. |
+| O3 | Medium | Sync | The journal-shell settings save (Home) is still unversioned (last-write-wins). | Use the same `baseVersion` flow. |
+| O4 | Low | Sync | Conflict backups are kept on the device, but there's no screen to view or restore them. | Add a "recovered copies" list under Privacy or Export. |
+| O5 | Low | Sync | An edit made in the ~0.5 s between the server copy arriving and the save debounce can be marked as synced without uploading. | Compare fingerprints at hydrate time. |
+| O6 | Low | Sleep | Sleep duration ignores daylight-saving changes. | Use dates with time zones for the calculation. |
+| O7 | Low | Files | The storage-quota check and the upload are not atomic, so two uploads at once can slightly exceed the quota. | Check the quota in the same database operation as the upload. |
+| O8 | Low | Performance | The main CSS bundle is 803 kB (122 kB gzip); the main JS is 721 kB (216 kB gzip). | Split per page. |
+| O9 | Info | Dependencies | 100 dev-tool advisories (7 critical) in vite, vitest, rollup and others. None are in the production bundle. | Upgrade the dev toolchain. |
+| O10 | Info | Build | A local production build reads `VITE_API_URL` from `.env` and talks to the hosted server. | Use `VITE_API_URL=/` for local and test builds; noted in this report. |
+| O11 | Low | Android build | Capacitor 8 needs JDK 21. Gradle fails with "invalid source release: 21" under Android Studio's bundled JDK 17. | Set `JAVA_HOME` to a JDK 21 (installed at `C:\Program Files\Java\jdk-21`), or note it in DEPLOY.md. |
+| O12 | Low | Android | At start-up Capacitor logs "Error injecting safe area CSS: Cannot read properties of null (reading 'style')" four times. It runs before the page body exists. No visible effect on the emulator. | Check on a real phone with a notch or punch-hole. |
+| O13 | Check | Android | On the emulator's software renderer, the finance page heading looked doubled or outlined. | Look at it on a real phone before treating it as a defect. |
+| O14 | Medium | Android | The APK is 186 MB, almost all of it bundled media. | Compress the exercise videos, or download them on demand. |
+
+### C2. Unused code (Knip 5 scan, then each item checked by hand)
+
+**Method:** Knip traced imports from every entry point. Each reported name was then searched across `client/src`, `server` and `shared`, including tests. A name is listed as unused only if its definition is the only place it appears.
+
+**Removed on 26 Dec, with the owner's approval:** everything in the table below.
+- `server/storage.ts` was deleted entirely: once the old route went, nothing used `storagePut` either.
+- `ForbiddenError` and the `HttpError` base class stay, because `sdk.ts` uses them.
+- The `pruneLinks` and `EntityKind` imports that only the removed code used are gone.
+
+**After removal:**
+- type check passes;
+- 927 tests pass, 1 skipped;
+- the production build succeeds;
+- the built server starts and serves the app;
+- `/api/documents/upload` now returns 404.
+
+**What was removed:**
+
+| Where | What | Why it's there |
+|---|---|---|
+| `server/db.ts` | `getJournalState`, `upsertJournalState`, `listJournalEvents`, `recordJournalEvent` | Old MySQL (Drizzle) journal storage, replaced by `mongoJournal.ts`. The `recordJournalEvent` in Home.tsx is the tRPC call, not this function. |
+| `server/_core/index.ts` + `server/storage.ts` | the `/api/documents/upload` route, `storageGet`, `storageGetSignedUrl` | Old upload path. The client uploads through `/api/files` (`filesRoutes.ts`) and never calls this route. |
+| `shared/_core/errors.ts` | `HttpError`, `BadRequestError`, `UnauthorizedError`, `NotFoundError` | Starter-template error classes, never imported. |
+| client | `useScopeRecords`, `scheduleDaily` (native.ts), `purgeRecord`, `getRecord` (recordStore.ts), `undoToastLabel`, `VISION_TRICKS`, `resetUpcomingForTests` | Left behind after features were reworked. |
+| `package.json` | `autoprefixer`, `postcss` (dev) | No PostCSS config; Tailwind runs through its Vite plugin. |
+
+**Reported by Knip but in use (false positives):**
+- `client/sw/service-worker.js`: built by `vite.config.ts`.
+- The fontsource packages: imported from `fonts.css`.
+- `@vitest/coverage-v8`: used by `vitest --coverage`.
+- `client/public/__manus__/debug-collector.js`: injected by a Vite plugin in development only.
+- The 72 files under `android/app/src/main/assets/public`: build output, not tracked in git.
+
+**Exported but only used inside their own file:** about 40 constants and helpers, plus 58 types. This is harmless; dropping the `export` would only tidy up.
+
+**Dormant, not dead:** the Manus OAuth layer (`_core/oauth.ts`, `sdk.ts`, `manusTypes.ts`, `/api/oauth/callback`).
+- It only does anything when `VITE_OAUTH_PORTAL_URL` and `OAUTH_SERVER_URL` are set. They are empty in `.env.example`.
+- `sdk.authenticateRequest` itself is still in use.
+- Removing it is a design decision, not clean-up.
+
+---
+
+## D. Accessibility (axe-core 4.x, WCAG 2.0/2.1/2.2 A and AA)
+
+**What was scanned:** the production build on the throwaway server, signed in as a test user. 12 pages (overview, calendar, tasks, finances, habits, notifications, sleep, wellbeing, productivity, projects, goals, security), each at 1440 px and 375 px.
+
+| Rule | Impact | Where | Count |
+|---|---|---|---|
+| meta-viewport | critical | every page (O1) | 24 / 24 page scans |
+| target-size | serious | habits and wellbeing at 1440 px (O2) | 288 nodes |
+
+No colour-contrast, name, label, ARIA or landmark violations. Automated scans find only some accessibility problems. No screen-reader testing was done.
+
+---
+
+## E. Layout (responsive sweep)
+
+**Method:** headless Chrome loaded each of the 51 views in the demo build (same pages, sample data) and measured it at 19 sizes. That's 969 view × size checks.
+
+**Sizes:**
+- Widths 320, 360, 375, 390, 414, 430, 480, 600, 768, 820, 1024, 1280, 1366, 1440, 1600, 1920 and 2560 px.
+- Phone landscape (844 × 390) and tablet landscape (1180 × 820).
+
+**What each check measured:** whether the page is wider than the screen, elements running past the right edge, images without alt text, buttons without a name, unlabelled fields, small targets, and the number of `h1` headings.
 
 | Check | Result |
 |---|---|
-| Type check | pass |
-| Unit / component tests | 838 pass, 16 skipped |
-| Database integration tests | 15 / 15 |
-| Signed-in API end-to-end tests | 33 / 33 |
-| Production dependency audit | 0 vulnerabilities |
-| Colour contrast (axe-core) | no violations |
+| Page wider than the screen | **0 / 969** |
+| Elements running past the right edge (not clipped by a scroll container) | **0 / 969** |
+| Images without alt text | 0 |
+| Buttons with no accessible name | 0 |
+| Unlabelled fields | 1 view: Goals, the "Brief review note" box on finished goals. **Fixed** with an `aria-label` (type-checked; not re-swept). |
+| Pages without an `h1` | 931 of 969 checks. Page titles are styled text, not headings. Recommend making each page title an `h1` (no visual change). |
 
-Known issues remain:
-- Dev-tool vulnerabilities.
-- Pinch-zoom is disabled.
-- No rate limiting.
-- Firefox and Safari were not tested.
-- The APK is stale.
+The 51 "errors" in the sweep log are one failed API call per view. The demo is a static build with no server, so this is expected and not a defect.
 
-**Recommendation: READY FOR RELEASE WITH MINOR ISSUES** (see L).
+**Not covered:** browser zoom levels (80–200 %), OS text scaling, high-contrast mode and split-screen.
 
-## B. Scope and environment
+## E2. Android (emulator)
 
-- **Stack:** React 19 + Vite 7 client; Express 4 + tRPC 11 server; MongoDB 7 driver; Capacitor Android.
-- **OS:** Windows 11. Node from `C:\Program Files\nodejs`. pnpm 10.4.1 via npx.
-- **Servers used:**
+**Setup:**
+- Debug APK built from this branch with JDK 21 (`gradlew assembleDebug`, 2 m 21 s).
+- Installed on the Android emulator "Medium Phone" (API 32, x86_64, software graphics).
+- Driven through the WebView debugger (`androidE2E.mjs`).
+- The test build pointed at the throwaway server. Its https page couldn't call the plain-http test API, so the run is effectively "no server reachable".
 
-  | Server | Port | Purpose |
-  |---|---|---|
-  | Vite dev | :3000 | development |
-  | Production build | :3100 | no DB |
-  | Production build | :3200 | throwaway DB |
-  | mongodb-memory-server 7.0.24 | :27999 | throwaway DB |
+| ID | Check | Result |
+|---|---|---|
+| AND-launch | Cold start to the cover screen | 4.2 s (2.6 s warm); memory about 86 MB |
+| AND-add-00 | Finance page opens in the native app | PASS |
+| AND-add-01 | An entry shows after Add | PASS |
+| AND-add-02 | It is in device storage | PASS |
+| AND-add-03 | The money-out total shows 12.30 | PASS |
+| AND-add-99 | No page exceptions | PASS |
+| AND-check-00 | Finance page opens after a force-stop and relaunch | PASS |
+| AND-check-01 | The entry is still there | PASS |
+| AND-check-99 | No page exceptions | PASS |
 
-- **Browser:** headless Microsoft Edge (Chromium) through CDP :9444, using a scratch profile.
-- **Not in scope / blocked:**
-  - real Google sign-in and two-factor (sessions were minted by the harness instead);
-  - Google Calendar against real Google;
-  - production MongoDB;
-  - device notifications;
-  - Firefox and Safari;
-  - an APK build (interrupted earlier, by request).
+**Evidence:** `android-launch2.png` and `android-finances.png`.
 
-## C. Audit findings (CI)
-
-- **Inventory:**
-  - tRPC routers: auth, records, devices, journal, calendar, system.
-  - HTTP routes: `/api/files` (GET, PUT, DELETE), `/api/documents/upload`, `/api/oauth/callback`, `/api/calendar/google/callback`, `/media/runtime/*`.
-- **Auth:**
-  - HS256 JWT in an `httpOnly` cookie or a Bearer header.
-  - Protected and admin procedures are enforced server-side.
-  - Records are scoped per owner by `ownerId` on every query.
-- **Coverage before QA:**
-  - 18.9% statements overall.
-  - Pages and components are mostly untested by unit tests.
-  - lib/core is at 95%.
-  - New tests were added for appLock, visionAreas, openView, submitGuard, fileRefs, googleAuth, the auth-unavailable path and Mongo integration.
-- **Unused code:** 70 files and 42 packages were removed earlier this session. The removal is staged, not committed.
-
-## D. Functional testing
-
-| ID | Type | Test | Expected | Actual | Status |
-|---|---|---|---|---|---|
-| UT-ALL | MOCK | `npx vitest run` | all pass | 90 files, 838 passed, 16 skipped | PASS |
-| TS-01 | CI | `npx tsc --noEmit` | exit 0 | exit 0 | PASS |
-| BLD-01 | INT | `pnpm run build` | exit 0 | exit 0 | PASS |
-| E2E-01 | E2E | Quick-add a task, reload, see it on Tasks | persists | persists | PASS |
-| E2E-02 | E2E | Ctrl+K search finds the task and opens Tasks | opens | opens | PASS |
-| E2E-03 | E2E | Esc closes search | closes | closes | PASS (weak selector) |
-| E2E-04 | E2E | Empty submit | nothing added | nothing added | PASS |
-| E2E-05 | E2E | 5000-character task | no overflow | no overflow | PASS |
-| E2E-06 | E2E | Triple-click Add | 1 item | 3 items before fix, 1 after | FIXED → PASS |
-| E2E-07 | E2E | Two different items quickly | both added | both added | PASS |
-| E2E-08 | E2E | Same title again after 1 s | allowed | allowed | PASS |
-| E2E-09 | E2E | Water quick add, then reload | 250 → 750 kept | kept | PASS |
-
-## E. UI/UX, responsive and accessibility
-
-**Layout sweep (E2E):** 48 views at 320, 375, 414, 768, 1024, 1440 and 1920 px.
-- No horizontal overflow and no broken images.
-- 22 unlabeled fields and 1 unnamed button were found. All now have aria-labels.
-- Final re-sweep of 7 key views: 0 errors, 0 overflow, 0 unlabeled fields, 0 unnamed buttons.
-
-**axe-core 4.10.2, WCAG A/AA (E2E):** 16 pages at 2 widths.
-- Fixed:
-  - `aria-allowed-attr` (2190 nodes on the pixel grids);
-  - calendar `aria-required-parent/children`;
-  - `button-name`;
-  - `scrollable-region-focusable` (planner grid).
-- No contrast violations.
-- Still open: `meta-viewport`. Zoom is disabled in `index.html` (WCAG 1.4.4). It was left alone because changing it alters how the app behaves on phones.
-
-**Reported, not changed (UI is frozen):**
-- About 370 pixel-grid cells are smaller than 24 px tap targets. This is a design choice.
-- Most pages have no `<h1>`.
-
-## F. Backend, API and database
-
-**Signed-in API E2E, 33/33 PASS** (`node apie2e.mjs`, prod build on :3200):
-- record create / pull / update, owner isolation, conflict detection;
-- validation limits: 200 writes, negative cursor, scope name, label length;
-- file upload and download; another user cannot read or delete them;
-- `.exe` refused with 415;
-- unknown `/api` route returns 404 JSON;
-- account deletion needs the confirmation phrase; the token dies afterwards; other users are unaffected.
-
-**Database integration, 15/15 PASS** (`RUN_DB_TESTS=1`):
-- CRUD, duplicates, conflicts, soft delete, owner isolation, paging;
-- concurrent creates and concurrent edits;
-- journal state, users, purge, reconnect.
-
-**Unauthenticated access:**
-- Every protected procedure returns 401 and admin returns 403.
-- Files and uploads return 401 without a session.
-- Zod validation errors return 400. Production errors contain no stack traces.
-
-**Resilience:**
-- With MongoDB killed, `connection` reports not ready, signed-in calls return 503, files return 503, and the server stays up.
-- With MongoDB restored, the server recovers on the first request with no restart.
-
-## G. Security
-
-| ID | Type | Test | Result |
-|---|---|---|---|
-| SEC-01 | E2E | Forged sessions: expired, wrong key, swapped uid, `alg:none` | all 401 — PASS |
-| SEC-02 | E2E | Forged Google ID token | was 500 leaking the jose message; now 401 — FIXED |
-| SEC-03 | E2E | CORS preflight from an evil origin | 403, no allow-origin — PASS |
-| SEC-04 | E2E | text/plain and form-urlencoded POST (CSRF forms) | 415 — PASS |
-| SEC-05 | E2E | Path traversal to `.env` through assets and media | not served — PASS |
-| SEC-06 | E2E | Security headers | were missing; now nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN, Permissions-Policy; `x-powered-by` removed — FIXED |
-| SEC-07 | E2E | Malformed JSON | was an HTML stack page; now JSON 400 — FIXED |
-| SEC-08 | E2E | 16 MB upload | was 413 with an HTML body; now 413 `{"error":"body-too-large"}` — FIXED |
-| SEC-09 | CI | Prototype keys (`__proto__`, `constructor`) in three lookups | returned non-strings; now guarded with `hasOwnProperty` — FIXED |
-| SEC-10 | E2E | JSON POST with an evil Origin from curl (no browser) | accepted. Browsers are blocked by the preflight. — INFO / MEDIUM |
-| SEC-11 | E2E | 50 concurrent unauthenticated requests | all 401, no rate limiting — OPEN (LOW) |
-| SEC-12 | INT | `pnpm audit --prod` | 0 (was 10 critical, 100 high before updates) — FIXED |
-
-## H. Performance and load (INT, local machine, autocannon)
-
-| Scenario | Throughput | p99 | Errors |
-|---|---|---|---|
-| health, 10 connections | 2478 rps | 14 ms | 0 |
-| health, 100 connections (after fixes) | 3197 rps | 71 ms | 0 |
-| home page, 50 connections | 2013 rps | 39 ms | 0 |
-| spike, 300 connections | 2821 rps | 247 ms | 0 |
-| signed-in `records.pull`, 50 connections | 1183 rps | 72 ms | 0 |
-
-- Endurance: about 137k requests. Memory went from 337 MB to 328 MB, so there is no leak.
-- These are local numbers. Production hardware will differ.
-
-## I. Compatibility
-
-- Chromium (Edge headless): PASS at every width tested.
-- Firefox and Safari: NOT TESTED (blocked; no engine available).
-- Android: the APK was not rebuilt. `android/app/build/outputs/apk/debug/app-debug.apk` dates from 16 Oct and is stale.
-
-## J. Defect register
-
-| # | Sev | Defect | Fix | Verified by |
-|---|---|---|---|---|
-| D1 | High | Concurrent edits to one record were all "applied" (lost updates) | `server/mongoRecords.ts`: conditional per-record writes keyed on revision | INT concurrent-edit test |
-| D2 | High | DB outage returned 401, signing users out | `context.ts` / `trpc.ts` / `filesRoutes.ts`: 503 when the account lookup fails | `authUnavailable.test.ts`, DB-kill run |
-| D3 | Med | Rapid clicks submitted forms twice; same-millisecond duplicate ids | `lib/submitGuard.ts` (global, 800 ms); FloatingQuickAdd guard; random id suffix in Home history | E2E-06, `submitGuard.test.ts` |
-| D4 | Med | Forged Google token gave a 500 and leaked details | `googleAuth.ts`: map JOSE errors to 401 | `googleAuth.test.ts` |
-| D5 | Med | Prototype-key lookups returned functions | `hasOwnProperty` in visionAreas, fileRefs, openView | new unit tests |
-| D6 | Med | Production dependency vulnerabilities | package updates + `proxy-addr` override | `pnpm audit --prod` = 0 |
-| D7 | Low | Malformed JSON / oversize body gave HTML errors | JSON error handlers in `_core/index.ts` | curl checks |
-| D8 | Low | Unknown `/api` paths returned the SPA with 200 | `/api` 404 JSON | API test |
-| D9 | Low | Missing security headers | headers in `_core/index.ts` | curl `-I` |
-| D10 | Low | No warning on missing or weak config | startup warnings (names only) | run without env |
-| D11 | Low | 22 unlabeled fields, ARIA misuse on grids and calendar | attribute-only aria changes | sweep + axe re-run |
-
-## K. Outstanding issues and risks
-
-1. **Zoom disabled.** `meta-viewport` sets `user-scalable=no` (accessibility, WCAG 1.4.4). Recommend allowing zoom.
-2. **No rate limiting** on auth and API routes. Recommend `express-rate-limit` on `auth.google` / `verifyTotp`.
-3. **No Origin check on mutations** (SEC-10). Browsers are protected by CORS. An Origin allow-list for POSTs would add defence in depth; it must include the Capacitor origin.
-4. **Dev-tool vulnerabilities** remain in vitest 2, tar, cross-spawn (Capacitor CLI) and postcss. Tailwind was left alone to avoid UI drift.
-5. **Not tested:** Firefox, Safari, real Google sign-in and two-factor, real Calendar sync, notifications on a device, production DB.
-6. **Stale APK.** Rebuild before any Android release.
-7. **Coverage is low** for pages and components (about 0%). Most UI confidence comes from the E2E and sweep runs.
-8. **Leftover test data in the browser profile:** the vision board makes 401 requests for `/api/files/none`. This data was seeded by QA in the scratch profile only.
-
-## L. Release recommendation
-
-**READY FOR RELEASE WITH MINOR ISSUES.** The high-severity defects (D1, D2) are fixed and covered by tests. Before a public or Android release:
-- rebuild the APK;
-- decide on zoom (K1);
-- add rate limiting (K2).
+**Clean-up afterwards:** the Android web assets were rebuilt from the normal `.env` (`vite build && cap sync android`), so the next phone build is not a test build.
 
 ---
 
-### Exact commands
+## F. Coverage
 
-Run from `glory-mukami-personal-tracker-offline/` unless noted.
+Coverage with the database tests:
 
-```
-npx tsc --noEmit
-npx vitest run
-npx vitest run --coverage
-RUN_DB_TESTS=1 npx vitest run server/mongo.integration.test.ts
-npx -y pnpm@10.4.1 run build
-npx -y pnpm@10.4.1 audit --json
-npx -y pnpm@10.4.1 audit --prod --json
-npx -y knip@5
-PORT=3100 NODE_ENV=production node dist/index.js
-npx tsx <scratchpad>/authharness.mts <projectRoot>        # throwaway Mongo :27999 + test tokens
-PORT=3200 NODE_ENV=production MONGODB_URI=mongodb://127.0.0.1:27999/qa_e2e JWT_SECRET=<test-only> node dist/index.js
-node <scratchpad>/apie2e.mjs
-node <scratchpad>/sweep.mjs out.json <view,view,...>
-node <scratchpad>/axe.mjs out.json axe-dl/package/axe.min.js <views>
-npx autocannon@7 -c <N> -d <S> -j <url>
-curl checks for headers, CORS preflight, CSRF content types, path traversal, oversize upload, forged tokens
-```
+| Measure | Coverage |
+|---|---|
+| Statements | 20.3 % |
+| Branches | 80.3 % |
+| Functions | 64.9 % |
 
-The scratchpad scripts and raw outputs (`api-final2.txt`, `sweep*.json`, `axe*.json`, `cov.txt`, `audit*.json`) live in the session scratchpad. That folder is temporary.
+| Area | Coverage |
+|---|---|
+| lib/core | 95.1 % |
+| lib | 76.8 % |
+| server | 55.3 % |
+| server/_core | 25.5 % |
+| components | about 1–2 % |
+| pages | about 1–2 % |
+| hooks | about 1–2 % |
+
+The low component, page and hook figures are why D1–D3 were only found in a real browser. A small set of browser tests (`syncE2E` style) should become part of the routine checks.
+
+---
+
+## G. What was NOT tested (no claim is made about these)
+
+- **Android on a real phone:** only the emulator was used.
+  - Not tested on any device: signed-in sync from the phone (the test build couldn't reach the test server: https page, http API), native notifications, the home-screen widget, the back button, and a release-signed build.
+- **Other browsers:** Firefox, Safari and iOS. Not installed.
+- **Real third-party services:** Google sign-in with a real account, two-step with a real authenticator app, Google Calendar sync.
+- **The hosted deployment:** the hosted MongoDB and the Render server.
+- **Real network conditions:** offline was simulated by blocking `/api/*` in the browser. No throttling, flaky network or captive portal was tested.
+- **Long running:** soak tests and memory over hours. Load tests were 10 s on one machine.
+- **Assistive technology:** screen readers and switch access.
+
+---
+
+## H. Evidence
+
+Scripts and raw outputs are in the session scratchpad. They are kept with the session, not with the project:
+
+| What | Files |
+|---|---|
+| Sync and offline test | `syncE2E.mjs` → `syncE2E.json` |
+| API tests | `apie2e.mjs`, `apie2e-qa2.mjs` |
+| Accessibility scan | `axeprod.mjs` → `axeprod.json` |
+| Layout sweep | `sweep19.mjs` → `sweep19.json` |
+| Session edge tests | `sessionE2E.mjs` |
+| Android test | `androidE2E.mjs`, `android-launch2.png`, `android-finances.png` |
+| Dead-code scan | `knip.txt` |
+| Offline blank-screen screenshot (before the D2 fix) | `offline-reload.png` |
+
+The throwaway test database is described above (Data safety). Its harness is `authharness.mts`.

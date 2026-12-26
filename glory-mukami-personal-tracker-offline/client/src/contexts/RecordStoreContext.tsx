@@ -212,8 +212,12 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pullQuery = trpc.useUtils();
-  const pushMutation = trpc.records.push.useMutation();
-  const registerDevice = trpc.devices.register.useMutation();
+  // Only the mutateAsync functions are kept: they are stable across renders,
+  // whereas the mutation objects change on every status change. Depending on
+  // the objects made each sync's device registration re-create runSync, which
+  // re-ran the "opened" sync, which registered again — an endless request loop.
+  const { mutateAsync: pushWrites } = trpc.records.push.useMutation();
+  const { mutateAsync: registerDevice } = trpc.devices.register.useMutation();
 
   // Load everything this owner already has before anything is written back, so
   // a fresh mount cannot overwrite a populated journal with an empty one.
@@ -336,9 +340,9 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
     () => ({
       pull: (since, limit) =>
         pullQuery.records.pull.fetch({ since, limit: limit ?? 500 }),
-      push: writes => pushMutation.mutateAsync({ writes }),
+      push: writes => pushWrites({ writes }),
     }),
-    [pullQuery, pushMutation]
+    [pullQuery, pushWrites]
   );
 
   /**
@@ -420,11 +424,14 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
         setSync(syncRef.current);
         void journalRef.current?.set(`${SYNC_KEY}:${ownerId}`, syncRef.current);
 
-        void registerDevice.mutateAsync({
+        void registerDevice({
           deviceId: device.deviceId,
           label: device.label,
           kind: device.kind,
           cursor: result.state.cursor,
+        }).catch(() => {
+          // The device list is informational; a failed registration retries
+          // on the next sync pass.
         });
       } catch (error) {
         const message =
@@ -682,26 +689,4 @@ export function useRecordStore(): RecordStoreValue {
     throw new Error("useRecordStore must be used inside a RecordStoreProvider.");
   }
   return value;
-}
-
-/**
- * A single page's slice. Pages take this rather than the whole store so they
- * cannot accidentally read another page's records.
- */
-export function useScopeRecords(scope: string) {
-  const { inScope, onDay, byDay, today, add, edit, remove, saveState } =
-    useRecordStore();
-
-  return useMemo(
-    () => ({
-      records: inScope(scope),
-      todayRecords: onDay(scope, today),
-      byDay: () => byDay(scope),
-      saveState,
-      add: (input: Omit<AddInput, "scope">) => add({ ...input, scope }),
-      edit,
-      remove,
-    }),
-    [add, byDay, edit, inScope, onDay, remove, saveState, scope, today]
-  );
 }

@@ -1,0 +1,1630 @@
+/*
+ * Visual refinement pass.
+ *
+ * The liquid-glass layer paints every card on the right-hand page with the
+ * same dark glass (rgba(18, 8, 28, 0.5)). Several page stylesheets still give
+ * the text inside those cards the dark ink they were written for when the
+ * cards were cream, so it disappears. A few small panels went the other way:
+ * pale chips that inherited the white ink. This file only re-inks text, tidies
+ * spacing and gives plain-text actions a proper button shape. The palette, the
+ * glass, the layout and every interaction stay as they were.
+ */
+html body #root#root#root .journal-stage {
+  --rf-light: #fffaf2;
+  --rf-muted: rgba(255, 250, 242, 0.78);
+  --rf-dark: #1d1026;
+  --rf-line: rgba(255, 255, 255, 0.28);
+  --rf-glass: rgba(18, 8, 28, 0.5);
+  --rf-button: rgba(255, 250, 242, 0.1);
+  --rf-button-hover: rgba(255, 250, 242, 0.2);
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Dark ink on dark glass -> light ink                              */
+/*    Habits, Assignments, Courses, Exams cards and the small buttons  */
+/*    on Goals, Tasks, Sleep, Wellbeing, Productivity, Cycle, Time.    */
+/* ------------------------------------------------------------------ */
+html body #root#root#root .journal-stage :is(
+  .habit-card-heading > div > :is(b, small, em),
+  .habit-card-foot > span,
+  .assignment-card-top > div > :is(b, small, span:not(.assignment-due)),
+  .assignment-card-top > .assignment-priority,
+  .course-work-items > button > small.course-due.is-later,
+  .course-milestones > button > small.course-due.is-later,
+  .assignment-card-top time,
+  .assignment-plan-card > p, .assignment-plan-card > p > strong,
+  .assignment-progress > span,
+  .assignment-plan-meta > span,
+  .assignment-subtasks > button > span,
+  .course-work-top > div > :is(b, small, span),
+  .course-work-card > p, .course-work-card > p > strong,
+  .course-next-item > :is(span, b),
+  .course-work-items > span, .course-work-items > button > b, .course-work-items > button > small:not(.course-due),
+  .course-milestones > span, .course-milestones > button,
+  .exam-plan-top > div > :is(b, small, span),
+  .exam-plan-card > p, .exam-plan-card > p > strong,
+  .exam-revision-summary > span,
+  .exam-checkpoints > button > span,
+  .exam-topics > span
+) {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+/* Supporting lines stay a step quieter than the titles, for hierarchy. */
+html body #root#root#root .journal-stage :is(
+  .habit-card-heading > div > :is(small, em),
+  .habit-card-foot > span,
+  .assignment-card-top > div > small,
+  .assignment-plan-meta > span,
+  .assignment-progress > span,
+  .course-work-top > div > :is(small, span),
+  .course-next-item > span,
+  .course-work-items > span,
+  .course-milestones > span,
+  .exam-plan-top > div > small,
+  .exam-revision-summary > span,
+  .exam-topics > span
+) {
+  color: var(--rf-muted) !important;
+  -webkit-text-fill-color: var(--rf-muted) !important;
+}
+/* Ticked items: lighter but still readable (they were ~1.8:1). */
+html body #root#root#root .journal-stage :is(
+  .assignment-subtasks > button.done > span,
+  .course-work-items > button.done > :is(b, small),
+  .course-milestones > button.done,
+  .exam-checkpoints > button.done > span,
+  .task-subtasks > button.done
+) {
+  color: rgba(255, 250, 242, 0.76) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.76) !important;
+  opacity: 1 !important;
+}
+/* Courses and Exams sit on pale pages, so the shared glass came out as a
+   light grey that white text can't clear. Their cards get a deeper tint of
+   the same glass (the workouts page already does this on bright gold). */
+html body #root#root#root .journal-stage.journal-stage:not([data-journal-view="cover"]):is([data-journal-view="courses"], [data-journal-view="exams"]) .spread-page:last-child :is(article.course-work-card.course-work-card, article.exam-plan-card.exam-plan-card) {
+  background: rgba(18, 8, 28, 0.66) !important;
+}
+/* Gold "Reset timer" button on the avoidance cards: dark label. */
+html body #root#root#root .journal-stage .avoidance-tracker .avoidance-card-actions > button {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+/* Selected mood pill is teal: light label reads better than the old dark one. */
+html body #root#root#root .journal-stage .wellbeing-section .mood-pills > button.active {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+html body #root#root#root .journal-stage .task-subtasks > button:not(.done),
+html body #root#root#root .journal-stage .task-subtasks > button:not(.done) * {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+
+/* Secondary (outlined) buttons inside dark cards: light label, light
+   outline, the same pill shape everywhere. Filled primary buttons keep
+   their own look. */
+html body #root#root#root .journal-stage :is(
+  .habit-card-tools > button,
+  .habit-card-foot > button,
+  .assignment-card-actions > button,
+  .course-card-actions > button,
+  .exam-plan-top-actions > button,
+  .exam-card-actions > button,
+  .goal-card-title > button,
+  .sleep-log-actions > button,
+  .focus-history > article > button,
+  .time-block-actions > button,
+  .wellbeing-history article > div > button
+):not(.is-primary):not([class*="primary"]) {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  border-color: var(--rf-line) !important;
+  text-shadow: none !important;
+}
+html body #root#root#root .journal-stage :is(.exam-card-actions > button.exam-delete, .cycle-remove, .cycle-delete-all > button) {
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+  border-color: rgba(255, 201, 214, 0.45) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. White ink on pale chips -> dark ink (the chip colour is kept)    */
+/* ------------------------------------------------------------------ */
+html body #root#root#root .journal-stage :is(
+  .task-due.task-due-today,
+  .document-renewal-copy > div > span,
+  .security-status-checks > span.done,
+  .cycle-calendar .calendar-days > span.is-period,
+  .avoidance-card-actions > button,
+  .purchase-return,
+  .goal-next-action.empty,
+  .grocery-items > article.is-done > button,
+  .study-timer-actions > button,
+  .px-card form.px-row > button.px-btn.is-primary,
+  .workout-stat > span > :is(b, small)
+),
+html body #root#root#root .journal-stage :is(.care-history, .responsibility-history) p,
+html body #root#root#root .journal-stage :is(.care-history, .responsibility-history) p * {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+
+/* Goals: the milestone checklist was a cream box holding white labels.
+   It takes the card's glass instead, so the labels read. */
+html body #root#root#root .journal-stage .goal-milestone-list {
+  background: rgba(18, 8, 28, 0.35) !important;
+  border: 1px solid var(--rf-line) !important;
+}
+html body #root#root#root .journal-stage .goal-milestone-list :is(b, span, label) {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+html body #root#root#root .journal-stage .goal-milestone-list input[type="checkbox"] {
+  accent-color: #f3c97a;
+}
+
+/* History: the module counts sat in pale chips with white text. */
+html body #root#root#root .journal-stage .history-module-summary > span {
+  background: rgba(255, 250, 242, 0.12) !important;
+  border: 1px solid var(--rf-line) !important;
+}
+html body #root#root#root .journal-stage .history-module-summary > span,
+html body #root#root#root .journal-stage .history-module-summary > span > b {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+
+/* Productivity: the chosen focus task turned cream-on-cream. */
+html body #root#root#root .journal-stage .spread-page:last-child button.active > div > :is(b, small) {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+
+/* Environment: the "completed" disclosure label was dark on dark. */
+html body #root#root#root .journal-stage .care-list > details > summary {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Plain-text actions become real buttons                          */
+/*    (Purchases "Review / update" and "Remove", and the same Edit /  */
+/*    Remove pair on Projects, Career and the other list pages).      */
+/* ------------------------------------------------------------------ */
+html body #root#root#root .journal-stage :is(.purchase-actions, .career-actions) {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0.45rem !important;
+  margin-top: 0.6rem !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+html body #root#root#root .journal-stage :is(.purchase-actions, .career-actions) > button {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.95rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+html body #root#root#root .journal-stage :is(.purchase-actions, .career-actions) > button:hover {
+  background: var(--rf-button-hover) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+/* Remove is the second button in each pair: a soft rose outline marks it as
+   the destructive one without adding a new colour to the page. */
+html body #root#root#root .journal-stage :is(.purchase-actions > .purchase-remove, .career-actions > button:last-child) {
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+  border-color: rgba(255, 201, 214, 0.45) !important;
+}
+html body #root#root#root .journal-stage :is(.purchase-actions, .career-actions) > button:focus-visible {
+  outline: 2px solid #f3c97a;
+  outline-offset: 2px;
+}
+
+/* List cards with a letter badge (Projects, Purchases, Career, Portfolio...):
+   a little more air between the lines, and the meta lines readable. */
+html body #root#root#root .journal-stage .spread-page:last-child article:has(> i + p) {
+  gap: 0.85rem !important;
+  padding: 1rem 1.1rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child article:has(> i + p) > p {
+  display: grid !important;
+  gap: 0.22rem !important;
+  min-width: 0;
+}
+html body #root#root#root .journal-stage .spread-page:last-child article:has(> i + p) > p > b {
+  font-size: 0.92rem !important;
+  line-height: 1.3 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child article:has(> i + p) > p > :is(small, em) {
+  font-size: 0.76rem !important;
+  line-height: 1.45 !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Documents: the actions sat beside the text and squeezed it into */
+/*    a 136px column. Text now takes the width; actions sit below.    */
+/* ------------------------------------------------------------------ */
+html body #root#root#root .journal-stage .document-renewal-card {
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  grid-template-areas: "badge copy" "badge actions" !important;
+  row-gap: 0.75rem !important;
+  column-gap: 0.85rem !important;
+  padding: 1rem 1.1rem !important;
+}
+html body #root#root#root .journal-stage .document-renewal-card > i { grid-area: badge; }
+html body #root#root#root .journal-stage .document-renewal-card > .document-renewal-copy {
+  grid-area: copy;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0.3rem !important;
+}
+html body #root#root#root .journal-stage .document-renewal-card > .document-renewal-actions {
+  grid-area: actions;
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  gap: 0.45rem !important;
+}
+html body #root#root#root .journal-stage .document-renewal-card > .document-renewal-actions > button {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.95rem !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+}
+html body #root#root#root .journal-stage .document-renewal-card > .document-renewal-actions > button:last-child {
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+  border-color: rgba(255, 201, 214, 0.45) !important;
+}
+html body #root#root#root .journal-stage .document-renewal-card .file-attachments {
+  flex-wrap: wrap;
+  gap: 0.5rem !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Courses: the card stacked everything with the same gap, so it   */
+/*    read as one long column. Sections are now grouped, the item     */
+/*    rows are compact, and the grade summary is legible.             */
+/* ------------------------------------------------------------------ */
+html body #root#root#root .journal-stage .course-work-card {
+  gap: 0.9rem !important;
+  padding: 1.05rem 1.15rem !important;
+}
+html body #root#root#root .journal-stage .course-work-top {
+  align-items: flex-start !important;
+  gap: 0.9rem !important;
+}
+html body #root#root#root .journal-stage .course-work-top > div > b {
+  font-size: 1rem !important;
+  line-height: 1.3 !important;
+}
+html body #root#root#root .journal-stage .course-work-top > em {
+  min-width: 9.5rem;
+  padding: 0.55rem 0.8rem !important;
+  border-radius: 12px !important;
+  text-align: right;
+  font-style: normal !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+html body #root#root#root .journal-stage .course-work-top > em > small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+  color: rgba(255, 250, 242, 0.92) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.92) !important;
+}
+html body #root#root#root .journal-stage :is(.course-next-item, .course-work-items, .course-milestones) {
+  gap: 0.15rem !important;
+  padding-top: 0.75rem !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+html body #root#root#root .journal-stage :is(.course-next-item, .course-work-items, .course-milestones) > span {
+  margin-bottom: 0.25rem;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+}
+html body #root#root#root .journal-stage :is(.course-work-items, .course-milestones) > button {
+  min-height: 2.15rem;
+  padding: 0.3rem 0.5rem !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  text-align: left;
+  transition: background-color 160ms ease;
+}
+html body #root#root#root .journal-stage :is(.course-work-items, .course-milestones, .exam-checkpoints, .assignment-subtasks) > button:hover {
+  background: rgba(255, 250, 242, 0.08) !important;
+}
+html body #root#root#root .journal-stage .course-card-actions {
+  flex-wrap: wrap;
+  gap: 0.45rem !important;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Shared polish: consistent action rows and visible keyboard focus */
+/* ------------------------------------------------------------------ */
+html body #root#root#root .journal-stage :is(.assignment-card-actions, .exam-card-actions, .habit-card-foot) {
+  flex-wrap: wrap;
+  gap: 0.45rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(button, [role="button"], summary):focus-visible {
+  outline: 2px solid #f3c97a !important;
+  outline-offset: 2px !important;
+}
+
+/* Courses: "Next academic item" already has its own box; no divider on it. */
+html body #root#root#root .journal-stage .course-next-item {
+  border-top: 0 !important;
+  padding-top: 0.55rem !important;
+}
+/* Goals: "Remove" was set smaller than the buttons beside it. */
+html body #root#root#root .journal-stage .goal-card-actions > button.remove {
+  font-size: inherit !important;
+  min-height: 2.1rem;
+}
+
+/* ================================================================== */
+/* PASS 2 — buttons, text sizes and the space between details          */
+/* ================================================================== */
+
+/* 7. The shared type scale skipped any button carrying an aria-label, so
+      text buttons such as "Remove" fell back to 8–9px in a 23px box. Text
+      buttons (no icon inside) now get the same size as every other button. */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child
+  button[aria-label]:not(:has(svg, img)):not(:is(.pixels-tracker, .cycle-calendar, .focus-clock, .time-clock-face, .calendar-grid, .planner-grid) *):not(.vision-remove):not(:empty) {
+  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-size: var(--std-button, 12px) !important;
+  font-weight: 800 !important;
+  min-height: 32px;
+  padding-left: 0.85rem !important;
+  padding-right: 0.85rem !important;
+  border-radius: 999px !important;
+  line-height: 1.2 !important;
+}
+
+/* 8. Actions that looked like loose text become outlined glass buttons:
+      every history list (sessions, money, check-ins, screen time, water,
+      focus, timers, learning), plus the remaining Edit / Remove pairs. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class*="history"] > article > :is(div, p, span) > button,
+  [class*="history"] > article > button,
+  .meal-entry-actions > button,
+  .sleep-log-actions > button,
+  .care-actions > button,
+  .goal-card-title > button,
+  .security-card-heading > button,
+  .security-card-actions > button,
+  .recommendation-actions > button,
+  .grocery-items > article > button:not(:empty):not([aria-pressed]),
+  .tracker-chart-toggle,
+  .history-export,
+  .habit-key-toggle,
+  .time-block-actions > button,
+  .px-btn.is-quiet
+) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px !important;
+  padding: 0.3rem 0.85rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class*="history"] > article > :is(div, p, span) > button,
+  [class*="history"] > article > button,
+  .meal-entry-actions > button, .sleep-log-actions > button, .care-actions > button,
+  .goal-card-title > button, .security-card-heading > button, .security-card-actions > button,
+  .recommendation-actions > button, .tracker-chart-toggle, .history-export, .habit-key-toggle,
+  .time-block-actions > button, .px-btn.is-quiet
+):hover {
+  background: var(--rf-button-hover) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+/* Destructive actions: the same soft rose outline used on Purchases. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  button[aria-label^="Remove"], button[aria-label^="Delete"],
+  .care-remove, .responsibility-remove, .security-card-actions > button.remove, .cycle-remove
+) {
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+  border-color: rgba(255, 201, 214, 0.45) !important;
+}
+/* History rows: the action sits on its own line, clear of the text. */
+html body #root#root#root .journal-stage .spread-page:last-child [class*="history"] > article > :is(div, p, span):has(> button) {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem !important;
+}
+
+/* 9. Small controls reach a 32px target (arrows, steppers, ticks,
+      calendar arrows, the pixel key, topic chips). */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .habit-card-tools > button,
+  .fitness-goal-stepper > button, .rest-control > button, .studio-rest > button,
+  .calendar-heading > button, .cycle-calendar-heading > button
+) {
+  min-width: 32px !important;
+  min-height: 32px !important;
+  font-size: 12px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.grocery-items > article > button[aria-pressed], .grocery-items > article.is-done > button:first-child, .care-list article > button:first-child) {
+  min-width: 30px !important;
+  min-height: 30px !important;
+}
+html body #root#root#root .journal-stage .pixels-tracker .pixels-key > button {
+  min-height: 32px !important;
+  font-size: 11px !important;
+}
+html body #root#root#root .journal-stage .exam-topics > button {
+  min-height: 30px !important;
+  padding: 0.3rem 0.7rem !important;
+  font-size: 11px !important;
+}
+
+/* 10. Card title stacks (eyebrow, title, detail lines) sat 1–2px apart, so
+       one detail ran into the next. Each line now has its own breathing
+       room, and the eyebrow labels are a readable size. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class*="-heading"] > div, [class*="-card-top"] > div, [class*="card-title"] > div,
+  .course-work-top > div, .exam-plan-top > div, .assignment-card-top > div,
+  .document-renewal-copy, .document-renewal-copy > div,
+  .goal-milestone-list > div,
+  [class*="history"] > article > div:first-child,
+  [class*="-summary"] > div
+) {
+  row-gap: 0.3rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child article > p:has(> b + :is(small, em, span)),
+html body #root#root#root .journal-stage .spread-page:last-child :is(.care-history, .responsibility-history, .export-scope label, label:has(> span > b + small)) :is(p, span):has(> b + small) {
+  display: grid !important;
+  row-gap: 0.22rem !important;
+}
+/* Eyebrow labels: the small capitals above a title (were 7.7–9.6px). */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class*="-heading"] > div > span:first-child,
+  [class*="card-title"] > div > span:first-child,
+  .course-work-top > div > span:first-child,
+  .exam-plan-top > div > span:first-child,
+  [class*="-summary"] > div > span:first-child,
+  .security-action-cue > span, .security-note-history > span,
+  .analytics-ledger > article > span, .analytics-section-heading > span,
+  .notification-preview-title > span, .workout-guidance > div > span,
+  .pixels-tracker-heading > div > span, .cycle-context-choice > span,
+  .nutrition-section-heading > span, .exam-topics > span,
+  .goal-milestone-list > div > span, .finance-summary article > span, [class*="cashflow"] article > span,
+  .dashboard-card > .card-label
+) {
+  font-size: 10.5px !important;
+  letter-spacing: 0.07em !important;
+  line-height: 1.3 !important;
+}
+/* Entry titles and amounts in lists (were 9–10px): body size. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class*="history"] > article > div:first-child > b,
+  [class*="history"] > article > b,
+  [class*="history"] > article > strong,
+  [class*="history"] > p > b,
+  .document-renewal-copy > div > b,
+  .integration-card-heading > div > b,
+  .security-action-cue > b,
+  .goal-milestone-list > div > b,
+  .file-attachments-head > b,
+  .notification-preview-title > b,
+  .export-scope label > b, .privacy-modules label > b,
+  label > span > b,
+  :is(.care-list, .responsibility-list, .grocery-items, .care-history, .responsibility-history) :is(article, div) > p > b,
+  .care-history > p > b
+):not(:is(.pixels-tracker, [class*="-stat"], [class*="metric"]) *) {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+}
+/* Detail lines under those titles: fine-print size, not smaller. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class*="history"] > article > div:first-child > :is(em, span),
+  .document-renewal-copy > em,
+  .habit-card-heading > div > em,
+  .assignment-progress > span,
+  .habit-card-foot > span,
+  .avoidance-milestone,
+  .water-history > article > span
+) {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+/* Status pills that had shrunk to 8–9px. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .document-renewal-copy > div > span,
+  .assignment-priority, .assignment-due, .exam-when, .study-state,
+  .security-status-checks > span, .history-module-summary > span, .history-module-summary > span > b
+) {
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.document-renewal-copy > div > span, .assignment-priority, .assignment-due, .security-status-checks > span) {
+  padding: 0.15rem 0.5rem !important;
+}
+/* Priority chips: Medium and Low are pale, so they keep dark ink;
+   High is deep red, so it keeps the light ink set above. */
+html body #root#root#root .journal-stage .assignment-card-top > .assignment-priority:not(.high) {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+/* Big money figures wrapped onto two tight lines. */
+html body #root#root#root .journal-stage .spread-page:last-child article:is(.in, .out, .balance, [class*="opening"]) > b,
+html body #root#root#root .journal-stage .spread-page:last-child .finance-summary article > b {
+  line-height: 1.25 !important;
+}
+
+/* 11. Privacy: module labels were white on a white tile. */
+html body #root#root#root .journal-stage .privacy-modules > label :is(b, small, span) {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+
+/* 12. Pixel-style cards (bright orange, blue, pink panels): list rows sit on
+       a light veil of the shared dark glass so white text clears the paint.
+       The panel colours themselves are untouched. */
+html body #root#root#root .journal-stage .spread-page:last-child .px-card :is(ul.px-list > li, li.px-stack, .px-plan > div) {
+  background: rgba(18, 8, 28, 0.32) !important;
+  border-radius: 12px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card :is(ul.px-list > li, .px-plan > div) {
+  padding: 0.45rem 0.7rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card :is(.px-title, > p) {
+  text-shadow: 0 1px 2px rgba(12, 4, 20, 0.6) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card span.px-tag {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+
+/* ================================================================== */
+/* PASS 3                                                              */
+/* ================================================================== */
+
+/* 13. Checklist rows (course work, milestones, assignment steps, exam
+       checkpoints) read as plain text, so it wasn't obvious they can be
+       ticked. Each row gets a faint surface, and unticked rows show an
+       empty ring where the tick will appear. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(.course-work-items, .course-milestones, .assignment-subtasks, .exam-checkpoints) > button {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  width: 100%;
+  min-height: 34px !important;
+  padding: 0.35rem 0.65rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  background: rgba(255, 250, 242, 0.06) !important;
+  text-align: left !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.course-work-items, .course-milestones, .assignment-subtasks, .exam-checkpoints) {
+  display: grid !important;
+  gap: 0.35rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.course-work-items, .course-milestones, .assignment-subtasks, .exam-checkpoints) > button:not(.done)::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px solid rgba(255, 250, 242, 0.7);
+  border-radius: 999px;
+}
+
+/* 14. Remaining text-only actions become outlined buttons. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .dashboard-card > button:not(.attention-row),
+  .dashboard-bottom-bar > button,
+  .assignment-overview-actions > button
+) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px !important;
+  padding: 0.3rem 0.9rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+/* "What needs attention" rows are links to pages: a row surface, not a pill. */
+html body #root#root#root .journal-stage .spread-page:last-child .dashboard-card > button.attention-row {
+  width: 100%;
+  padding: 0.5rem 0.7rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 250, 242, 0.06) !important;
+  text-align: left !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.dashboard-card > button, .dashboard-bottom-bar > button, .assignment-overview-actions > button):hover {
+  background: var(--rf-button-hover) !important;
+}
+
+/* 15. Priority chips: Medium and Low are pale, so dark ink (this outranks
+       the light-ink list above). */
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child .assignment-card-top > span.assignment-priority.assignment-priority:not(.high) {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+
+/* 16. The last small text: section eyebrows, summary counts, captions. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .assignment-overview > div > span, .assignment-archive > div > span, .course-dashboard > div > span,
+  .document-review-summary > div > span, .security-review-summary > div > span,
+  .nutrition-compass > div > span, .fitness-overview span, .prompt.structured > div > b,
+  .workout-video-label, .basic-crunches-label, .studio-exercise-copy > span, .workout-log > div > span,
+  .motion-library-controls > span
+) {
+  font-size: 10.5px !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .assignment-overview > div > b, .course-next-item > b, .analytics-source-ledger > article > b,
+  .privacy-delete-options > article > b, .fitness-overview > div > b, .fitness-overview-heading > b,
+  .learning-history > article > b, .review-totals > li > b
+) {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage :is(.pixels-tracker-heading > b, .pixels-help, .cycle-calendar-key > small) {
+  font-size: 11px !important;
+}
+html body #root#root#root .journal-stage .pixels-tracker .pixels-key > button {
+  font-size: 11.5px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child [class*="finance"] article > p > b {
+  font-size: 11.5px !important;
+}
+html body #root#root#root .journal-stage .streak-badge {
+  font-size: 11px !important;
+}
+
+/* 17. Blocks that touched each other. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  label:has(> b + small), .security-action-cue, .security-note-history,
+  [class*="history"] > article, .fitness-summary > article, .review-totals > li,
+  .trend-item > p, .analytics-source-ledger > article, .privacy-delete-options > article
+) {
+  row-gap: 0.25rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(label:has(> b + small), .trend-item > p) {
+  display: grid !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card > .px-stack + .px-stack {
+  margin-top: 0.5rem !important;
+}
+html body #root#root#root .vision-page .vision-content > .vision-group + .vision-group {
+  margin-top: 1.1rem !important;
+}
+
+/* 18. Pixel cards: a slightly deeper veil where white text still sat on
+       bright paint (the habits list on gold, plan tags). */
+html body #root#root#root .journal-stage .spread-page:last-child .px-card :is(ul.px-list > li, li.px-stack, .px-plan > div) {
+  background: rgba(18, 8, 28, 0.42) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card .px-stack > span.px-tag,
+html body #root#root#root .journal-stage .spread-page:last-child .px-card .px-row > span.px-tag {
+  background: rgba(18, 8, 28, 0.42) !important;
+  border-radius: 999px !important;
+  padding: 0.15rem 0.55rem !important;
+}
+
+/* ================================================================== */
+/* PASS 4                                                              */
+/* ================================================================== */
+
+/* 19. journal.css gives every text element dark ink on the bright pages
+       (courses, assignments, exams, habits, nutrition, wellbeing...). Rows
+       that now sit on the dark veil take the light ink instead. */
+html body #root#root#root .journal-stage .spread-page:last-child .px-card :is(ul.px-list > li, li.px-stack, .px-plan > div, span.px-tag),
+html body #root#root#root .journal-stage .spread-page:last-child .px-card :is(ul.px-list > li, li.px-stack, .px-plan > div) :is(span, b, small, strong, em, label) {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+
+/* 20. Section header rows: the small label on the left and the note on the
+       right (were 8.5–10px on Time, Finances, Study, Exams, Goals). */
+html body #root#root#root .journal-stage .spread-page:last-child section > div:first-child > span:first-child:not([class*="badge"]):not([class*="pill"]),
+html body #root#root#root .journal-stage .spread-page:last-child :is(.goal-handoffs > span, .finance-balance-summary > article > span) {
+  font-size: 10.5px !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child section > div:first-child > b:not(:is(.time-clock-face, .focus-clock) *),
+html body #root#root#root .journal-stage .spread-page:last-child :is(.time-clock-heading > div > b, .time-section-heading > div > b, .duration-control > b) {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child section > div:first-child:has(> span:first-child + b) {
+  row-gap: 0.3rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .finance-balance-summary > article > b {
+  line-height: 1.25 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .study-timer-top > div {
+  row-gap: 0.3rem !important;
+}
+
+/* 21. "Save goal" had neither fill nor outline. */
+html body #root#root#root .journal-stage .spread-page:last-child .goal-form-actions > button {
+  min-height: 34px !important;
+  padding: 0.35rem 1rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+}
+
+/* 22. Toggle ticks and topic chips reach 32px. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(.grocery-items > article > button:first-child, .care-list > article > button:first-child) {
+  min-width: 32px !important;
+  min-height: 32px !important;
+}
+html body #root#root#root .journal-stage .exam-topics > button {
+  min-height: 32px !important;
+}
+
+/* 23. Living dashboard (full-screen): flip buttons and pills reach 32px,
+       idle filter chips get the outline the active one already implies. */
+html body #root#root#root .overview-page :is(.ld-flipbtn, .ld-pill, .ld-quote > button) {
+  min-height: 32px !important;
+  font-size: 11.5px !important;
+}
+html body #root#root#root .overview-page .ld-quote > button,
+html body #root#root#root .overview-page .ld-filters > button:not(.is-on):not([aria-pressed="true"]) {
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 999px !important;
+  padding: 0.25rem 0.8rem !important;
+}
+html body #root#root#root .overview-page .ld-trend > p > small {
+  font-size: 11px !important;
+}
+html body #root#root#root .overview-page .ld-water .ld-big {
+  margin-bottom: 0.2rem !important;
+}
+
+/* ================================================================== */
+/* PASS 5                                                              */
+/* ================================================================== */
+
+/* 24. Pixel cards become the same dark glass as every other right-page
+       card (they were transparent, so headings and rows sat straight on
+       the orange, blue, gold and cream paint). Cards already inside a
+       glass panel keep their veil. */
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) {
+  background: rgba(18, 8, 28, 0.5) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+html body #root#root#root .journal-stage .spread-page.courses-workspace:last-child .px-card {
+  background: rgba(18, 8, 28, 0.66) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) :is(h3, h4, p, span, b, small, label, strong, em):not(button *):not(button) {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  text-shadow: none !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) :is(p, small):not(button *) {
+  color: var(--rf-muted) !important;
+  -webkit-text-fill-color: var(--rf-muted) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) :is(ul.px-list > li, li.px-stack, .px-plan > div) {
+  background: rgba(255, 250, 242, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) span.px-tag {
+  background: rgba(255, 250, 242, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 25. Grade planner: course and standing on the first line, target on the
+       second, instead of four items squeezed into one row. */
+html body #root#root#root .journal-stage .courses-workspace .px-card li.px-stack {
+  display: grid !important;
+  gap: 0.5rem !important;
+  padding: 0.65rem 0.8rem !important;
+}
+html body #root#root#root .journal-stage .courses-workspace .px-card li.px-stack > .px-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem !important;
+}
+html body #root#root#root .journal-stage .courses-workspace .px-card li.px-stack > .px-row > b {
+  font-size: 12.5px !important;
+}
+html body #root#root#root .journal-stage .courses-workspace .px-card li.px-stack > .px-row > span {
+  font-size: 11.5px !important;
+  color: var(--rf-muted) !important;
+  -webkit-text-fill-color: var(--rf-muted) !important;
+}
+html body #root#root#root .journal-stage .courses-workspace .px-card li.px-stack > .px-row > label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  font-size: 11.5px !important;
+}
+html body #root#root#root .journal-stage .courses-workspace .px-card li.px-stack > .px-row > label > input {
+  width: 88px !important;
+  min-height: 34px !important;
+}
+
+/* 26. Dashboard view: the at-a-glance cards only had styles inside the
+       full-screen dashboard, so here they stretched into arches with
+       unsized rings. Same look as there. */
+html body #root#root#root .journal-stage .spread-page:last-child .dashboard-grid > button.glance-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0.7rem !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 1rem 1.05rem !important;
+  border-radius: 16px !important;
+  text-align: left !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .dashboard-grid > button.glance-card:hover {
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-head {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: baseline !important;
+  gap: 0.6rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-count {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  color: #ffc0e0 !important;
+  -webkit-text-fill-color: #ffc0e0 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card :is(.glance-tasks, .glance-habits) {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  gap: 0.5rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-habits {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card :is(.glance-tasks, .glance-habits) > li {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  min-width: 0;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-habits > li {
+  padding: 0.4rem 0.5rem !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  font-size: 11.5px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-tick {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: grid !important;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  font-size: 11px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-tasks > li.is-done { opacity: 0.6; }
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-tasks > li.is-done .glance-tick { background: #ed53bc; border-color: #ed53bc; }
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card svg.glance-ring {
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  transform: rotate(-90deg);
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-ring-track { fill: none; stroke: rgba(255, 255, 255, 0.18); stroke-width: 4; }
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-ring-fill { fill: none; stroke: #ed53bc; stroke-width: 4; stroke-linecap: round; }
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-glasses {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0.35rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-glasses > i {
+  display: block;
+  width: 16px;
+  height: 22px;
+  border: 1.5px solid rgba(160, 220, 245, 0.75);
+  border-top-width: 1px;
+  border-radius: 2px 2px 5px 5px;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-glasses > i.is-full { background: #32a7cf; }
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-week {
+  display: grid !important;
+  grid-template-columns: repeat(7, 1fr) !important;
+  gap: 0.3rem !important;
+  margin-top: auto;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-week > span {
+  display: grid !important;
+  justify-items: center;
+  gap: 0.3rem !important;
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  color: rgba(255, 248, 255, 0.7) !important;
+  -webkit-text-fill-color: rgba(255, 248, 255, 0.7) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-week > span.is-today {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-week > span > i {
+  position: relative;
+  display: block;
+  width: 12px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-week > span > i > b {
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: 999px;
+  background: #8fd4e7;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-moods > span > i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 11px !important;
+  font-weight: 800;
+  color: #2e1d48 !important;
+  -webkit-text-fill-color: #2e1d48 !important;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  background: transparent;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-moods > span > i.has-entry {
+  border: 0;
+  background: #ffc0e0;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-empty {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  color: var(--rf-muted) !important;
+  -webkit-text-fill-color: var(--rf-muted) !important;
+}
+
+/* 27. Dashboard: "Today so far" had dark ink with a white shadow on the
+       dark card (read as hollow outlines); quick-log buttons get a
+       visible edge; "What's changing" stops squeezing into half a card. */
+html body #root#root#root .journal-stage .spread-page:last-child .today-recap li {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  text-shadow: none !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .today-recap ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.25rem 0 0 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.today-panel, .today-recap, [class*="quick-log"]) button:not(:has(svg)) {
+  border: 1px solid var(--rf-line) !important;
+  background: var(--rf-button) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .trends-card {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .trends-card > .card-label {
+  grid-column: 1 / -1;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .trends-card .trend-item > p {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 28. Streak chips: flat fills (no gradient), dark ink. */
+html body #root#root#root .journal-stage .streak-badge {
+  background: #f6a04d !important;
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+html body #root#root#root .journal-stage .streak-badge.in-danger {
+  background: #f3876d !important;
+}
+
+/* 29. Small labels still under 10.5px. Uppercase eyebrows go to 10.5px,
+       sentence captions to 11px, bold leads to 12px. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class$="-list"] > div:first-child > span, [class$="-history"] > div:first-child > span,
+  .learning-milestones > div > span, .learning-progress-control > div > span, .learning-next-action > span,
+  .analytics-page-heading > span, .analytics-periods > div > span, .insights-evidence-ledger > div > span,
+  .insights-review-controls > div > span, .insight-list > article > span, .recommendation-header > div > span,
+  .recommendation-card > span, .recommendation-alternative > span, .recommendation-source-panel > div > span,
+  .privacy-summary > span, .notification-preview-title > span, .history-destinations > span,
+  .sleep-summary > span, .sleep-duration > span, .cycle-ring-inner > span, .cycle-context-history > span,
+  .recent-meals > span, .water-orb > div > span, .water-progress-copy > span, .time-clock-face > span,
+  .focus-state-pill
+) {
+  font-size: 10.5px !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .analytics-trend > p > span, .insights-comparison > p > span, .insight-method-note > span,
+  .recommendation-boundary > span, .security-empty > span, .privacy-modules > span, .reflection-rhythm > span,
+  .export-scope > span, .variety-picker > span, .sleep-quality > span, .duration-picker > span,
+  .insight-list > article > em, .focus-clock > small, .time-clock-face > small
+) {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  [class$="-list"] > div:first-child > b, [class$="-history"] > div:first-child > b,
+  .learning-milestones > div > b, .reflection-rhythm > b, .finance-chart-heading > div > b,
+  .finance-category-bars > div > b
+) {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .analytics-trend > p > b, .analytics-empty > b, .insights-comparison > p > b, .insight-method-note > b,
+  .recommendation-boundary > b, .privacy-summary > b, .export-manifest > b, .security-empty > b,
+  .mood-checkin-heading > div > b, .focus-plan-heading > div > b, .focus-session-heading > div > b,
+  .digital-today > label > b, .digital-today > div > strong, .digital-section-heading > div > b,
+  .learning-next-action > b
+) {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+/* 30. Stacked lines that touched: a small, even gap between them. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .analytics-page-heading, .analytics-periods > div, .analytics-trend > p, .analytics-empty,
+  .insights-evidence-ledger > div, .insights-review-controls > div, .insights-comparison > p,
+  .recommendation-header > div, .recommendation-source-panel > div, .privacy-summary,
+  .notification-preview-title, .export-manifest, .fitness-summary > article
+) > :not(:first-child) {
+  margin-top: 0.25rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .analytics-page-heading, .analytics-periods > div, .analytics-trend > p, .analytics-empty,
+  .insights-evidence-ledger > div, .insights-review-controls > div, .insights-comparison > p,
+  .recommendation-header > div, .recommendation-source-panel > div, .privacy-summary,
+  .notification-preview-title, .export-manifest, .fitness-summary > article
+) > :is(span, b, small, strong, em) {
+  display: block;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card > .px-row + small,
+html body #root#root#root .journal-stage .spread-page:last-child .px-card > .px-stack > .px-row + .px-row {
+  margin-top: 0.35rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card > .px-stack {
+  row-gap: 0.4rem !important;
+}
+
+/* 31. Text-only actions that still looked like links. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  .analytics-export, .recommendation-alternative > button, .water-history > div > button
+) {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 32px !important;
+  padding: 0.3rem 0.9rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .water-history > div > button {
+  border-color: rgba(255, 170, 190, 0.6) !important;
+  color: #ffd3dd !important;
+  -webkit-text-fill-color: #ffd3dd !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .analytics-export {
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+/* Task steps behave like the other checklists. */
+html body #root#root#root .journal-stage .spread-page:last-child .task-subtasks {
+  display: grid !important;
+  gap: 0.35rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .task-subtasks > button {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.55rem !important;
+  width: 100%;
+  min-height: 34px !important;
+  padding: 0.35rem 0.65rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  background: rgba(255, 250, 242, 0.06) !important;
+  text-align: left !important;
+  text-decoration: none !important;
+}
+/* Living dashboard task rows read as rows. */
+html body #root#root#root .overview-page .ld-tasks > li > button {
+  width: 100%;
+  padding: 0.4rem 0.6rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  text-align: left !important;
+}
+/* Utilities tiles get the shared card edge. */
+html body #root#root#root .journal-stage .spread-page:last-child .utility-grid > button.utility-tile {
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(18, 8, 28, 0.5) !important;
+  border-radius: 16px !important;
+}
+
+/* 32. Done ticks keep their 32px target too. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(.grocery-items, .care-list) > article > button {
+  min-width: 32px !important;
+  min-height: 32px !important;
+}
+
+/* 33. Destructive buttons always sit on the dark glass fill, so the rose
+       text never lands on a pale pill (Tasks "Delete"). */
+html body #root#root#root .journal-stage .spread-page:last-child :is(
+  button[aria-label^="Remove"], button[aria-label^="Delete"],
+  .care-remove, .responsibility-remove, .security-card-actions > button.remove, .cycle-remove
+) {
+  background: var(--rf-button) !important;
+  border: 1px solid rgba(255, 201, 214, 0.45) !important;
+  text-shadow: none !important;
+}
+
+/* 34. Two-line rows in pixel cards (practice log, planners): name and
+       detail on top, controls underneath. */
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) li.px-stack:has(> .px-row + .px-row) {
+  display: grid !important;
+  gap: 0.5rem !important;
+  padding: 0.65rem 0.8rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) li.px-stack:has(> .px-row + .px-row) > .px-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  gap: 0.4rem 0.6rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card:not(:is(.workout-studio, .sleep-capture, .water-log-panel) *) li.px-stack:has(> .px-row + .px-row) > .px-row:first-child {
+  justify-content: space-between;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > input[type="number"] {
+  width: 88px !important;
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+}
+
+/* 35. Small finishing touches found on screen. */
+html body #root#root#root .journal-stage .spread-page:last-child .glance-card .glance-moods > span > i.has-entry {
+  background: #ffc0e0 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .quick-add-button {
+  text-shadow: none !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .utility-grid {
+  display: grid !important;
+  gap: 0.55rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .meal-entry-actions {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: flex-end;
+  gap: 0.4rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card .px-row > h3.px-title {
+  margin: 0 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card > .px-stack > .px-row + small,
+html body #root#root#root .journal-stage .spread-page:last-child .px-card .px-row:has(> button) + :is(small, p) {
+  margin-top: 0.45rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.insight-method-note, .recommendation-boundary) > :is(b, span) {
+  display: block;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.insight-method-note, .recommendation-boundary) > span {
+  margin-top: 0.3rem;
+}
+
+/* 36. Focus plan rows sit on a pale fill: dark ink, done rows softer. */
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child .focus-task-list > button > div > :is(b, small, span) {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child .focus-task-list > button.done > div > :is(b, small, span) {
+  color: rgba(29, 16, 38, 0.72) !important;
+  -webkit-text-fill-color: rgba(29, 16, 38, 0.72) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .focus-task-list > button > div > b {
+  font-size: 12.5px !important;
+}
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child .focus-task-list > button.done {
+  opacity: 1 !important;
+  background: rgba(255, 250, 242, 0.5) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child .focus-task-list > button.done > div > :is(b, small, span) {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+}
+
+/* 37. Visual review: alignment and hierarchy. */
+/* Workout cards: the instructions always start at the top, as on the first card. */
+html body #root#root#root .journal-stage .spread-page:last-child .studio-exercise-copy {
+  align-content: start !important;
+  align-self: start !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .exercise-list-heading {
+  align-items: center !important;
+}
+/* Fitness overview tiles share one height, content centred. */
+html body #root#root#root .journal-stage .spread-page:last-child .fitness-summary {
+  align-items: stretch !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .fitness-summary > article {
+  display: grid !important;
+  align-content: center !important;
+  justify-items: center;
+  text-align: center;
+}
+/* Assignment cards: the title leads, metadata follows. */
+html body #root#root#root .journal-stage .spread-page:last-child .assignment-plan-card .assignment-card-top b,
+html body #root#root#root .journal-stage .spread-page:last-child .assignment-plan-card > div:first-child b:not([class]) {
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .assignment-plan-card .assignment-plan-meta > span {
+  font-size: 11px !important;
+}
+
+/* 38. Dark text on pale fills (buttons, chips, pills, badges) loses the
+       glow meant for light text on glass: it smudged the letters. */
+html body #root#root#root .journal-stage:not([data-journal-view="cover"]) .journal-spread > .spread-page:last-child :is(
+  button, button *, .goal-next-action, .goal-next-action *, [class*="chip"], [class*="chip"] *,
+  [class*="pill"], [class*="pill"] *, [class*="badge"], [class*="tag"], .assignment-due, .assignment-priority,
+  .exam-when, .task-due-today
+) {
+  text-shadow: none !important;
+}
+
+/* 39. Goals, "Each goal, this week": the step field takes the row, the
+       Done tick sits beside its label, the two links share the next row. */
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > input:not([type]),
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > input[type="text"] {
+  flex: 1 1 180px !important;
+  min-width: 0;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > label.px-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  min-height: 32px;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > select {
+  flex: 1 1 140px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack:not(:has(> .px-row + .px-row)) {
+  display: grid !important;
+  gap: 0.5rem !important;
+  padding: 0.65rem 0.8rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > b {
+  font-size: 12.5px !important;
+}
+
+/* 40. Exam cards: title leads; Delete matches the other destructive buttons;
+       study break button readable on the dark timer card. */
+html body #root#root#root .journal-stage .spread-page:last-child .exam-plan-card .exam-when ~ b,
+html body #root#root#root .journal-stage .spread-page:last-child .assignment-plan-card .assignment-due ~ b {
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child button.exam-delete {
+  border: 1px solid rgba(255, 201, 214, 0.45) !important;
+  border-style: solid !important;
+  background: var(--rf-button) !important;
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .study-timer-actions > button.study-break {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  border: 1px solid var(--rf-line) !important;
+  background: var(--rf-button) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child button.exam-delete.exam-delete {
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .goal-milestone-list {
+  row-gap: 0.35rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .goal-milestone-list label {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  min-height: 26px;
+}
+
+/* 41. Finances: period buttons sit together with the amount field to the
+       right; balance amounts line up along the bottom; budget fields align
+       on the right edge; the add button keeps its icon beside the label. */
+html body #root#root#root .journal-stage .spread-page:last-child .finance-period-controls {
+  justify-content: flex-start !important;
+  align-items: flex-end !important;
+  gap: 0.45rem !important;
+  flex-wrap: wrap;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .finance-period-controls > :last-child:not(button) {
+  margin-left: auto !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .finance-balance-summary > article {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 0.35rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card ul.px-list > li.px-stack > .px-row:only-child > input {
+  margin-left: auto !important;
+  width: 110px !important;
+  flex: 0 0 auto !important;
+}
+html body #root#root#root .journal-stage .spread-page.finances-workbench:last-child form button:has(> svg) {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+}
+
+/* 42. Icon + label submit buttons: icon beside the label, never above. */
+html body #root#root#root .journal-stage .spread-page:last-child form button:has(> svg):not([aria-label]):not(:empty) {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center;
+  gap: 0.4rem !important;
+}
+
+/* 43. Stacked record cards get air between them, so each one reads as its
+       own item rather than a single striped block. */
+html body #root#root#root .journal-stage .spread-page:last-child :is([class$="-list"], [class$="-history"], [class$="-shelf"]) > article + article {
+  margin-top: 0.5rem !important;
+}
+
+/* 44. Summary chips (Documents, Security) sit together from the left. */
+html body #root#root#root .journal-stage .spread-page:last-child :is(.document-review-summary, .security-review-summary) > div:last-child:has(> span + span) {
+  justify-content: flex-start !important;
+  gap: 0.4rem !important;
+  flex-wrap: wrap;
+}
+
+/* 45. Settings buttons (Add, Export a backup, Restore from a file) had a
+       dark edge on a dark card, so they read as plain text. */
+html body #root#root#root .journal-stage .spread-page:last-child .settings-add > button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px !important;
+  padding: 0.35rem 1rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .settings-add > button:hover {
+  background: var(--rf-button-hover) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .settings-add {
+  gap: 0.5rem !important;
+}
+/* Private mode: the tick sits beside its label. */
+html body #root#root#root .journal-stage .spread-page:last-child label.privacy-toggle {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 0.6rem !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child label.privacy-toggle > input {
+  margin-top: 0.15rem !important;
+  flex: 0 0 auto;
+}
+/* Notification settings: the timing select is wide enough for its words. */
+html body #root#root#root .journal-stage .spread-page:last-child .notifications-page select {
+  min-width: 170px !important;
+}
+/* Purchases: the return-window chip fits its text. */
+html body #root#root#root .journal-stage .spread-page:last-child .purchase-return {
+  justify-self: start !important;
+  align-self: flex-start !important;
+  width: fit-content !important;
+  max-width: 100%;
+}
+
+/* 46. Skill tabs: name leads in sentence case, the progress line follows
+       in a lighter weight (both were 9–11px capitals run together). */
+html body #root#root#root .journal-stage .spread-page:last-child .learning-skill-tabs > button > span {
+  display: grid !important;
+  gap: 0.15rem !important;
+  text-transform: none !important;
+  text-align: left;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .learning-skill-tabs > button > span > b {
+  font-size: 12.5px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  line-height: 1.3 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .learning-skill-tabs > button > span > small {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  line-height: 1.35 !important;
+  opacity: 0.85;
+}
+
+/* 47. Any icon + label button outside a form: icon beside the label. */
+html body #root#root#root .journal-stage .spread-page:last-child button:has(> svg):not([aria-label]):not(:empty):not(:is(.utility-tile, .glance-card, .dashboard-card, [class*="tile"], [class*="card"])) {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+}
+
+/* 48. "Skip tonight" (Digital life, evening only) was an underlined link. */
+html body #root#root#root .journal-stage .spread-page:last-child button.digital-inline-link {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 32px !important;
+  padding: 0.3rem 0.9rem !important;
+  border: 1px solid var(--rf-line) !important;
+  border-radius: 999px !important;
+  background: var(--rf-button) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .digital-boundary-fine {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem !important;
+}
+
+/* 49. Side-by-side form fields: controls line up along the bottom even when
+       one label carries an extra hint line (Family, Social date + reminder). */
+html body #root#root#root .journal-stage .spread-page:last-child form div:has(> label + label) > label:not(:has(input[type="checkbox"], input[type="radio"])) {
+  align-content: end !important;
+}
+
+/* 50. One checkbox size everywhere (some were 13px, some 16px). */
+html body #root#root#root .journal-stage .spread-page:last-child input[type="checkbox"]:not(:is(.pixels-tracker, .cycle-calendar) *) {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  flex: 0 0 16px !important;
+}
+
+/* 51. Buttons sitting straight on bright page paint take the dark glass
+       fill (a 10% cream fill vanished on gold). */
+html body #root#root#root .journal-stage .spread-page:last-child :is(.assignment-overview-actions > button, button.habit-key-toggle) {
+  background: rgba(18, 8, 28, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.assignment-overview-actions > button, button.habit-key-toggle):hover {
+  background: rgba(18, 8, 28, 0.7) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .spread-page:last-child .study-timer-actions > button.study-break.study-break {
+  color: var(--rf-light) !important;
+  -webkit-text-fill-color: var(--rf-light) !important;
+}
+
+/* 52. Done items stay fully opaque; softer ink and the strike mark them
+       done (same treatment as pass 1). */
+html body #root#root#root .journal-stage .spread-page:last-child :is(.time-ribbon > article.done, .exam-checkpoints > button.done, .grocery-items > article.is-done) {
+  opacity: 1 !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child :is(.time-ribbon > article.done, .exam-checkpoints > button.done, .grocery-items > article.is-done) :is(b, span, small, strong, p):not(button *):not(i) {
+  color: rgba(255, 250, 242, 0.76) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.76) !important;
+}
+
+/* 53. Time ribbon: the time chip on each coloured block takes dark ink. */
+html body #root#root#root .journal-stage .spread-page:last-child .time-ribbon > article > i {
+  color: var(--rf-dark) !important;
+  -webkit-text-fill-color: var(--rf-dark) !important;
+  text-shadow: none !important;
+}
+/* Pixel plan tags on the workout card: a deeper chip. */
+html body #root#root#root .journal-stage .spread-page:last-child .workout-studio .px-card span.px-tag {
+  background: rgba(18, 8, 28, 0.6) !important;
+}
+html body #root#root#root .journal-stage.journal-stage.journal-stage .spread-page.spread-page:last-child :is(.assignment-overview-actions.assignment-overview-actions > button, button.habit-key-toggle.habit-key-toggle) {
+  background: rgba(18, 8, 28, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+
+/* 54. Small screens: the practice row's three controls stay on one line. */
+@media (max-width: 480px) {
+  html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > input[type="number"] {
+    width: 68px !important;
+  }
+  html body #root#root#root .journal-stage .spread-page:last-child .px-card li.px-stack > .px-row > button.px-btn {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+}
+
+/* 55. Done care ticks keep the 32px target; Insights step row gets air. */
+html body #root#root#root .journal-stage.journal-stage .spread-page.spread-page:last-child .care-list > article.done > button {
+  min-width: 32px !important;
+  min-height: 32px !important;
+}
+html body #root#root#root .journal-stage .spread-page:last-child .px-card > .px-stack + .px-row {
+  margin-top: 0.5rem !important;
+}

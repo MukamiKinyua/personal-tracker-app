@@ -36,6 +36,7 @@ import "../log-boxes.css";
 import "../liquid-glass.css";
 import "../standard-type.css";
 import "../contrast-fixes.css";
+import "../refine.css";
 import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, displayGroups, mergedPageFor } from "./journal/shared";
 
 // Each journal page is its own module, loaded the first time it is

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { focusSummary, type FocusSession } from "../../lib/productivityTracker";
-import { JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { JournalActions, PixelsGrid, PixelsTrackerContext, useSeeMore } from "./shared";
 
 
 export function ProductivityPage({
@@ -240,6 +240,7 @@ export function ProductivityPage({
     setLastOutcome(outcome);
     setRun(null);
   }
+  const sessionList = useSeeMore(sessions);
   return (
     <section
       className="journal-spread productivity-spread glass-scope"
@@ -474,6 +475,13 @@ export function ProductivityPage({
             {summary.completed === 1 ? "" : "s"} finished
           </p>
         </section>
+        <section className="focus-year">
+          <div>
+            <span>Year in focus</span>
+            <b>Long-term practice</b>
+          </div>
+          <PixelsGrid tracker="focus" />
+        </section>
         <section className="focus-history">
           <div>
             <span>Recent focus sessions</span>
@@ -494,7 +502,7 @@ export function ProductivityPage({
           {sessions.length === 0 ? (
             <small>Your sessions will gather here.</small>
           ) : (
-            sessions.slice(0, 5).map(session => (
+            sessionList.visible.map(session => (
               <article key={session.id}>
                 <div>
                   <b>
@@ -525,13 +533,7 @@ export function ProductivityPage({
               </article>
             ))
           )}
-        </section>
-        <section className="focus-year">
-          <div>
-            <span>Year in focus</span>
-            <b>Long-term practice</b>
-          </div>
-          <PixelsGrid tracker="focus" />
+          {sessionList.control}
         </section>
       </div>
     </section>

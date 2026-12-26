@@ -10,6 +10,7 @@
 
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
+import { readSessionToken, storeSessionToken } from "@/lib/api";
 import { BackupStatus } from "@/components/BackupStatus";
 import { TwoFactorStep } from "@/components/TwoFactorStep";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
@@ -37,7 +38,14 @@ export function AccountPanel() {
     retry: false,
   });
   const revokeDevice = trpc.devices.revoke.useMutation({
-    onSuccess: () => void utils.devices.list.invalidate(),
+    onSuccess: result => {
+      // Revoking ends every older session; this device keeps the fresh one
+      // the server sent back (the Android build sends it as a bearer token).
+      if (result.revoked && result.sessionToken && readSessionToken()) {
+        storeSessionToken(result.sessionToken);
+      }
+      void utils.devices.list.invalidate();
+    },
   });
 
   const twoFactor = trpc.auth.twoFactorStatus.useQuery(undefined, {

@@ -1,14 +1,14 @@
 // Split out of pages/Home.tsx so this page loads only when it is opened.
 import { useContext, useEffect, useState } from "react";
 import { Plus, TimerReset } from "lucide-react";
-import { computeStreak, isDueOn, type HabitDayState, type Schedule as HabitSchedule } from "@/lib/core/streaks";
+import { isDueOn, type Schedule as HabitSchedule } from "@/lib/core/streaks";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
-import { habitWeekSummary, setHabitDayState, type HabitDailyState, type HabitRecord } from "../../lib/habitTracker";
+import { habitScheduleOf, habitStreak, habitWeekSummary, setHabitDayState, type HabitDailyState, type HabitRecord } from "../../lib/habitTracker";
 import { avoidanceMilestone, elapsedAvoidanceSeconds, formatAvoidanceDuration, resetAvoidanceHabit, type AvoidanceHabit } from "../../lib/avoidanceTracker";
-import { JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { JournalActions, PixelsGrid, PixelsTrackerContext, useSeeMore } from "./shared";
 import { HabitsExtras } from "./HabitsExtras";
 
 
@@ -37,21 +37,7 @@ export function HabitsPage({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const dayBasedSchedules = new Set(["Selected days", "3 times a week"]);
-  function habitSchedule(habit: Habit): HabitSchedule {
-    switch (habit.schedule) {
-      case "Weekdays":
-        return { kind: "days", days: [1, 2, 3, 4, 5] };
-      case "Weekends":
-        return { kind: "days", days: [0, 6] };
-      case "Selected days":
-      case "3 times a week":
-        return habit.days && habit.days.length > 0
-          ? { kind: "days", days: habit.days }
-          : { kind: "daily" };
-      default:
-        return { kind: "daily" };
-    }
-  }
+  const habitSchedule = (habit: Habit): HabitSchedule => habitScheduleOf(habit);
   function describeSchedule(habit: Habit) {
     if (dayBasedSchedules.has(habit.schedule) && habit.days?.length) {
       return [...habit.days]
@@ -165,15 +151,8 @@ export function HabitsPage({
    * for using the rest option the page itself offers.
    */
   function calculateStreak(habit: Habit) {
-    const dayStates: Record<string, HabitDayState> = {};
-    for (const record of records) {
-      if (record.habitId === habit.id) {
-        dayStates[record.date] = record.state as HabitDayState;
-      }
-    }
-
     const schedule = habitSchedule(habit);
-    const result = computeStreak({ states: dayStates, today, schedule });
+    const result = habitStreak(records, habit, today);
     const loggedToday = Boolean(stateToday(habit.id));
     const dueToday = isDueOn(schedule, today);
 
@@ -289,6 +268,14 @@ export function HabitsPage({
         : { name: "", schedule: "Every day", days: [], minimum: "", cue: "" }
     );
     setEditingId(habit?.id || "new");
+    // The editor sits above the habit list, so bring it into view once it
+    // has rendered — an Edit pressed far down the list would otherwise open
+    // it off screen.
+    window.setTimeout(() => {
+      document
+        .querySelector(".habit-editor")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   }
   function saveHabit(event: React.FormEvent) {
     event.preventDefault();
@@ -316,6 +303,7 @@ export function HabitsPage({
     setEditingId(null);
     toast(editingId === "new" ? "Habit added" : "Habit updated");
   }
+  const habitList = useSeeMore(activeHabits);
   return (
     <section
       className="journal-spread habits-spread glass-scope"
@@ -478,6 +466,130 @@ export function HabitsPage({
             </dl>
           )}
         </section>
+        <HabitsExtras
+          habits={habits}
+          records={records}
+          today={today}
+          isDue={(habitId, day) => {
+            const habit = habits.find(h => h.id === habitId);
+            return habit ? isDueOn(habitSchedule(habit), day) : true;
+          }}
+        />
+        <section className="habit-weekly">
+          <div>
+            <span>This week, factually</span>
+            <b>{records.length} local records</b>
+          </div>
+          <p>
+            {weekly.complete} complete · {weekly.partial} partial ·{" "}
+            {weekly.rest} planned rest · {weekly.skipped} skipped
+          </p>
+          <small>
+            Planned rest and skipped days are part of the rhythm, not a broken
+            streak. Only a scheduled day left blank breaks one.
+          </small>
+        </section>
+        <section className="habit-year">
+          <div>
+            <span>Year in habits</span>
+            <b>Overall rhythm</b>
+          </div>
+          <PixelsGrid tracker="habits" />
+        </section>
+        {editingId ? (
+          <form className="habit-editor" onSubmit={saveHabit}>
+            <div>
+              <span>{editingId === "new" ? "Add a habit" : "Edit habit"}</span>
+              <button type="button" onClick={() => setEditingId(null)}>
+                Close
+              </button>
+            </div>
+            <input
+              value={draft.name}
+              onChange={event =>
+                setDraft(current => ({ ...current, name: event.target.value }))
+              }
+              placeholder="Habit name"
+              autoFocus
+            />
+            <select
+              value={draft.schedule}
+              onChange={event =>
+                setDraft(current => ({
+                  ...current,
+                  schedule: event.target.value,
+                }))
+              }
+            >
+              <option>Every day</option>
+              <option>Weekdays</option>
+              <option>Weekends</option>
+              <option>3 times a week</option>
+              <option>Selected days</option>
+            </select>
+            {dayBasedSchedules.has(draft.schedule) && (
+              <div
+                className="habit-day-picker"
+                role="group"
+                aria-label="Which days"
+              >
+                {weekdayNames.map((name, day) => (
+                  <button
+                    type="button"
+                    key={name}
+                    className={cn(draft.days.includes(day) && "active")}
+                    aria-pressed={draft.days.includes(day)}
+                    onClick={() =>
+                      setDraft(current => ({
+                        ...current,
+                        days: current.days.includes(day)
+                          ? current.days.filter(value => value !== day)
+                          : [...current.days, day],
+                      }))
+                    }
+                  >
+                    {draft.days.includes(day) ? "✓ " : ""}
+                    {name}
+                  </button>
+                ))}
+                <small>
+                  {draft.days.length === 0
+                    ? "Pick the days this habit is due. Until you do, every day counts."
+                    : `Due ${[...draft.days]
+                        .sort()
+                        .map(day => weekdayNames[day])
+                        .join(", ")} — other days never break the streak.`}
+                </small>
+              </div>
+            )}
+            <input
+              value={draft.minimum}
+              onChange={event =>
+                setDraft(current => ({
+                  ...current,
+                  minimum: event.target.value,
+                }))
+              }
+              placeholder="Smallest version, e.g. one page"
+            />
+            <input
+              value={draft.cue}
+              onChange={event =>
+                setDraft(current => ({ ...current, cue: event.target.value }))
+              }
+              placeholder="Optional cue, e.g. after breakfast"
+            />
+            <button type="submit">Save habit</button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="habit-add"
+            onClick={() => beginEdit()}
+          >
+            <Plus size={15} /> Add a gentle habit
+          </button>
+        )}
         <section className="habit-list">
           {activeHabits.length === 0 ? (
             <p className="habit-empty">
@@ -485,7 +597,7 @@ export function HabitsPage({
               than five.
             </p>
           ) : null}
-          {activeHabits.map((habit, index) => {
+          {habitList.visible.map((habit, index) => {
             const { streak, inDanger, dueToday } = calculateStreak(habit);
             const current = stateToday(habit.id);
             const currentOption = statusOptions.find(
@@ -590,6 +702,7 @@ export function HabitsPage({
               </article>
             );
           })}
+          {habitList.control}
           {pausedHabits.length > 0 && (
             <section className="habit-paused" aria-labelledby="habit-paused-title">
               <div>
@@ -640,130 +753,6 @@ export function HabitsPage({
               ))}
             </section>
           )}
-        </section>
-        {editingId ? (
-          <form className="habit-editor" onSubmit={saveHabit}>
-            <div>
-              <span>{editingId === "new" ? "Add a habit" : "Edit habit"}</span>
-              <button type="button" onClick={() => setEditingId(null)}>
-                Close
-              </button>
-            </div>
-            <input
-              value={draft.name}
-              onChange={event =>
-                setDraft(current => ({ ...current, name: event.target.value }))
-              }
-              placeholder="Habit name"
-              autoFocus
-            />
-            <select
-              value={draft.schedule}
-              onChange={event =>
-                setDraft(current => ({
-                  ...current,
-                  schedule: event.target.value,
-                }))
-              }
-            >
-              <option>Every day</option>
-              <option>Weekdays</option>
-              <option>Weekends</option>
-              <option>3 times a week</option>
-              <option>Selected days</option>
-            </select>
-            {dayBasedSchedules.has(draft.schedule) && (
-              <div
-                className="habit-day-picker"
-                role="group"
-                aria-label="Which days"
-              >
-                {weekdayNames.map((name, day) => (
-                  <button
-                    type="button"
-                    key={name}
-                    className={cn(draft.days.includes(day) && "active")}
-                    aria-pressed={draft.days.includes(day)}
-                    onClick={() =>
-                      setDraft(current => ({
-                        ...current,
-                        days: current.days.includes(day)
-                          ? current.days.filter(value => value !== day)
-                          : [...current.days, day],
-                      }))
-                    }
-                  >
-                    {draft.days.includes(day) ? "✓ " : ""}
-                    {name}
-                  </button>
-                ))}
-                <small>
-                  {draft.days.length === 0
-                    ? "Pick the days this habit is due. Until you do, every day counts."
-                    : `Due ${[...draft.days]
-                        .sort()
-                        .map(day => weekdayNames[day])
-                        .join(", ")} — other days never break the streak.`}
-                </small>
-              </div>
-            )}
-            <input
-              value={draft.minimum}
-              onChange={event =>
-                setDraft(current => ({
-                  ...current,
-                  minimum: event.target.value,
-                }))
-              }
-              placeholder="Smallest version, e.g. one page"
-            />
-            <input
-              value={draft.cue}
-              onChange={event =>
-                setDraft(current => ({ ...current, cue: event.target.value }))
-              }
-              placeholder="Optional cue, e.g. after breakfast"
-            />
-            <button type="submit">Save habit</button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="habit-add"
-            onClick={() => beginEdit()}
-          >
-            <Plus size={15} /> Add a gentle habit
-          </button>
-        )}
-        <HabitsExtras
-          habits={habits}
-          records={records}
-          today={today}
-          isDue={(habitId, day) => {
-            const habit = habits.find(h => h.id === habitId);
-            return habit ? isDueOn(habitSchedule(habit), day) : true;
-          }}
-        />
-        <section className="habit-weekly">
-          <div>
-            <span>This week, factually</span>
-            <b>{records.length} local records</b>
-          </div>
-          <p>
-            {weekly.complete} complete · {weekly.partial} partial ·{" "}
-            {weekly.rest} planned rest · {weekly.skipped} skipped
-          </p>
-          <small>
-            Planned rest and skipped days are part of the rhythm, not a broken
-            streak. Only a scheduled day left blank breaks one.
-          </small>
-        </section>
-        <section className="habit-year">
-          <div>
-            <span>Year in habits</span>
-            <b>Overall rhythm</b>
-          </div>
-          <PixelsGrid tracker="habits" />
         </section>
       </div>
     </section>

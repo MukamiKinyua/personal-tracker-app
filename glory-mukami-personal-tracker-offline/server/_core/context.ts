@@ -76,6 +76,8 @@ async function userFromSession(
   // A session naming an account that no longer exists is signed out, not an
   // error — this is the path a deleted account takes.
   if (!stored || stored.openId !== claims.openId) return null;
+  // Revoking a device signs out every session issued before the revoke.
+  if (stored.sessionsValidAfter && claims.issuedAtMs < new Date(stored.sessionsValidAfter).getTime()) return null;
 
   return asUser(stored);
 }

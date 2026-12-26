@@ -80,9 +80,3 @@ function subscribe(listener: () => void) {
 export function useUpcomingSnapshot(): Snapshot {
   return useSyncExternalStore(subscribe, getUpcomingSnapshot, () => EMPTY);
 }
-
-/** Test seam. */
-export function resetUpcomingForTests() {
-  snapshot = EMPTY;
-  listeners.clear();
-}

@@ -1,6 +1,15 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { useEffect, useMemo, useRef } from "react";
+import {
+  conflictBackupKey,
+  decideHydration,
+  payloadFingerprint,
+  readSyncMeta,
+  writeSyncMeta,
+  type PageSyncMeta,
+} from "@/lib/pageSync";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { toast } from "sonner";
 import { useIsJournalGhost } from "./journalGhost";
 
 type ScopeOptions<T extends Record<string, unknown>> = {
@@ -10,10 +19,20 @@ type ScopeOptions<T extends Record<string, unknown>> = {
   delay?: number;
 };
 
+/** How often unsaved changes are retried while the server is unreachable. */
+const RETRY_MS = 30_000;
+
 /**
  * Gradually migrates an existing tracker’s page-local state without changing its
  * interaction model. It remains local when the owner is signed out or MongoDB
  * has not yet been configured; no credential or readiness detail is rendered.
+ *
+ * Saves are versioned (see lib/pageSync.ts): changes made offline are uploaded
+ * when the connection returns instead of being replaced by the server's older
+ * copy, and a save based on an out-of-date copy is refused by the server
+ * rather than overwriting another device's newer changes. When both sides
+ * changed, the server's copy is shown and this device's copy is kept as a
+ * backup in local storage, and the person is told.
  */
 export function useMongoJournalScope<T extends Record<string, unknown>>({
   scope,
@@ -37,15 +56,70 @@ export function useMongoJournalScope<T extends Record<string, unknown>>({
     { scope },
     { enabled, retry: false, refetchOnWindowFocus: false }
   );
-  const saveState = trpc.journal.state.upsert.useMutation({
-    onError: error => {
-      console.warn(`[Persistence] Could not save ${scope}; local fallback remains active.`, error);
-    },
-  });
   const hydratedOwner = useRef<number | null>(null);
   const hydratedLocalKey = useRef("");
   const payloadKey = useMemo(() => JSON.stringify(payload), [payload]);
+  const latest = useRef({ payload, payloadKey });
+  latest.current = { payload, payloadKey };
   const localStorageKey = `glory-personal-tracker:${scope}:${auth.user?.id ?? "guest"}`;
+
+  const meta = useCallback(() => readSyncMeta(window.localStorage, localStorageKey), [localStorageKey]);
+  const setMeta = useCallback(
+    (next: PageSyncMeta) => writeSyncMeta(window.localStorage, localStorageKey, next),
+    [localStorageKey]
+  );
+
+  /** Keeps this device's copy somewhere safe before the server's replaces it. */
+  const backUpLocal = useCallback(
+    (announce: boolean) => {
+      try {
+        window.localStorage.setItem(conflictBackupKey(localStorageKey, Date.now()), latest.current.payloadKey);
+      } catch {
+        // Storage full or blocked; the server copy still stands.
+      }
+      if (announce) {
+        toast("This page was also changed on another device", {
+          description:
+            "Its newer version is shown. What you changed here while offline was kept as a backup copy on this device.",
+        });
+      }
+    },
+    [localStorageKey]
+  );
+
+  const utils = trpc.useUtils();
+  const saveState = trpc.journal.state.upsert.useMutation({
+    onSuccess: (result, variables) => {
+      if (!result) return;
+      // Keep the cached copy current, so a page opened again this session
+      // never starts from an older version than this device just saved.
+      const { conflict, ...state } = result;
+      utils.journal.state.get.setData({ scope }, state);
+      if (conflict) {
+        // Someone else saved first: show theirs, keep ours as a backup.
+        backUpLocal(true);
+        setMeta({ version: result.version, dirty: false, synced: payloadFingerprint(JSON.stringify(result.payload)) });
+        hydrate(result.payload as Partial<T>);
+        return;
+      }
+      setMeta({ version: result.version, dirty: false, synced: payloadFingerprint(JSON.stringify(variables.payload)) });
+    },
+    onError: error => {
+      // Stays marked unsaved; retried when the connection returns.
+      console.warn(`[Persistence] Could not save ${scope}; local fallback remains active.`, error);
+    },
+  });
+  const save = saveState.mutate;
+
+  /** Uploads the current payload if it differs from what the server last accepted. */
+  const pushIfChanged = useCallback(() => {
+    if (!auth.user || hydratedOwner.current !== auth.user.id || saveState.isPending) return;
+    const current = meta();
+    const fingerprint = payloadFingerprint(latest.current.payloadKey);
+    if (current.synced === fingerprint && !current.dirty) return;
+    setMeta({ ...current, dirty: true });
+    save({ scope, payload: latest.current.payload, baseVersion: current.version });
+  }, [auth.user, meta, save, saveState.isPending, scope, setMeta]);
 
   useEffect(() => {
     if (hydratedLocalKey.current === localStorageKey) return;
@@ -73,6 +147,7 @@ export function useMongoJournalScope<T extends Record<string, unknown>>({
     return () => window.removeEventListener("pagehide", flushLocalState);
   }, [isGhost, localStorageKey, payload, payloadKey]);
 
+  // The server's copy arrives: take it, keep ours, or keep both.
   useEffect(() => {
     if (
       !enabled ||
@@ -81,36 +156,67 @@ export function useMongoJournalScope<T extends Record<string, unknown>>({
       hydratedOwner.current === auth.user.id
     )
       return;
-    if (stateQuery.data?.payload)
-      hydrate(stateQuery.data.payload as Partial<T>);
+    const server = stateQuery.data;
+    const current = meta();
+    const decision = decideHydration(current, server?.version, Boolean(server?.payload));
     hydratedOwner.current = auth.user.id;
-  }, [auth.user, enabled, hydrate, stateQuery.data, stateQuery.isSuccess]);
+    if (isGhost) {
+      if (server?.payload) hydrate(server.payload as Partial<T>);
+      return;
+    }
+    if (decision === "stale-server") return;
+    if (decision === "keep-local") {
+      // Offline changes on a copy nobody else touched: upload them.
+      setMeta({ ...current, version: server?.version ?? 0, dirty: true });
+      save({ scope, payload: latest.current.payload, baseVersion: server?.version ?? 0 });
+      return;
+    }
+    if (decision === "conflict") backUpLocal(current.version !== undefined);
+    if (server?.payload) {
+      // The page saved this payload itself, so its JSON is what the page will
+      // hold once applied; if a page reshapes it, the next settle simply
+      // uploads once more against this version.
+      setMeta({ version: server.version, dirty: false, synced: payloadFingerprint(JSON.stringify(server.payload)) });
+      hydrate(server.payload as Partial<T>);
+    } else {
+      setMeta({ ...current, version: 0 });
+    }
+  }, [auth.user, backUpLocal, enabled, hydrate, isGhost, meta, save, scope, setMeta, stateQuery.data, stateQuery.isSuccess]);
 
+  // Every settled change: kept on this device, then offered to the server.
   useEffect(() => {
     if (isGhost) return;
     if (hydratedLocalKey.current !== localStorageKey) return;
     const timeout = window.setTimeout(() => {
       try {
-        window.localStorage.setItem(localStorageKey, JSON.stringify(payload));
+        window.localStorage.setItem(localStorageKey, payloadKey);
       } catch {
         // Browser storage is an enhancement; Mongo remains the durable path.
       }
-      if (enabled && auth.user && hydratedOwner.current === auth.user.id) {
-        saveState.mutate({ scope, payload });
-      }
+      if (!auth.user) return;
+      const current = meta();
+      if (current.synced === payloadFingerprint(payloadKey) && !current.dirty) return;
+      // Changed since the server last had it: unsaved until the server says so.
+      if (!current.dirty) setMeta({ ...current, dirty: true });
+      if (enabled) pushIfChanged();
     }, delay);
     return () => window.clearTimeout(timeout);
-  }, [
-    auth.user,
-    delay,
-    enabled,
-    isGhost,
-    localStorageKey,
-    payload,
-    payloadKey,
-    saveState,
-    scope,
-  ]);
+  }, [auth.user, delay, enabled, isGhost, localStorageKey, meta, payloadKey, pushIfChanged, setMeta]);
+
+  // Unsaved changes are retried when the browser comes back online, and
+  // every so often while the server could not be reached.
+  useEffect(() => {
+    if (isGhost || !enabled) return;
+    const retry = () => {
+      if (meta().dirty) pushIfChanged();
+    };
+    window.addEventListener("online", retry);
+    const timer = window.setInterval(retry, RETRY_MS);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
+  }, [enabled, isGhost, meta, pushIfChanged]);
 
   return {
     enabled,
