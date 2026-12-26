@@ -56,6 +56,7 @@ import {
 } from "./mongoRecords";
 import {
   getMongoJournalState,
+  listMongoJournalStates,
   listMongoJournalEvents,
   purgeMongoJournalForOwner,
   recordMongoJournalEvent,
@@ -130,7 +131,17 @@ export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(({ ctx }) => {
+      // A database outage is not a sign-out: say so, and the app keeps the
+      // already signed-in person in with the copy on their device.
+      if (ctx.authUnavailable) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Accounts are temporarily unreachable.",
+        });
+      }
+      return ctx.user;
+    }),
     /** Lets the sign-in screen offer only what this server can actually do. */
     methods: publicProcedure.query(() => ({
       google: googleConfigured(),
@@ -405,6 +416,9 @@ export const appRouter = router({
       };
     }),
     state: router({
+      list: protectedProcedure.query(({ ctx }) =>
+        listMongoJournalStates(ctx.user.id)
+      ),
       get: protectedProcedure
         .input(z.object({ scope: journalScopeSchema }))
         .query(({ ctx, input }) =>

@@ -88,19 +88,24 @@ export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
   user: User | null;
+  /** A session was presented but the account could not be looked up. */
+  authUnavailable?: boolean;
 };
 
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
   let user: User | null = null;
+  let authUnavailable = false;
 
   // This server's own session first: it is the one the Android build uses, it
   // needs no external service, and it is cheap to check.
   try {
     user = await userFromSession(opts.req);
   } catch {
+    // Only reached when the database lookup fails for a valid session.
     user = null;
+    authUnavailable = true;
   }
 
   if (!user) {
@@ -116,5 +121,6 @@ export async function createContext(
     req: opts.req,
     res: opts.res,
     user,
+    authUnavailable: authUnavailable && !user,
   };
 }

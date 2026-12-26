@@ -15,45 +15,24 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import { Login } from "./pages/Login";
 import { useAuth } from "./_core/hooks/useAuth";
-import { useGoogleSignIn } from "./hooks/useGoogleSignIn";
-import { useState, type ReactNode } from "react";
-
-const GUEST_KEY = "glory-personal-tracker:continue-without-account";
-
-function readGuestChoice(): boolean {
-  try {
-    return localStorage.getItem(GUEST_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
+import { ScopeSyncGate } from "./components/ScopeSyncGate";
+import type { ReactNode } from "react";
 
 /**
- * Shows the sign-in page until someone signs in or chooses to continue
- * without an account. It steps aside whenever sign-in cannot work (no server
- * support, or offline) so nobody is ever locked out of their own journal.
+ * Nothing of the journal is mounted until someone is signed in. Everything is
+ * keyed by the account, so switching accounts starts from a clean slate. A
+ * device that has signed in before still opens offline.
  */
 function AuthGate({ children }: { children: ReactNode }) {
   const auth = useAuth();
-  const signIn = useGoogleSignIn();
-  const [guest, setGuest] = useState(readGuestChoice);
 
-  if (guest || auth.user) return <>{children}</>;
-  // Wait for both checks so nobody sees the wrong screen flash first.
-  if (auth.loading || signIn.checking) return null;
-  if (!signIn.available) return <>{children}</>;
-
+  if (auth.loading) return null;
+  if (!auth.user) return <Login />;
+  const owner = String(auth.user.id);
   return (
-    <Login
-      onContinueWithoutAccount={() => {
-        try {
-          localStorage.setItem(GUEST_KEY, "1");
-        } catch {
-          // Private mode: the choice just lasts until the next launch.
-        }
-        setGuest(true);
-      }}
-    />
+    <ScopeSyncGate key={owner} owner={owner}>
+      {children}
+    </ScopeSyncGate>
   );
 }
 
@@ -81,30 +60,30 @@ function App() {
         defaultTheme="dark"
         // switchable
       >
-        <RecordStoreProvider>
-          <TimersProvider>
-            <TooltipProvider>
-              <Toaster />
-              {/* App-wide, so Cmd+K reaches the journal from any page. */}
-              <SearchPalette />
-              {/* Search and quick-add buttons, on every page. */}
-              <FloatingQuickAdd />
-              {/* Optional PIN screen and the hide-now cover. */}
-              <AppLock />
-              {/* Above the router, so a rest timer survives navigating away
-                  from the page that started it. */}
-              <TimerBar />
-              {/* Reminder schedule and home-screen widget, kept in step with
-                  the journal. Renders nothing. */}
-              <NativeBridges />
-              {/* Backs attached files and photos up to the account. */}
-              <FileSyncBridge />
-              <AuthGate>
+        <Toaster />
+        <AuthGate>
+          <RecordStoreProvider>
+            <TimersProvider>
+              <TooltipProvider>
+                {/* App-wide, so Cmd+K reaches the journal from any page. */}
+                <SearchPalette />
+                {/* Search and quick-add buttons, on every page. */}
+                <FloatingQuickAdd />
+                {/* Optional PIN screen and the hide-now cover. */}
+                <AppLock />
+                {/* Above the router, so a rest timer survives navigating away
+                    from the page that started it. */}
+                <TimerBar />
+                {/* Reminder schedule and home-screen widget, kept in step with
+                    the journal. Renders nothing. */}
+                <NativeBridges />
+                {/* Backs attached files and photos up to the account. */}
+                <FileSyncBridge />
                 <Router />
-              </AuthGate>
-            </TooltipProvider>
-          </TimersProvider>
-        </RecordStoreProvider>
+              </TooltipProvider>
+            </TimersProvider>
+          </RecordStoreProvider>
+        </AuthGate>
       </ThemeProvider>
     </ErrorBoundary>
   );
