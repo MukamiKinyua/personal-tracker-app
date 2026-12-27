@@ -1,9 +1,15 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { cloneElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { MonthlySummary } from "@/pages/journal/ReviewExtras";
 import { DashboardComingUp } from "./DashboardComingUp";
+import { CommandCenter, type DashboardPrefs } from "./CommandCenter";
+import { useExtraScope } from "@/hooks/useExtraScope";
+import { DashboardArrange } from "./DashboardArrange";
+import { useCalendarData } from "@/hooks/useCalendarData";
+import { collectCalendarItems } from "@/lib/unifiedCalendar";
+import { arrangeCards, laneOf, normaliseLayout, timelineItems, type DashboardCardId, type DashboardLayout } from "@/lib/dashboardLayout";
 import { useRepeatingTasks } from "../pages/journal/TasksExtras";
 import { createPortal } from "react-dom";
-import { ArrowRight, Home as HomeIcon } from "lucide-react";
+import { ArrowRight, Home as HomeIcon, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import type { JournalView } from "../lib/journalState";
 import { greetingFor } from "../lib/core/today";
@@ -220,6 +226,48 @@ export function OverviewDashboard({
     }
   };
 
+  /** The same write as toggleHabit, for any day (the day panel can look back). */
+  const setHabitOn = useCallback((id: string, day: string, done: boolean) => {
+    setHabitPayload(current => {
+      if (!done) {
+        const states = day === today ? { ...current.states } : current.states;
+        if (day === today) delete states[id];
+        return { ...current, states, records: current.records.filter(r => !(r.habitId === id && r.date === day)) };
+      }
+      return {
+        ...current,
+        states: day === today ? { ...current.states, [id]: "complete" } : current.states,
+        records: setHabitDayState(current.records, id, day, "complete"),
+      };
+    });
+    const name = habitPayload.habits.find(h => h.id === id)?.name ?? "Habit";
+    if (done) {
+      if (day === today) paintToday("habits", "#e75e93");
+      onRecord?.({ module: "Habits", amount: 1, label: name });
+    }
+    toast(done ? `${name} — done` : `${name} — not done`, { action: { label: "Undo", onClick: () => setHabitOn(id, day, !done) } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, habitPayload.habits, onRecord]);
+
+  /* ---------- Dashboard settings: snoozes and layout, synced like a page ---------- */
+  const [dashboardPrefs, setDashboardPrefsState] = useExtraScope("dashboard", {
+    snoozed: {} as Record<string, string>,
+    hidden: [] as string[],
+    order: [] as string[],
+    wide: [] as string[],
+    pinned: [] as string[],
+    collapsed: [] as string[],
+    density: "comfortable" as string,
+  });
+  const layout = useMemo(() => normaliseLayout(dashboardPrefs), [dashboardPrefs]);
+  const setLayout = useCallback((next: DashboardLayout) => setDashboardPrefsState(current => ({ ...current, ...next })), [setDashboardPrefsState]);
+  const [arranging, setArranging] = useState(false);
+  const setDashboardPrefs = useCallback(
+    (update: (current: DashboardPrefs) => DashboardPrefs) =>
+      setDashboardPrefsState(current => ({ ...current, ...update({ snoozed: current.snoozed ?? {} }) })),
+    [setDashboardPrefsState]
+  );
+
   /* ---------- Check-ins: read and written like the Wellbeing page ---------- */
   const [moodPayload, setMoodPayload] = useState<{ entries: MoodEntry[] } & Record<string, unknown>>({ entries: [] });
   const hydrateMood = useCallback((payload: Partial<{ entries: MoodEntry[] }>) => {
@@ -354,7 +402,21 @@ export function OverviewDashboard({
     .map(session => ({ end: idHour(session.id), minutes: Number(session.minutes) || 0, label: session.taskLabel }))
     .filter((b): b is { end: number; minutes: number; label: string } => b.end !== null);
   const moodHour = todayMood ? idHour(todayMood.id) : null;
+  // Timed things from every page (events, plans, time blocks, classes, deadlines).
+  const calendarData = useCalendarData();
+  const dayLine = useMemo(() => {
+    const calendar = collectCalendarItems(calendarData.payloads, calendarData.store, { from: shiftDayKey(today, -1), to: shiftDayKey(today, 1), today });
+    const items = timelineItems(calendar, today);
+    return { items, lanes: laneOf(items) };
+  }, [calendarData.payloads, calendarData.store, today]);
   const upcoming = taskFlags.filter(f => !f.task.body.done && f.h > now).sort((a, b) => a.h - b.h)[0];
+  const nextScheduled = dayLine.items.find(item => !item.done && item.start > now);
+  const nextUp =
+    upcoming && (!nextScheduled || upcoming.h <= nextScheduled.start)
+      ? { title: String(upcoming.task.body.title), h: upcoming.h }
+      : nextScheduled
+        ? { title: masked ? nextScheduled.source : nextScheduled.title, h: nextScheduled.start }
+        : null;
 
   /* ---------- Chapters ---------- */
   const [group, setGroup] = useState("all");
@@ -485,6 +547,7 @@ export function OverviewDashboard({
             ))}
           </div>
         ) : null}
+        {summary.next ? <p className={`ld-next${summary.urgent ? " is-urgent" : ""}`}>{summary.next}</p> : null}
       </>
     );
   }
@@ -494,42 +557,19 @@ export function OverviewDashboard({
     return { strokeDasharray: len, strokeDashoffset: drawn ? len * (1 - ratios[key]) : len, color: RING[key] };
   };
 
-  return (
-    <section className="overview-page ld" aria-labelledby="overview-title" onPointerMove={onPointerMove} onPointerLeave={() => setTip(null)}>
-      <div className="overview-wallpaper ld-wallpaper" aria-hidden="true" />
-      <div className="overview-overlay ld-overlay" aria-hidden="true" />
-
-      <div className="overview-content ld-content">
-        <div className="ld-top">
-          <button className="ld-chip" onClick={onCover} type="button"><HomeIcon size={14} aria-hidden="true" /> Cover</button>
-          <div className="ld-daybar" aria-label="How much of the day has passed">
-            <span>{Math.round((now / 24) * 100)}% of today has passed · {Math.max(0, Math.round(24 - now))} h left</span>
-            <span className="ld-track"><i style={{ width: `${Math.min(100, (now / 24) * 100)}%` }} /></span>
-          </div>
-        </div>
-
-        <div className="ld-hello">
-          <div>
-            <p className="ld-label">your journal · dashboard</p>
-            <h2 id="overview-title">{greeting}{displayName ? <>, <em>{displayName}</em></> : null}</h2>
-            <p className="ld-date">{date}</p>
-          </div>
-          <div className="ld-quote ld-glass">
-            “{QUOTES[quote % QUOTES.length][0]}”<small>{QUOTES[quote % QUOTES.length][1]}</small>
-            <button type="button" onClick={() => setQuote(q => q + 1)}>another one</button>
-          </div>
-        </div>
-
-        <nav className="ld-jump" aria-label="Jump to a group">
-          {groups.map(g => (
-            <button type="button" key={g.label} style={{ ["--accent" as string]: accentFor(g.label) }} onClick={() => { setGroup(g.label); setDay(null); setFlipped(null); document.getElementById("ld-chapters")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-              <i />{g.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="ld-bento">
-          {/* Today's rings + next step */}
+  /* ---------- Cards, in the order and shape chosen under Arrange ---------- */
+  const cardNodes: Record<DashboardCardId, ReactElement<Record<string, unknown>>> = {
+    "day": (
+          <CommandCenter
+            habits={habitPayload.habits}
+            habitRecords={habitPayload.records}
+            toggleHabit={setHabitOn}
+            prefs={{ snoozed: dashboardPrefs.snoozed ?? {} }}
+            setPrefs={setDashboardPrefs}
+            onOpen={onOpen}
+          />
+    ),
+    "rings": (
           <section className="ld-cell ld-glass ld-span-5" aria-label="Today's rings">
             <div className="ld-cell-head"><span className="ld-label">today's rings</span><span className="ld-count">{hot ? `${ringRows.find(r => r[0] === hot)![1]} · ${Math.round(ratios[hot] * 100)}%` : `${closed} of 4 closed`}</span></div>
             <div className="ld-rings">
@@ -567,8 +607,8 @@ export function OverviewDashboard({
               )}
             </div>
           </section>
-
-          {/* Day line */}
+    ),
+    "timeline": (
           <section className="ld-cell ld-glass ld-span-7" aria-label="Your day">
             <div className="ld-cell-head">
               <span className="ld-label">your day</span>
@@ -577,6 +617,7 @@ export function OverviewDashboard({
                 <span style={{ ["--c" as string]: RING.tasks }}>tasks</span>
                 <span style={{ ["--c" as string]: RING.focus }}>focus</span>
                 <span style={{ ["--c" as string]: "#ffc0e0" }}>check-in</span>
+                <span className="ld-tl-plan">scheduled</span>
               </span>
             </div>
             <div className="ld-timeline">
@@ -588,6 +629,17 @@ export function OverviewDashboard({
               {focusBlocks.map((b, i) => (
                 <span key={`f${i}`} className="ld-block" style={{ left: x(b.end - b.minutes / 60), width: `calc(${x(b.end)} - ${x(b.end - b.minutes / 60)})` }} data-tip={`${fmtHour(b.end - b.minutes / 60)}–${fmtHour(b.end)} · focus${b.label ? ` · ${b.label}` : ""}`} />
               ))}
+              {dayLine.items.map(item => {
+                // Two lanes above the line; a third overlap shares the second.
+                const top = 26 + Math.min(1, dayLine.lanes.get(item.id) ?? 0) * 12;
+                const tip = `${fmtHour(item.start)}${item.end !== undefined ? `–${fmtHour(item.end)}` : ""} · ${masked ? item.source : `${item.title} · ${item.source}`}${item.done ? " · done" : ""}`;
+                const style = { left: x(item.start), top, ["--c" as string]: item.color } as CSSProperties;
+                return item.end !== undefined ? (
+                  <span key={item.id} className={`ld-plan${item.done ? " is-done" : ""}`} style={{ ...style, width: `calc(${x(item.end)} - ${x(item.start)})` }} data-tip={tip} />
+                ) : (
+                  <span key={item.id} className={`ld-event is-plan${item.done ? " is-done" : ""}`} style={{ ...style, top: top + 4 }} data-tip={tip} />
+                );
+              })}
               {drops.map(d => (
                 <span key={d.id} className="ld-event is-water" style={{ left: x(d.h) }} data-tip={`${fmtHour(d.h)} · ${d.ml} ml water`} />
               ))}
@@ -600,11 +652,11 @@ export function OverviewDashboard({
               <span className="ld-now" style={{ left: x(now) }} />
             </div>
             <p className="ld-muted">
-              {upcoming ? `Next up: ${String(upcoming.task.body.title)} at ${fmtHour(upcoming.h)}.` : drops.length || taskFlags.length || focusBlocks.length ? "Nothing else with a time today." : "Your day line fills in as you log things."}
+              {nextUp ? `Next up: ${nextUp.title} at ${fmtHour(nextUp.h)}.` : drops.length || taskFlags.length || focusBlocks.length || dayLine.items.length ? "Nothing else with a time today." : "Your day line fills in as you log things."}
             </p>
           </section>
-
-          {/* Tasks */}
+    ),
+    "top3": (
           <section className="ld-cell ld-glass ld-span-3">
             <div className="ld-cell-head"><span className="ld-label">top 3 today</span><span className="ld-count">{top.length ? `${top.filter(t => t.body.done).length}/${top.length}` : "—"}</span></div>
             {top.length ? (
@@ -626,8 +678,8 @@ export function OverviewDashboard({
               </>
             )}
           </section>
-
-          {/* Habits */}
+    ),
+    "habits": (
           <section className="ld-cell ld-glass ld-span-3">
             <div className="ld-cell-head"><span className="ld-label">habits</span><span className="ld-count">{habits.length ? `${habits.filter(h => habitState(h.id) === "complete").length} of ${habits.length}` : "—"}</span></div>
             {habits.length ? (
@@ -652,8 +704,8 @@ export function OverviewDashboard({
               </>
             )}
           </section>
-
-          {/* Water */}
+    ),
+    "water": (
           <section className="ld-cell ld-glass ld-span-3">
             <div className="ld-cell-head"><span className="ld-label">water</span><span className="ld-count">{Math.floor(waterMl / 250)} of {Math.round(waterGoal / 250)} glasses</span></div>
             <div className="ld-water">
@@ -665,8 +717,8 @@ export function OverviewDashboard({
               </div>
             </div>
           </section>
-
-          {/* Mood */}
+    ),
+    "checkin": (
           <section className="ld-cell ld-glass ld-span-3">
             <div className="ld-cell-head"><span className="ld-label">check-in</span><span className="ld-count">{masked ? "hidden" : todayMood ? todayMood.mood : "not yet"}</span></div>
             {masked ? (
@@ -695,8 +747,8 @@ export function OverviewDashboard({
               </>
             )}
           </section>
-
-          {/* Focus */}
+    ),
+    "focus": (
           <section className="ld-cell ld-glass ld-span-4">
             <div className="ld-cell-head"><span className="ld-label">focus</span><span className="ld-count">{focusMinutes} of {FOCUS_AIM} min</span></div>
             <div className="ld-focus">
@@ -708,8 +760,8 @@ export function OverviewDashboard({
               <button type="button" className="ld-act" onClick={() => onOpen("productivity")}>Start a focus session</button>
             </div>
           </section>
-
-          {/* Attention */}
+    ),
+    "attention": (
           <section className="ld-cell ld-glass ld-span-4">
             <div className="ld-cell-head"><span className="ld-label">needs attention</span></div>
             {dueSoon.length ? (
@@ -725,11 +777,11 @@ export function OverviewDashboard({
               <p className="ld-muted">Nothing dated is due. Enjoy the space.</p>
             )}
           </section>
-
+    ),
+    "coming-up": (
           <DashboardComingUp onOpen={onOpen} />
-
-
-          {/* Goals */}
+    ),
+    "goals": (
           <section className="ld-cell ld-glass ld-span-4 ld-goals">
             <div className="ld-cell-head"><span className="ld-label">toward your goals</span></div>
             {goalLines.length ? (
@@ -746,8 +798,8 @@ export function OverviewDashboard({
               </>
             )}
           </section>
-
-          {/* What's changing */}
+    ),
+    "changing": (
           <section className="ld-cell ld-glass ld-span-6">
             <div className="ld-cell-head"><span className="ld-label">what's changing</span><span className="ld-count">this week vs last</span></div>
             {sleepDelta === null && trend.evidence !== "descriptive" ? (
@@ -776,8 +828,8 @@ export function OverviewDashboard({
               </div>
             )}
           </section>
-
-          {/* Quick log */}
+    ),
+    "quick-log": (
           <section className="ld-cell ld-glass ld-span-6">
             <div className="ld-cell-head"><span className="ld-label">quick log</span><span className="ld-count">saved to its page</span></div>
             <div className="ld-quick">
@@ -800,6 +852,59 @@ export function OverviewDashboard({
               </div>
             </div>
           </section>
+    ),
+  };
+  const arranged = [
+    ...(arranging ? [<DashboardArrange key="arrange" layout={layout} onChange={setLayout} onClose={() => setArranging(false)} />] : []),
+    ...arrangeCards(layout).map(id =>
+      cloneElement(cardNodes[id], {
+        key: id,
+        "data-card": id,
+        "data-wide": layout.wide.includes(id) ? "true" : undefined,
+        "data-collapsed": layout.collapsed.includes(id) ? "true" : undefined,
+      })
+    ),
+  ];
+
+  return (
+    <section className="overview-page ld" aria-labelledby="overview-title" onPointerMove={onPointerMove} onPointerLeave={() => setTip(null)}>
+      <div className="overview-wallpaper ld-wallpaper" aria-hidden="true" />
+      <div className="overview-overlay ld-overlay" aria-hidden="true" />
+
+      <div className="overview-content ld-content">
+        <div className="ld-top">
+          <div className="ld-top-actions">
+            <button className="ld-chip" onClick={onCover} type="button"><HomeIcon size={14} aria-hidden="true" /> Cover</button>
+            <button className="ld-chip" onClick={() => setArranging(open => !open)} type="button" aria-expanded={arranging}><LayoutGrid size={14} aria-hidden="true" /> Arrange</button>
+          </div>
+          <div className="ld-daybar" aria-label="How much of the day has passed">
+            <span>{Math.round((now / 24) * 100)}% of today has passed · {Math.max(0, Math.round(24 - now))} h left</span>
+            <span className="ld-track"><i style={{ width: `${Math.min(100, (now / 24) * 100)}%` }} /></span>
+          </div>
+        </div>
+
+        <div className="ld-hello">
+          <div>
+            <p className="ld-label">your journal · dashboard</p>
+            <h2 id="overview-title">{greeting}{displayName ? <>, <em>{displayName}</em></> : null}</h2>
+            <p className="ld-date">{date}</p>
+          </div>
+          <div className="ld-quote ld-glass">
+            “{QUOTES[quote % QUOTES.length][0]}”<small>{QUOTES[quote % QUOTES.length][1]}</small>
+            <button type="button" onClick={() => setQuote(q => q + 1)}>another one</button>
+          </div>
+        </div>
+
+        <nav className="ld-jump" aria-label="Jump to a group">
+          {groups.map(g => (
+            <button type="button" key={g.label} style={{ ["--accent" as string]: accentFor(g.label) }} onClick={() => { setGroup(g.label); setDay(null); setFlipped(null); document.getElementById("ld-chapters")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+              <i />{g.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="ld-bento" data-density={layout.density}>
+          {arranged}
         </div>
 
         <GoogleCalendarAgenda />

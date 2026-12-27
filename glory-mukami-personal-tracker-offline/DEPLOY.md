@@ -274,8 +274,37 @@ the app closed and survive a reboot. There are two kinds:
 
 Everything respects the master switch and quiet hours (a notification inside
 quiet hours is moved to when they end). Period and cycle data never send a
-notification. In a browser, notifications only appear while the app is open.
-The first time, Android asks for permission to show notifications.
+notification. The first time, Android asks for permission to show notifications.
+
+### In a browser, and on iPhone or iPad (web push)
+
+A website cannot set an alarm on the device, so for browsers the server sends
+the notifications instead. Each device works out its own plan, using the same
+rules as above (quiet hours, the master switch, a check-in already logged
+today), and uploads it. The server stores the plan and sends each notification
+at its time. It never decides what to send, and it sends each one only once.
+
+- **Turning it on:** on the Notifications page, under "When the app is
+  closed", press **Turn on notifications** and allow them. **Send a test**
+  checks the whole path. Each device is turned on separately.
+- **iPhone and iPad:** this needs iOS 16.4 or later, and the site must be added
+  to the Home Screen (Share, then Add to Home Screen) and opened from that
+  icon. Safari tabs cannot receive push. The card walks through this.
+- **Server setup:** set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+  `VAPID_SUBJECT` (see `.env.example`). Without them the card says
+  notifications are not set up, and nothing else changes.
+- **Hosts that sleep (Render free):** a sleeping server cannot send anything.
+  Set `PUSH_TICK_SECRET` and have a free cron service (cron-job.org or
+  similar) send `POST https://<your-server>/api/push/tick` every 5 minutes
+  with the header `x-push-tick-secret: <the secret>`. A notification can
+  then arrive up to 5 minutes late. One that is more than 30 minutes late is
+  dropped instead of sent.
+- **The fortnight rule** applies here too: the plan covers 14 days and is
+  refreshed whenever the app is opened.
+- While push is on for a device, the page stops showing its own in-app
+  reminder for the same thing, so nothing arrives twice.
+- Home Screen widgets are Android only. iOS widgets need a native App Store
+  app, and a website cannot provide one.
 
 ## Photos and documents
 

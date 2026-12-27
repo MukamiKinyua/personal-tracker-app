@@ -86,6 +86,7 @@ export function planDailyReminders(
       body: decision.body,
       hour: time.hour,
       minute: time.minute,
+      kind: reminder.kind,
     });
   }
 

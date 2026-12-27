@@ -4,6 +4,9 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { mongoReadiness } from "./mongo";
+import { deleteImports, importSummary, IMPORT_CATEGORIES, IMPORT_SOURCES, listImports, purgeImportsForOwner, upsertImports } from "./mongoImports";
+import { hasSubscription, plannedCount, purgePushForOwner, removeSubscription, replaceSchedule, saveSubscription } from "./mongoPush";
+import { pushConfigured, pushPublicKey, sendToOwner } from "./pushSender";
 import {
   createSessionToken,
   googleConfigured,
@@ -305,6 +308,8 @@ export const appRouter = router({
         await purgeDevices(ctx.user.id);
         // Photos and documents backed up to the account go with it.
         await purgeFilesForOwner(ctx.user.id);
+        await purgePushForOwner(ctx.user.id).catch(() => undefined);
+        await purgeImportsForOwner(ctx.user.id).catch(() => undefined);
         // A connected Google Calendar: remove its calendar, revoke access.
         await disconnectCalendar(ctx.user.id).catch(() => undefined);
         await deleteUser(ctx.user.id);
@@ -407,8 +412,160 @@ export const appRouter = router({
         const deleted = await purgeOwner(ctx.user.id);
         await purgeDevices(ctx.user.id);
         await purgeFilesForOwner(ctx.user.id);
+        await purgePushForOwner(ctx.user.id).catch(() => undefined);
+        await purgeImportsForOwner(ctx.user.id).catch(() => undefined);
         return { deleted };
       }),
+  }),
+  /**
+   * Web push, so a web app saved to an iPhone's Home Screen (and Chrome or
+   * Edge anywhere) gets reminders while closed. The device plans them; the
+   * server keeps time. See server/pushSender.ts for set-up.
+   */
+  push: router({
+    config: publicProcedure.query(() => ({
+      available: pushConfigured(),
+      publicKey: pushConfigured() ? pushPublicKey() : "",
+    })),
+    status: protectedProcedure
+      .input(z.object({ endpoint: z.string().url().max(1000) }))
+      .query(async ({ ctx, input }) => ({
+        subscribed: await hasSubscription(ctx.user.id, input.endpoint),
+        planned: await plannedCount(ctx.user.id),
+      })),
+    subscribe: protectedProcedure
+      .input(
+        z.object({
+          endpoint: z
+            .string()
+            .url()
+            .max(1000)
+            .refine(value => value.startsWith("https://"), "push endpoints are https"),
+          keys: z.object({
+            p256dh: z.string().min(1).max(200),
+            auth: z.string().min(1).max(100),
+          }),
+          label: z.string().trim().min(1).max(60),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        await saveSubscription(ctx.user.id, {
+          endpoint: input.endpoint,
+          p256dh: input.keys.p256dh,
+          auth: input.keys.auth,
+          label: input.label,
+        });
+        return { subscribed: true as const };
+      }),
+    unsubscribe: protectedProcedure
+      .input(z.object({ endpoint: z.string().url().max(1000) }))
+      .mutation(async ({ ctx, input }) => ({
+        removed: await removeSubscription(ctx.user.id, input.endpoint),
+      })),
+    schedule: protectedProcedure
+      .input(
+        z.object({
+          items: z
+            .array(
+              z.object({
+                key: z.string().min(1).max(160),
+                title: z.string().trim().min(1).max(120),
+                body: z.string().max(300),
+                at: z.string().datetime(),
+              })
+            )
+            .max(400),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        const now = Date.now();
+        // Only the near future: nothing in the past, nothing past 16 days.
+        const items = input.items
+          .map(item => ({ ...item, at: new Date(item.at) }))
+          .filter(
+            item =>
+              item.at.getTime() > now - 5 * 60_000 &&
+              item.at.getTime() < now + 16 * 86_400_000
+          );
+        return replaceSchedule(ctx.user.id, items);
+      }),
+    test: protectedProcedure.mutation(async ({ ctx }) =>
+      sendToOwner(ctx.user.id, {
+        title: "Notifications are on",
+        body: "Reminders will arrive here even when the tracker is closed.",
+        tag: "push-test",
+      })
+    ),
+  }),
+  /**
+   * Records read from a device or platform API (Android screen time, the
+   * phone's calendar, Health Connect). Each device uploads only what it read
+   * itself; every row keeps its source, device and external id, so repeat
+   * imports update in place. See server/mongoImports.ts.
+   */
+  imports: router({
+    upsert: protectedProcedure
+      .input(
+        z.object({
+          source: z.enum(IMPORT_SOURCES),
+          deviceId: z.string().min(1).max(100),
+          deviceName: z.string().trim().min(1).max(60),
+          items: z
+            .array(
+              z.object({
+                externalId: z.string().min(1).max(200),
+                category: z.enum(IMPORT_CATEGORIES),
+                start: z.string().datetime(),
+                end: z.string().datetime().nullable(),
+                day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+                timeZone: z.string().min(1).max(64),
+                value: z
+                  .record(z.string().max(40), z.union([z.string().max(300), z.number().finite(), z.boolean(), z.null()]))
+                  .refine(value => Object.keys(value).length <= 24, "too many fields"),
+              })
+            )
+            .max(1000),
+          replaceDays: z
+            .object({
+              category: z.enum(IMPORT_CATEGORIES),
+              days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(62),
+            })
+            .optional(),
+        })
+      )
+      .mutation(({ ctx, input }) =>
+        upsertImports({
+          ownerId: ctx.user.id,
+          source: input.source,
+          deviceId: input.deviceId,
+          deviceName: input.deviceName,
+          replaceDays: input.replaceDays,
+          items: input.items.map(item => ({
+            ...item,
+            start: new Date(item.start),
+            end: item.end ? new Date(item.end) : null,
+          })),
+        })
+      ),
+    list: protectedProcedure
+      .input(
+        z.object({
+          category: z.enum(IMPORT_CATEGORIES),
+          from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        })
+      )
+      .query(({ ctx, input }) => listImports(ctx.user.id, input)),
+    summary: protectedProcedure.query(({ ctx }) => importSummary(ctx.user.id)),
+    remove: protectedProcedure
+      .input(
+        z.object({
+          source: z.enum(IMPORT_SOURCES),
+          deviceId: z.string().min(1).max(100).optional(),
+          category: z.enum(IMPORT_CATEGORIES).optional(),
+        })
+      )
+      .mutation(async ({ ctx, input }) => ({ removed: await deleteImports(ctx.user.id, input) })),
   }),
   journal: router({
     connection: publicProcedure.query(async () => {

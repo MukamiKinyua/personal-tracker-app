@@ -346,3 +346,7 @@ html body #root#root#root#root .overview-page.ld .ld-tile {
 /* Month wrap, shown in place of the tiles when picked in the filter row. */
 .overview-page.ld .ld-pulse[hidden], .overview-page.ld .ld-tiles[hidden] { display: none !important; }
 .overview-page.ld .ld-monthwrap .px-card { background: rgba(18, 8, 28, 0.62); border: 1px solid var(--ld-line); border-radius: 18px; padding: 16px 18px; color: #fff6fb; }
+
+/* The tile's "what next" line, under its figure. */
+.overview-page.ld .ld-next { margin: 0; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--ld-ink-2); overflow-wrap: anywhere; }
+.overview-page.ld .ld-next.is-urgent { color: #ffd2b8; }

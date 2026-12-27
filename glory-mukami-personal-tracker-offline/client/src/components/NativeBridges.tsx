@@ -8,6 +8,7 @@
  * can do) and the second is a no-op.
  */
 
+import { useImportUploader, useScreenTimeAutoImport } from "@/hooks/useDeviceImports";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { useTimers } from "@/contexts/TimersContext";
 import { markSent } from "@/lib/core/notifications";
@@ -24,6 +25,9 @@ import {
 } from "@/lib/native";
 import { dueNow, planDailyReminders } from "@/lib/reminders";
 import { getUpcomingSnapshot, useUpcomingSnapshot } from "@/lib/upcoming";
+import { buildPushSchedule, scheduleFingerprint } from "@/lib/pushSchedule";
+import { PUSH_CHANGED_EVENT, pushActiveHere, readPushEndpoint, refreshPushFlag } from "@/lib/webPush";
+import { trpc } from "@/lib/trpc";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
@@ -36,6 +40,10 @@ export function NativeBridges() {
   useReminderDelivery();
   useExtraReminderDelivery();
   useWidgetSync();
+  usePushScheduleSync();
+  // Imported device records: send what is queued, keep screen time current.
+  useImportUploader();
+  useScreenTimeAutoImport();
   return null;
 }
 
@@ -105,6 +113,8 @@ function useReminderDelivery() {
     if (!ready || isNative()) return;
 
     const tick = () => {
+      // A device with push on gets these from the server, even while closed.
+      if (pushActiveHere()) return;
       const now = wallClock();
       if (now === lastMinute.current) return;
       lastMinute.current = now;
@@ -150,6 +160,7 @@ function useExtraReminderDelivery() {
     if (!ready || isNative()) return;
     const tick = () => {
       if (!preferences.notifications.enabled) return;
+      if (pushActiveHere()) return;
       const now = new Date();
       const minuteStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
       const from = new Date(minuteStart.getTime() - 1);
@@ -238,4 +249,67 @@ function useWidgetSync() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summaryKey, journal.ready]);
+}
+
+/**
+ * Web push: keeps the server's copy of this account's notification plan up
+ * to date, so it can push each one on time while the app is closed (the only
+ * way a Home Screen web app on an iPhone gets reminders). Planned from the
+ * same data as everything above; uploaded only when the plan changes.
+ */
+function usePushScheduleSync() {
+  const journal = useRecordStore();
+  const { preferences, ready, today } = journal;
+  const auth = useAuth();
+  const signedIn = Boolean(auth.user);
+  const ownerKey = String(auth.user?.id ?? "guest");
+  const upcoming = useUpcomingSnapshot();
+  const [endpoint, setEndpoint] = useState<string | null>(() => readPushEndpoint());
+  const [extrasVersion, setExtrasVersion] = useState(0);
+  const [hour, setHour] = useState(() => Math.floor(Date.now() / 3_600_000));
+  const uploadSchedule = trpc.push.schedule.useMutation();
+  const uploaded = useRef("");
+
+  useEffect(() => {
+    if (isNative()) return;
+    const onChange = () => setEndpoint(readPushEndpoint());
+    window.addEventListener(PUSH_CHANGED_EVENT, onChange);
+    void refreshPushFlag().then(setEndpoint).catch(() => undefined);
+    return () => window.removeEventListener(PUSH_CHANGED_EVENT, onChange);
+  }, []);
+  useEffect(() => {
+    const bump = () => setExtrasVersion(version => version + 1);
+    window.addEventListener(EXTRAS_CHANGED_EVENT, bump);
+    // Re-plan every hour so the two-week window keeps rolling forward.
+    const handle = window.setInterval(() => setHour(Math.floor(Date.now() / 3_600_000)), 60_000);
+    return () => {
+      window.removeEventListener(EXTRAS_CHANGED_EVENT, bump);
+      window.clearInterval(handle);
+    };
+  }, []);
+
+  // Logging water (say) drops today's water check-in from the plan.
+  const loggedToday = ["water", "sleep", "habit", "reflection", "mood"]
+    .map(scope => (journal.onDay(scope, today).length > 0 ? "1" : "0"))
+    .join("");
+
+  useEffect(() => {
+    if (!ready || isNative() || !signedIn || !endpoint) return;
+    const handle = window.setTimeout(() => {
+      const items = buildPushSchedule({
+        preferences,
+        upcoming,
+        sources: readExtraSources(ownerKey),
+        isLoggedToday: scope => journal.onDay(scope, today).length > 0,
+      });
+      const fingerprint = `${ownerKey}|${scheduleFingerprint(items)}`;
+      if (fingerprint === uploaded.current) return;
+      uploadSchedule.mutate(
+        { items },
+        { onSuccess: () => { uploaded.current = fingerprint; } }
+      );
+    }, 1500);
+    return () => window.clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, signedIn, endpoint, preferences, upcoming, ownerKey, extrasVersion, loggedToday, hour, today]);
 }

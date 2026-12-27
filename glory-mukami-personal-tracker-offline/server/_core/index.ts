@@ -10,6 +10,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { registerFileRoutes } from "../filesRoutes";
 import { registerCalendarRoutes } from "../googleCalendar";
+import { registerPushTick, startPushScheduler } from "../pushSender";
 import compression from "compression";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -90,6 +91,7 @@ async function startServer() {
   registerOAuthRoutes(app);
   registerFileRoutes(app);
   registerCalendarRoutes(app);
+  registerPushTick(app);
   // Per-address limit on the sign-in steps, ahead of the API itself.
   registerAuthRateLimit(app);
   // tRPC API
@@ -137,6 +139,8 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    // Sends planned web push notifications once a minute (when configured).
+    startPushScheduler();
   });
 }
 

@@ -31,6 +31,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Registered before the bridge starts, so the web layer can find it.
         registerPlugin(WidgetBridgePlugin.class);
+        registerPlugin(DeviceUsagePlugin.class);
         super.onCreate(savedInstanceState);
         readWidgetRequest(getIntent());
     }

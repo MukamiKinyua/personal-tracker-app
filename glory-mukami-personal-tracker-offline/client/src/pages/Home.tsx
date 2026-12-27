@@ -13,7 +13,8 @@ import { greetingFor } from "@/lib/core/today";
 import { TodayPanel } from "@/components/TodayPanel";
 import { usePublishUpcoming } from "@/hooks/usePublishUpcoming";
 import { useGoogleCalendarSync } from "@/hooks/useGoogleCalendarSync";
-import { onAppResume, takeWidgetLaunchTarget } from "@/lib/native";
+import { onAppResume, showWebNotification, takeWidgetLaunchTarget } from "@/lib/native";
+import { pushActiveHere } from "@/lib/webPush";
 import { publishNotificationSettings } from "@/lib/upcoming";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import type { AnyRecord } from "@/lib/core/recordStore";
@@ -1166,15 +1167,18 @@ export default function Home() {
         notificationPreviewMode,
         nextReminder
       );
+      // With push on for this device the server delivers it (even while
+      // closed); showing it here as well would make it arrive twice.
+      if (pushActiveHere()) return;
       if (
         typeof Notification !== "undefined" &&
         Notification.permission === "granted"
       ) {
-        try {
-          new Notification("Glory Mukami’s Personal Tracker", { body });
-        } catch {
-          setReminderNotice(body);
-        }
+        void showWebNotification("Glory Mukami’s Personal Tracker", body).then(
+          shown => {
+            if (!shown) setReminderNotice(body);
+          }
+        );
       } else {
         setReminderNotice(body);
       }

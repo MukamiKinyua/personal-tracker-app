@@ -4,27 +4,42 @@
  * Each page saves its data on this device (localStorage) and, when signed in,
  * to the account. The calendar reads both: the account copy wins when it has
  * one, because another device may have changed it since this one last saw the
- * page; the device copy covers signed-out use and an unreachable server.
+ * page; the device copy covers signed-out use and an unreachable server. The
+ * device copy also wins while it holds a change the account has not accepted
+ * yet (offline, or a save still on its way), so a tick never looks undone.
  * Nothing here writes.
  */
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { EXTRAS_CHANGED_EVENT } from "@/lib/extraReminders";
+import { readSyncMeta, type PageSyncMeta } from "@/lib/pageSync";
 import { trpc } from "@/lib/trpc";
 import { CALENDAR_SCOPES, type ScopePayloads, type StoreItems } from "@/lib/unifiedCalendar";
 import { useEffect, useMemo, useState } from "react";
 
-function readLocal(ownerKey: string): ScopePayloads {
-  const out: ScopePayloads = {};
+function readLocal(ownerKey: string): { payloads: ScopePayloads; meta: Record<string, PageSyncMeta> } {
+  const payloads: ScopePayloads = {};
+  const meta: Record<string, PageSyncMeta> = {};
   for (const scope of CALENDAR_SCOPES) {
     try {
-      const raw = window.localStorage.getItem(`glory-personal-tracker:${scope}:${ownerKey}`);
-      if (raw) out[scope] = JSON.parse(raw);
+      const key = `glory-personal-tracker:${scope}:${ownerKey}`;
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        payloads[scope] = JSON.parse(raw);
+        meta[scope] = readSyncMeta(window.localStorage, key);
+      }
     } catch {
       // One unreadable page must not empty the whole calendar.
     }
   }
-  return out;
+  return { payloads, meta };
+}
+
+/** True when this device's copy of a page is ahead of what the account sent. */
+export function localIsAhead(meta: PageSyncMeta | undefined, remoteVersion: number | undefined) {
+  if (!meta) return false;
+  if (meta.dirty) return true;
+  return meta.version !== undefined && remoteVersion !== undefined && meta.version > remoteVersion;
 }
 
 export function useCalendarData() {
@@ -65,10 +80,11 @@ export function useCalendarData() {
   const remoteKey = remote.map(q => q.dataUpdatedAt).join(",");
 
   const payloads = useMemo(() => {
-    const merged: ScopePayloads = { ...local };
+    const merged: ScopePayloads = { ...local.payloads };
     CALENDAR_SCOPES.forEach((scope, index) => {
-      const payload = (remote[index]?.data as { payload?: unknown } | null | undefined)?.payload;
-      if (payload && typeof payload === "object") merged[scope] = payload;
+      const data = remote[index]?.data as { payload?: unknown; version?: number } | null | undefined;
+      if (local.payloads[scope] !== undefined && localIsAhead(local.meta[scope], data?.version)) return;
+      if (data?.payload && typeof data.payload === "object") merged[scope] = data.payload;
     });
     return merged;
     // eslint-disable-next-line react-hooks/exhaustive-deps

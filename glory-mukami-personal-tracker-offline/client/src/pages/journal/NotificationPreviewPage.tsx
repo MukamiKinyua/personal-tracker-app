@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { JournalActions, type LocalReminder, type ReminderPreferences } from "./shared";
 import { NotificationSchedule } from "@/components/NotificationSchedule";
+import { PushNotificationsCard } from "@/components/PushNotificationsCard";
 
 
 export function NotificationPreviewPage({
@@ -133,6 +134,7 @@ export function NotificationPreviewPage({
         </p>
       </div>
       <div className="spread-page notifications-page">
+        <PushNotificationsCard />
         <NotificationSchedule />
         <div className="notification-preview-title">
           <span>how a reminder would read</span>
@@ -217,11 +219,10 @@ export function NotificationPreviewPage({
             <b>Best effort in this browser</b>
           </div>
           <p className="local-reminder-boundary">
-            These reminders are stored in this journal and checked while the
-            site can run. They can notify this browser when permission is
-            granted, but closing the browser or device may stop delivery. Native
-            home-screen widgets and guaranteed operating-system alarms are
-            outside the current web scope.
+            These reminders are stored in this journal. With "When the app is
+            closed" turned on for this device, they arrive even when the
+            tracker is closed. Otherwise they only appear while the site is
+            open.
           </p>
           <form className="local-reminder-form" onSubmit={saveLocalReminder}>
             <label>

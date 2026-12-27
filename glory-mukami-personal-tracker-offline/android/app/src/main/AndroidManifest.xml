@@ -126,6 +126,26 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Screen time (Digital Life page). A special permission: Android only
+         lets the person grant it by hand under Settings > Usage access, and
+         the app asks only when they choose to connect screen time. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+
+    <!-- Lets screen time show app names instead of package ids. Limited to
+         apps with a launcher icon and home screens; this is not the broad
+         QUERY_ALL_PACKAGES. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Home screens, so screen time can leave the launcher out of app time. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <!-- Pulled in transitively by the sign-in library's optional providers.
          This is a private journal: it has no advertising and asks for no
          advertising identifier, so the permissions are removed from the
