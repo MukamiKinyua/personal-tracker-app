@@ -32,6 +32,8 @@ public class MainActivity extends BridgeActivity {
         // Registered before the bridge starts, so the web layer can find it.
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(DeviceUsagePlugin.class);
+        registerPlugin(DeviceCalendarPlugin.class);
+        registerPlugin(HealthConnectPlugin.class);
         super.onCreate(savedInstanceState);
         readWidgetRequest(getIntent());
     }

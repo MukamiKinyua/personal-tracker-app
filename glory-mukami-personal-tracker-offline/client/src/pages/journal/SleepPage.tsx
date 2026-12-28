@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { formatSleepDuration, sleepDateInputValue, sleepDurationBand, sleepDurationCheck, sleepDurationHours, sleepNightStart } from "../../lib/sleepTracker";
 import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext, useSeeMore } from "./shared";
 import { useExtraScope } from "../../hooks/useExtraScope";
+import { MeasuredSleepCard } from "@/components/MeasuredHealth";
 import "../../page-additions.css";
 
 const WAKE_FEELINGS = ["Groggy", "Okay", "Fresh"];
@@ -402,6 +403,7 @@ export function SleepPage({
           )}
           {logList.control}
         </section>
+        <MeasuredSleepCard />
         <section className="px-card" aria-label="Bedtime goal">
           <span className="px-title">Bedtime goal</span>
           <div className="px-row">

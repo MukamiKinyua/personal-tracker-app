@@ -223,7 +223,7 @@ export function ScreenTimeCard({ goalMinutes }: { goalMinutes: number }) {
           )}
         </div>
       )}
-      {setting.lastError && !revoked && <p className="px-muted" role="status">{setting.lastError}</p>}
+      {(setting.lastError || setting.uploadError) && !revoked && <p className="px-muted" role="status">{[setting.lastError, setting.uploadError].filter(Boolean).join(" · ")}</p>}
     </section>
   );
 }

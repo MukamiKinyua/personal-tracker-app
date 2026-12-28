@@ -257,6 +257,30 @@ export function collectCalendarItems(
     }
   }
 
+  /* The phone's own calendars, imported read only (deviceCalendar.ts) */
+  for (const record of list(payloads["phone-calendar"])) {
+    const value = obj(record.value);
+    const first = text(record.day);
+    if (!isDayKey(first)) continue;
+    const last = isDayKey(value.endDay) && (value.endDay as string) >= first ? (value.endDay as string) : first;
+    const allDay = value.allDay === true;
+    for (let day = first < from ? from : first; day <= last && day <= to; day = addDays(day, 1)) {
+      push({
+        id: `phone:${text(record.deviceId)}:${text(record.externalId)}:${day}`,
+        category: "event",
+        kind: "event",
+        source: "Phone calendar",
+        title: text(value.title, "Busy"),
+        day,
+        start: !allDay && day === first && isClock(value.startTime) ? (value.startTime as string) : undefined,
+        end: !allDay && day === first && day === last && isClock(value.endTime) ? (value.endTime as string) : undefined,
+        detail: [text(value.calendarName), text(value.location)].filter(Boolean).join(" · ") || undefined,
+        view: "calendar",
+        continues: day !== first,
+      });
+    }
+  }
+
   /* Studies */
   for (const a of list(obj(payloads.assignments).assignments)) {
     const id = text(a.id, text(a.title));

@@ -16,6 +16,9 @@ import { readSyncMeta, type PageSyncMeta } from "@/lib/pageSync";
 import { trpc } from "@/lib/trpc";
 import { CALENDAR_SCOPES, type ScopePayloads, type StoreItems } from "@/lib/unifiedCalendar";
 import { useEffect, useMemo, useState } from "react";
+import { useImportedRecords } from "@/hooks/useDeviceImports";
+import { CALENDAR_DAYS_AHEAD, CALENDAR_DAYS_BACK } from "@/lib/deviceCalendar";
+import { shiftDayKey } from "@/lib/core/datetime";
 
 function readLocal(ownerKey: string): { payloads: ScopePayloads; meta: Record<string, PageSyncMeta> } {
   const payloads: ScopePayloads = {};
@@ -79,8 +82,12 @@ export function useCalendarData() {
   );
   const remoteKey = remote.map(q => q.dataUpdatedAt).join(",");
 
+  // Events imported from a phone's own calendar (on this or another device).
+  const phoneRange = useMemo(() => ({ from: shiftDayKey(journal.today, -CALENDAR_DAYS_BACK), to: shiftDayKey(journal.today, CALENDAR_DAYS_AHEAD) }), [journal.today]);
+  const phone = useImportedRecords("calendar-event", phoneRange);
+
   const payloads = useMemo(() => {
-    const merged: ScopePayloads = { ...local.payloads };
+    const merged: ScopePayloads = { ...local.payloads, "phone-calendar": phone.records };
     CALENDAR_SCOPES.forEach((scope, index) => {
       const data = remote[index]?.data as { payload?: unknown; version?: number } | null | undefined;
       if (local.payloads[scope] !== undefined && localIsAhead(local.meta[scope], data?.version)) return;
@@ -88,7 +95,7 @@ export function useCalendarData() {
     });
     return merged;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [local, remoteKey]);
+  }, [local, remoteKey, phone.records]);
 
   const store = useMemo<StoreItems>(
     () => ({

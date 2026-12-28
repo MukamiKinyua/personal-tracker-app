@@ -65,7 +65,10 @@ export type SourceSetting = {
   connectedAt?: string;
   lastReadAt?: string;
   lastUploadedAt?: string;
+  /** The last read's problem (access off, a read cut short). Only a read sets or clears it. */
   lastError?: string;
+  /** The last upload's problem. Only the uploader sets or clears it, so it never hides a read warning. */
+  uploadError?: string;
   /** Health Connect: which categories the person chose to bring in. */
   categories?: ImportCategory[];
   /** Device calendar: which calendars are connected. */
@@ -75,6 +78,8 @@ export type SourceSetting = {
 export const IMPORTS_CHANGED_EVENT = "tracker:imports-changed";
 const PREFIX = "glory-personal-tracker";
 const UPLOAD_CHUNK = 500;
+/** The server accepts up to 62 "complete" days per upload; stay under it. */
+const REPLACE_DAYS_CHUNK = 60;
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const defaultStore = (): Store | null => (typeof localStorage === "undefined" ? null : localStorage);
@@ -171,12 +176,13 @@ export function recordLocalImport(
 }
 
 /**
- * Splits a big read so each upload stays under the server's limit. Splits
+ * Splits a big read so each upload stays under the server's limits (items,
+ * and days named complete). Splits
  * fall between whole days, and each chunk names only its own days as
  * complete, so one chunk can never delete rows another chunk carries.
  */
 export function chunkBatch(batch: Omit<ImportBatch, "id" | "queuedAt" | "attempts">): Omit<ImportBatch, "id" | "queuedAt" | "attempts">[] {
-  if (batch.items.length <= UPLOAD_CHUNK) return [batch];
+  if (batch.items.length <= UPLOAD_CHUNK && (batch.replaceDays?.days.length ?? 0) <= REPLACE_DAYS_CHUNK) return [batch];
   const byDay = new Map<string, ImportItem[]>();
   for (const item of batch.items) byDay.set(item.day, [...(byDay.get(item.day) ?? []), item]);
   const replaced = new Set(batch.replaceDays?.days ?? []);
@@ -195,7 +201,7 @@ export function chunkBatch(batch: Omit<ImportBatch, "id" | "queuedAt" | "attempt
   };
   for (const day of Array.from(byDay.keys()).sort()) {
     const dayItems = byDay.get(day)!;
-    if (items.length && items.length + dayItems.length > UPLOAD_CHUNK) close();
+    if ((items.length && items.length + dayItems.length > UPLOAD_CHUNK) || days.length >= REPLACE_DAYS_CHUNK) close();
     // A single day bigger than a chunk is sent in parts without replacing.
     for (let i = 0; i < dayItems.length; i += UPLOAD_CHUNK) {
       items.push(...dayItems.slice(i, i + UPLOAD_CHUNK));
@@ -207,7 +213,9 @@ export function chunkBatch(batch: Omit<ImportBatch, "id" | "queuedAt" | "attempt
   // Days named complete but with no rows at all still need clearing.
   const covered = new Set(batch.items.map(item => item.day));
   const empty = Array.from(replaced).filter(day => !covered.has(day));
-  if (batch.replaceDays && empty.length) chunks.push({ ...batch, items: [], replaceDays: { category: batch.replaceDays.category, days: empty } });
+  if (batch.replaceDays)
+    for (let i = 0; i < empty.length; i += REPLACE_DAYS_CHUNK)
+      chunks.push({ ...batch, items: [], replaceDays: { category: batch.replaceDays.category, days: empty.slice(i, i + REPLACE_DAYS_CHUNK) } });
   return chunks;
 }
 

@@ -28,6 +28,8 @@ import { useMongoJournalScope } from "../hooks/useMongoJournalScope";
 import { GoogleCalendarAgenda } from "./GoogleCalendarAgenda";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { pageSummary, type PageSummary } from "./pageSummaries";
+import { useImportedRecords } from "@/hooks/useDeviceImports";
+import { summariseSteps } from "@/lib/healthConnect";
 import "../overview.css";
 import "../living-dashboard.css";
 
@@ -168,6 +170,10 @@ export function OverviewDashboard({
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const today = journal.today;
   const week = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftDayKey(today, i - 6)), [today]);
+  // Measured steps from Health Connect count on the Workout tile. Heart rate stays off the dashboard.
+  const stepsRange = useMemo(() => ({ from: shiftDayKey(today, -7), to: today }), [today]);
+  const stepRecords = useImportedRecords("steps", stepsRange).records;
+  const stepsToday = useMemo(() => summariseSteps(stepRecords, today, [today]).today, [stepRecords, today]);
   const [now, setNow] = useState(() => hourOf(new Date()));
   useEffect(() => {
     const timer = window.setInterval(() => setNow(hourOf(new Date())), 60_000);
@@ -428,7 +434,13 @@ export function OverviewDashboard({
       .filter(item => item.view !== "overview")
       .map(item => {
         const hidden = masked && SENSITIVE.has(item.view);
-        const summary = hidden ? null : (pageSummary(item.view, journal, ownerKey, masked) as Summary | null);
+        let summary = hidden ? null : (pageSummary(item.view, journal, ownerKey, masked) as Summary | null);
+        if (!hidden && item.view === "workouts" && stepsToday !== null) {
+          const steps = `${stepsToday.toLocaleString()} steps today, measured`;
+          summary = summary
+            ? { ...summary, next: summary.next ? `${steps} · ${summary.next}` : steps }
+            : { value: stepsToday.toLocaleString(), unit: "steps today", next: "Measured by Health Connect" };
+        }
         return { group: g.label, item, summary, hidden };
       })
   );

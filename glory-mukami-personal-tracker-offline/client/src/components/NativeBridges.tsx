@@ -8,7 +8,7 @@
  * can do) and the second is a no-op.
  */
 
-import { useImportUploader, useScreenTimeAutoImport } from "@/hooks/useDeviceImports";
+import { useHealthConnectAutoImport, useImportUploader, usePhoneCalendarAutoImport, useScreenTimeAutoImport } from "@/hooks/useDeviceImports";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { useTimers } from "@/contexts/TimersContext";
 import { markSent } from "@/lib/core/notifications";
@@ -44,6 +44,8 @@ export function NativeBridges() {
   // Imported device records: send what is queued, keep screen time current.
   useImportUploader();
   useScreenTimeAutoImport();
+  usePhoneCalendarAutoImport();
+  useHealthConnectAutoImport();
   return null;
 }
 
