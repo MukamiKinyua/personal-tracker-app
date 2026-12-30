@@ -1,3 +1,4 @@
+import { onHorizontalSwipe } from "@/lib/swipe";
 import { useMongoJournalScope } from "@/hooks/useMongoJournalScope";
 import {
   useCallback,
@@ -37,7 +38,7 @@ import "../log-boxes.css";
 import "../liquid-glass.css";
 import "../standard-type.css";
 import "../contrast-fixes.css";
-import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, displayGroups, mergedPageFor } from "./journal/shared";
+import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, chapterViews, displayGroups, mergedPageFor } from "./journal/shared";
 
 // Each journal page is its own module, loaded the first time it is
 // needed; preloadJournalPages() fetches the rest once the cover is up.
@@ -909,6 +910,17 @@ export default function Home() {
       security: { enabled: true, timing: "Monthly review" },
     });
   const [localReminders, setLocalReminders] = useState<LocalReminder[]>([]);
+  // Swiping left or right turns to the next or previous chapter.
+  const swipeTurn = useRef<(step: 1 | -1) => void>(() => undefined);
+  swipeTurn.current = step => {
+    // Cover, then dashboard, then the chapters in their Previous/Next order.
+    const pages: View[] = ["cover", "overview", ...chapterViews];
+    const merged = mergedPageFor(view);
+    const index = pages.indexOf(merged ? merged.tabs[0].view : view);
+    const next = index < 0 ? undefined : pages[index + step];
+    if (next) turnTo(next, step === 1 ? "forward" : "backward");
+  };
+  useEffect(() => onHorizontalSwipe(step => swipeTurn.current(step)), []);
   // Search and the floating quick-add live outside the journal; they ask for a
   // page with an event and it is turned to the usual way.
   const turnToLatest = useRef<(next: View) => void>(() => undefined);
@@ -1250,8 +1262,8 @@ export default function Home() {
       }, 140);
       return;
     }
-    // Below 821px the spread collapses to one column and "the half the
-    // leaf sits in" no longer means anything.
+    // Below 821px (phones) the leaf is plain paper. Copying a whole long page
+    // onto it several times stalls a phone and left the turn hard to see.
     // In portrait the leaf hinges at the top edge and sweeps up
     // (flip-vertical). Its face is the whole page, so it always carries the
     // live page - there is no spread to be too narrow for.
@@ -1260,7 +1272,7 @@ export default function Home() {
     );
     setTurnVertical(portrait);
     setTurnCarriesContent(
-      portrait || Boolean(window.matchMedia?.("(min-width: 821px)").matches)
+      Boolean(window.matchMedia?.("(min-width: 821px)").matches)
     );
     setTurnDirection(direction);
     setTurnDestination(nextView);
