@@ -7,6 +7,7 @@
  * ends up staying on.
  */
 
+import { AddFromFile } from "@/components/AddFromFile";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import {
   backupFilename,
@@ -387,6 +388,8 @@ export function SettingsPanel() {
             }}
           />
         </div>
+
+        <AddFromFile />
 
         {restoreProblems.map(problem => (
           <p key={problem} className="settings-error">
