@@ -11,13 +11,26 @@ export type Addition = {
   note?: string;
   why?: string;
   milestone?: string;
+  deadline?: string;
+  due?: string;
+  measurable?: string;
+  minimum?: string;
 };
 
-export type Additions = {
-  tasks: Addition[];
-  goals: Addition[];
-  projects: Addition[];
-};
+export const KINDS = [
+  "tasks",
+  "goals",
+  "projects",
+  "habits",
+  "hobbies",
+  "experiences",
+  "purchases",
+] as const;
+
+export type Kind = (typeof KINDS)[number];
+export type ListKind = "habits" | "hobbies" | "experiences" | "purchases";
+
+export type Additions = Record<Kind, Addition[]>;
 
 export type ParsedAdditions =
   | { ok: true; additions: Additions }
@@ -35,7 +48,7 @@ function entries(value: unknown): Addition[] {
     const title = text(source.title);
     if (!title) return [];
     const entry: Addition = { title };
-    for (const key of ["nextStep", "note", "why", "milestone"] as const) {
+    for (const key of ["nextStep", "note", "why", "milestone", "deadline", "due", "measurable", "minimum"] as const) {
       if (text(source[key])) entry[key] = text(source[key]);
     }
     return [entry];
@@ -52,12 +65,10 @@ export function parseAdditions(contents: string): ParsedAdditions {
   if (raw.kind !== "tracker-additions") {
     return { ok: false, message: "This is not a file of things to add." };
   }
-  const additions = {
-    tasks: entries(raw.tasks),
-    goals: entries(raw.goals),
-    projects: entries(raw.projects),
-  };
-  if (!additions.tasks.length && !additions.goals.length && !additions.projects.length) {
+  const additions = Object.fromEntries(
+    KINDS.map(kind => [kind, entries(raw[kind])])
+  ) as Additions;
+  if (KINDS.every(kind => !additions[kind].length)) {
     return { ok: false, message: "There is nothing to add in this file." };
   }
   return { ok: true, additions };
@@ -77,7 +88,7 @@ export function newTasks(heldTitles: unknown[], incoming: Addition[]): Omit<Plan
   return unseen(heldTitles, incoming).map(item => ({
     title: item.title,
     when: "later",
-    due: "Later",
+    due: item.due ?? "Later",
     area: "Personal",
     priority: "Medium",
     nextStep: item.nextStep ?? "",
@@ -96,9 +107,9 @@ export function addGoals(
   const added = unseen(goals.map(goal => goal.title), incoming).map((item, index) => ({
     id: `goal-${stamp}-${index}`,
     title: item.title,
-    type: "intention",
+    type: item.measurable ? "measurable-target" : "intention",
     category: "Growth",
-    deadline: "",
+    deadline: item.deadline ?? "",
     nextAction: item.nextStep ?? "",
     nextActionDone: false,
     why: item.why ?? "",
@@ -152,4 +163,64 @@ export function heldCopy(
     local = undefined;
   }
   return mark === "edited" ? (local ?? server) : (server ?? local);
+}
+
+const lists: Record<ListKind, (item: Addition, today: string) => Record<string, unknown>> = {
+  habits: item => ({
+    name: item.title,
+    schedule: "Every day",
+    minimum: item.minimum ?? "",
+    cue: "",
+    archived: false,
+  }),
+  hobbies: (item, today) => ({
+    title: item.title,
+    project: "",
+    rhythm: "When I have time",
+    supplies: "",
+    inspiration: item.note ?? "",
+    reflection: "",
+    createdAt: today,
+  }),
+  experiences: (item, today) => ({
+    title: item.title,
+    date: "",
+    detail: item.note ?? "",
+    anticipation: "",
+    memory: "",
+    reflection: "",
+    createdAt: today,
+  }),
+  purchases: item => ({
+    title: item.title,
+    stage: "Planned",
+    returnDate: "",
+    warranty: "",
+    receipt: "",
+    reflection: item.note ?? "",
+  }),
+};
+
+const singular: Record<ListKind, string> = {
+  habits: "habit",
+  hobbies: "hobby",
+  experiences: "experience",
+  purchases: "purchase",
+};
+
+/** Appends to a page that holds one list; the page's other data is kept. */
+export function addToList(
+  page: ListKind,
+  held: Record<string, unknown> | undefined,
+  incoming: Addition[],
+  stamp: number,
+  today: string
+) {
+  const list = Array.isArray(held?.[page])
+    ? (held[page] as { title?: unknown; name?: unknown }[])
+    : [];
+  const added = unseen(list.map(entry => entry.title ?? entry.name), incoming).map(
+    (item, index) => ({ id: `${singular[page]}-${stamp}-${index}`, ...lists[page](item, today) })
+  );
+  return { added: added.length, payload: { ...held, [page]: [...list, ...added] } as Record<string, unknown> };
 }

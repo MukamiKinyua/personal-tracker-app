@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addGoals,
   addProjects,
+  addToList,
   heldCopy,
   newTasks,
   parseAdditions,
@@ -38,6 +39,10 @@ describe("parseAdditions", () => {
         tasks: [{ title: "Apply" }],
         goals: [{ title: "Sleep 8 hours" }],
         projects: [],
+        habits: [],
+        hobbies: [],
+        experiences: [],
+        purchases: [],
       },
     });
   });
@@ -148,5 +153,67 @@ describe("heldCopy", () => {
     expect(heldCopy(null, local, undefined)).toEqual({ goals: ["local"] });
     expect(heldCopy(null, null, undefined)).toBeUndefined();
     expect(heldCopy("edited", "{broken", server)).toEqual(server);
+  });
+});
+
+describe("deadlines and due dates", () => {
+  it("gives a goal its deadline and a measurable target when the file says so", () => {
+    const result = addGoals(
+      undefined,
+      [{ title: "Read", deadline: "2027-12-31", measurable: "yes" }],
+      stamp
+    );
+    expect(result.payload.goals[0]).toMatchObject({
+      deadline: "2027-12-31",
+      type: "measurable-target",
+    });
+  });
+
+  it("gives a task its due date", () => {
+    expect(newTasks([], [{ title: "Apply", due: "25 January 2027" }])[0].due).toBe(
+      "25 January 2027"
+    );
+  });
+});
+
+describe("addToList", () => {
+  it("adds habits by name, keeping the rest of the habits page", () => {
+    const held = {
+      habits: [{ id: "h1", name: "Wear sunscreen" }],
+      records: [{ habitId: "h1" }],
+    };
+    const result = addToList(
+      "habits",
+      held,
+      [{ title: "wear sunscreen" }, { title: "Read 10 pages" }],
+      stamp,
+      "2026-12-30"
+    );
+    expect(result.added).toBe(1);
+    expect(result.payload.records).toBe(held.records);
+    expect(result.payload.habits).toEqual([
+      held.habits[0],
+      {
+        id: `habit-${stamp}-0`,
+        name: "Read 10 pages",
+        schedule: "Every day",
+        minimum: "",
+        cue: "",
+        archived: false,
+      },
+    ]);
+  });
+
+  it.each([
+    ["hobbies", { rhythm: "When I have time", project: "", supplies: "" }],
+    ["experiences", { date: "", detail: "", memory: "" }],
+    ["purchases", { stage: "Planned", returnDate: "", receipt: "" }],
+  ] as const)("adds %s with the fields that page expects", (page, fields) => {
+    const result = addToList(page, undefined, [{ title: "Painting" }], stamp, "2026-12-30");
+    expect(result.added).toBe(1);
+    expect((result.payload[page] as unknown[])[0]).toMatchObject({
+      title: "Painting",
+      ...fields,
+    });
   });
 });

@@ -7,10 +7,13 @@ import { useRecordStore } from "@/contexts/RecordStoreContext";
 import {
   addGoals,
   addProjects,
+  addToList,
   heldCopy,
   newTasks,
   parseAdditions,
+  KINDS,
   type Additions,
+  type ListKind,
 } from "@/lib/importAdditions";
 import { readMark, scopeKey, writeMark } from "@/lib/scopeSync";
 import { sleepDateInputValue } from "@/lib/sleepTracker";
@@ -37,7 +40,7 @@ export function AddFromFile() {
   }
 
   async function addToPage(
-    scope: "goals" | "projects",
+    scope: "goals" | "projects" | ListKind,
     change: (held: Record<string, unknown> | undefined) => {
       added: number;
       payload: Record<string, unknown>;
@@ -76,6 +79,12 @@ export function AddFromFile() {
             addProjects(held, pending.projects, stamp, sleepDateInputValue(new Date()))
           )
         : 0;
+      const today = sleepDateInputValue(new Date());
+      let others = 0;
+      for (const page of ["habits", "hobbies", "experiences", "purchases"] as const) {
+        if (!pending[page].length) continue;
+        others += await addToPage(page, held => addToList(page, held, pending[page], stamp, today));
+      }
       const held = Object.values(journal.store.records)
         .filter(record => record.scope === "task" && !record.deletedAt)
         .map(record => (record.body as { title?: unknown }).title);
@@ -85,7 +94,7 @@ export function AddFromFile() {
       }
       setPending(undefined);
       setMessage(
-        `Added ${count(tasks.length, "task")}, ${count(goals, "goal")} and ${count(projects, "project")}. Anything already there was skipped.`
+        `Added ${count(tasks.length, "task")}, ${count(goals, "goal")}, ${count(projects, "project")} and ${count(others, "other item")}. Anything already there was skipped.`
       );
     } catch {
       setMessage("That did not finish. Check your connection and try again; nothing will be added twice.");
@@ -113,7 +122,7 @@ export function AddFromFile() {
       </div>
       {pending ? (
         <div className="settings-restore">
-          {(["tasks", "goals", "projects"] as const).map(kind =>
+          {KINDS.map(kind =>
             pending[kind].length ? (
               <p key={kind}>
                 <b>{kind[0].toUpperCase() + kind.slice(1)}:</b>{" "}
