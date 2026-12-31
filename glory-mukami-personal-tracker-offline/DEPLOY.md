@@ -123,7 +123,7 @@ Set these **environment variables** on the host:
 | `JWT_SECRET`               | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` — run once, paste, never reuse |
 | `GOOGLE_CLIENT_ID`         | web client ID from 2a                              |
 | `GOOGLE_CLIENT_ID_ANDROID` | Android client ID from 2b                          |
-| `ANTHROPIC_API_KEY`        | optional; turns on Vision Board photo sorting (paid, console.anthropic.com) |
+| `GEMINI_API_KEY`           | optional; turns on Vision Board photo sorting (free tier, aistudio.google.com) |
 | `NODE_ENV`                 | `production`                                       |
 | `PORT`                     | whatever the host expects (Render: `10000`)        |
 

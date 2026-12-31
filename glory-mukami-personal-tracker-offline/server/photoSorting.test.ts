@@ -6,33 +6,31 @@ const image = { mediaType: "image/jpeg" as const, data: "AAAA" };
 function fake(reply: unknown) {
   const sent: any[] = [];
   const client = {
-    beta: { messages: { create: async (body: unknown) => (sent.push(body), reply) } },
+    models: { generateContent: async (body: unknown) => (sent.push(body), reply) },
   } as any;
   return { client, sent };
 }
-const answered = (text: string, stop_reason = "end_turn") => ({
-  stop_reason,
-  content: [{ type: "text", text }],
+const answered = (text: string | undefined, finishReason = "STOP") => ({
+  text,
+  candidates: [{ finishReason }],
 });
 
 describe("suggestArea", () => {
   it("returns the area the service picked and sends the picture", async () => {
     const { client, sent } = fake(answered('{"area":"travel"}'));
     expect(await suggestArea(client, image)).toBe("travel");
-    expect(sent[0].model).toBe("claude-opus-5-6");
-    expect(sent[0].output_config.effort).toBe("low");
-    expect(sent[0].output_config.format.schema.properties.area.enum).toHaveLength(24);
-    expect(sent[0].messages[0].content[0].source).toEqual({
-      type: "base64",
-      media_type: "image/jpeg",
-      data: "AAAA",
+    expect(sent[0].model).toBe("gemini-3.5-flash-lite");
+    expect(sent[0].config.responseMimeType).toBe("application/json");
+    expect(sent[0].config.responseJsonSchema.properties.area.enum).toHaveLength(24);
+    expect(sent[0].contents[0]).toEqual({
+      inlineData: { mimeType: "image/jpeg", data: "AAAA" },
     });
   });
 
   it.each([
-    ["a refusal", answered("", "refusal")],
-    ["a reply that missed the format", answered('{"area":"travel"}', "schema_enforcement_failed")],
-    ["a cut-off reply", answered('{"area":', "max_tokens")],
+    ["a blocked picture", { candidates: [] }],
+    ["a safety stop", answered(undefined, "SAFETY")],
+    ["a cut-off reply", answered('{"area":', "MAX_TOKENS")],
     ["an unknown area", answered('{"area":"cars"}')],
   ])("gives no area for %s", async (_name, reply) => {
     expect(await suggestArea(fake(reply).client, image)).toBeNull();
