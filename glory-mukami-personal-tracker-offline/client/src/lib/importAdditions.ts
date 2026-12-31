@@ -15,6 +15,9 @@ export type Addition = {
   due?: string;
   measurable?: string;
   minimum?: string;
+  area?: string;
+  resources?: string;
+  weeklyGoal?: string;
 };
 
 export const KINDS = [
@@ -25,10 +28,33 @@ export const KINDS = [
   "hobbies",
   "experiences",
   "purchases",
+  "learning",
+  "courses",
+  "growth",
 ] as const;
 
 export type Kind = (typeof KINDS)[number];
-export type ListKind = "habits" | "hobbies" | "experiences" | "purchases";
+export const LIST_KINDS = [
+  "habits",
+  "hobbies",
+  "experiences",
+  "purchases",
+  "learning",
+  "courses",
+  "growth",
+] as const;
+export type ListKind = (typeof LIST_KINDS)[number];
+
+/** Where each list is saved: the page's scope, and the key holding its list. */
+export const PAGES: Record<ListKind, { scope: string; key: string; one: string }> = {
+  habits: { scope: "habits", key: "habits", one: "habit" },
+  hobbies: { scope: "hobbies", key: "hobbies", one: "hobby" },
+  experiences: { scope: "experiences", key: "experiences", one: "experience" },
+  purchases: { scope: "purchases", key: "purchases", one: "purchase" },
+  learning: { scope: "learning", key: "skills", one: "skill" },
+  courses: { scope: "courses", key: "courses", one: "course" },
+  growth: { scope: "personal-growth", key: "entries", one: "growth" },
+};
 
 export type Additions = Record<Kind, Addition[]>;
 
@@ -48,7 +74,7 @@ function entries(value: unknown): Addition[] {
     const title = text(source.title);
     if (!title) return [];
     const entry: Addition = { title };
-    for (const key of ["nextStep", "note", "why", "milestone", "deadline", "due", "measurable", "minimum"] as const) {
+    for (const key of ["nextStep", "note", "why", "milestone", "deadline", "due", "measurable", "minimum", "area", "resources", "weeklyGoal"] as const) {
       if (text(source[key])) entry[key] = text(source[key]);
     }
     return [entry];
@@ -199,13 +225,39 @@ const lists: Record<ListKind, (item: Addition, today: string) => Record<string, 
     receipt: "",
     reflection: item.note ?? "",
   }),
-};
-
-const singular: Record<ListKind, string> = {
-  habits: "habit",
-  hobbies: "hobby",
-  experiences: "experience",
-  purchases: "purchase",
+  learning: item => ({
+    name: item.title,
+    goal: item.why ?? "",
+    level: "Beginner",
+    progress: 0,
+    color: "#3c9aa1",
+    milestone: item.nextStep ?? "",
+    practice: 0,
+    resources: item.resources ?? "",
+    notes: item.note ?? "",
+    logs: [],
+  }),
+  courses: item => ({
+    title: item.title,
+    code: "",
+    target: "",
+    focus: item.note ?? "",
+    weeklyGoal: Number(item.weeklyGoal) || 90,
+    termEnd: "",
+    milestones: [],
+    materials: [],
+    assessments: [],
+    work: [],
+    archived: false,
+  }),
+  growth: (item, today) => ({
+    value: item.title,
+    area: item.area ?? "",
+    practice: "",
+    reflection: item.note ?? "",
+    nextStep: item.nextStep ?? "",
+    createdAt: today,
+  }),
 };
 
 /** Appends to a page that holds one list; the page's other data is kept. */
@@ -216,11 +268,13 @@ export function addToList(
   stamp: number,
   today: string
 ) {
-  const list = Array.isArray(held?.[page])
-    ? (held[page] as { title?: unknown; name?: unknown }[])
+  const { key, one } = PAGES[page];
+  const list = Array.isArray(held?.[key])
+    ? (held[key] as { title?: unknown; name?: unknown; value?: unknown }[])
     : [];
-  const added = unseen(list.map(entry => entry.title ?? entry.name), incoming).map(
-    (item, index) => ({ id: `${singular[page]}-${stamp}-${index}`, ...lists[page](item, today) })
-  );
-  return { added: added.length, payload: { ...held, [page]: [...list, ...added] } as Record<string, unknown> };
+  const added = unseen(
+    list.map(entry => entry.title ?? entry.name ?? entry.value),
+    incoming
+  ).map((item, index) => ({ id: `${one}-${stamp}-${index}`, ...lists[page](item, today) }));
+  return { added: added.length, payload: { ...held, [key]: [...list, ...added] } as Record<string, unknown> };
 }

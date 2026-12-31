@@ -12,8 +12,9 @@ import {
   newTasks,
   parseAdditions,
   KINDS,
+  LIST_KINDS,
+  PAGES,
   type Additions,
-  type ListKind,
 } from "@/lib/importAdditions";
 import { readMark, scopeKey, writeMark } from "@/lib/scopeSync";
 import { sleepDateInputValue } from "@/lib/sleepTracker";
@@ -40,7 +41,7 @@ export function AddFromFile() {
   }
 
   async function addToPage(
-    scope: "goals" | "projects" | ListKind,
+    scope: string,
     change: (held: Record<string, unknown> | undefined) => {
       added: number;
       payload: Record<string, unknown>;
@@ -81,9 +82,9 @@ export function AddFromFile() {
         : 0;
       const today = sleepDateInputValue(new Date());
       let others = 0;
-      for (const page of ["habits", "hobbies", "experiences", "purchases"] as const) {
+      for (const page of LIST_KINDS) {
         if (!pending[page].length) continue;
-        others += await addToPage(page, held => addToList(page, held, pending[page], stamp, today));
+        others += await addToPage(PAGES[page].scope, held => addToList(page, held, pending[page], stamp, today));
       }
       const held = Object.values(journal.store.records)
         .filter(record => record.scope === "task" && !record.deletedAt)

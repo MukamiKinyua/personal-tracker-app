@@ -43,6 +43,9 @@ describe("parseAdditions", () => {
         hobbies: [],
         experiences: [],
         purchases: [],
+        learning: [],
+        courses: [],
+        growth: [],
       },
     });
   });
@@ -214,6 +217,60 @@ describe("addToList", () => {
     expect((result.payload[page] as unknown[])[0]).toMatchObject({
       title: "Painting",
       ...fields,
+    });
+  });
+});
+
+describe("study pages", () => {
+  const add = (page: "learning" | "courses" | "growth", held: Record<string, unknown> | undefined, incoming: { title: string; [key: string]: string }[]) =>
+    addToList(page, held, incoming, stamp, "2026-12-30");
+
+  it("adds a skill with its resources and keeps the chosen skill", () => {
+    const held = { skills: [{ id: "s1", name: "Spanish" }], activeSkillId: "s1" };
+    const result = add("learning", held, [
+      { title: "spanish" },
+      { title: "Psychology", resources: "Ten schools", note: "n", nextStep: "Read one" },
+    ]);
+    expect(result.added).toBe(1);
+    expect(result.payload.activeSkillId).toBe("s1");
+    expect((result.payload.skills as unknown[])[1]).toMatchObject({
+      name: "Psychology",
+      level: "Beginner",
+      resources: "Ten schools",
+      notes: "n",
+      milestone: "Read one",
+      progress: 0,
+      practice: 0,
+      logs: [],
+    });
+  });
+
+  it("adds a course with every list the Courses page reads", () => {
+    const result = add("courses", undefined, [{ title: "Justice", note: "Harvard", weeklyGoal: "180" }]);
+    expect((result.payload.courses as unknown[])[0]).toMatchObject({
+      title: "Justice",
+      focus: "Harvard",
+      weeklyGoal: 180,
+      milestones: [],
+      materials: [],
+      assessments: [],
+      work: [],
+      archived: false,
+    });
+  });
+
+  it("adds a growth note under its area and skips one already held", () => {
+    const held = { entries: [{ value: "The 2-day rule" }] };
+    const result = add("growth", held, [
+      { title: "The 2-Day Rule" },
+      { title: "Habit stacking", area: "Habits", note: "Attach it", nextStep: "Try it" },
+    ]);
+    expect(result.added).toBe(1);
+    expect((result.payload.entries as unknown[])[1]).toMatchObject({
+      value: "Habit stacking",
+      area: "Habits",
+      reflection: "Attach it",
+      nextStep: "Try it",
     });
   });
 });
