@@ -3,7 +3,7 @@
  * the picture is passed on and forgotten.
  */
 import type { GoogleGenAI } from "@google/genai";
-import { VISION_PARTS, VISION_AREAS } from "../client/src/lib/visionAreas";
+import { PLACE_IDS, VISION_AREAS } from "../client/src/lib/visionAreas";
 
 /** Any Google account can sign in, so spending is capped for the whole server. */
 export const DAILY_SORT_LIMIT = 200;
@@ -31,10 +31,12 @@ export function takeDailySlot(now = new Date()): boolean {
   return true;
 }
 
-const AREA_IDS = VISION_AREAS.map(area => area.id);
-const AREA_GUIDE = VISION_PARTS.flatMap(part => part.areas)
-  .map(area => `${area.id} (${area.label}): ${area.items.join("; ")}`)
-  .join("\n");
+const AREA_GUIDE = VISION_AREAS.map(area => {
+  const parts = area.parts?.map(part => `${area.id}/${part.id} (${part.label})`);
+  return `${area.id} (${area.label}): ${area.items.join("; ")}${
+    parts ? `. Prefer the matching part: ${parts.join(", ")}` : ""
+  }`;
+}).join("\n");
 
 const PROMPT = `This picture is going on a personal vision board. Pick the one area it fits best, going by what the person would be wishing for by pinning it, including any words in the picture.
 
@@ -58,7 +60,7 @@ export async function suggestArea(
       responseMimeType: "application/json",
       responseJsonSchema: {
         type: "object",
-        properties: { area: { type: "string", enum: AREA_IDS } },
+        properties: { area: { type: "string", enum: PLACE_IDS } },
         required: ["area"],
       },
     },
@@ -67,7 +69,7 @@ export async function suggestArea(
   if (reply.candidates?.[0]?.finishReason !== "STOP" || !reply.text) return null;
   try {
     const { area } = JSON.parse(reply.text) as { area?: unknown };
-    return typeof area === "string" && AREA_IDS.includes(area) ? area : null;
+    return typeof area === "string" && PLACE_IDS.includes(area) ? area : null;
   } catch {
     return null;
   }

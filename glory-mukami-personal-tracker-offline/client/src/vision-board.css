@@ -579,3 +579,10 @@ html body #root .vision-page.vision-page .vision-print { max-width: 220px; width
 .vision-sort-list select { width: 100%; min-width: 0; min-height: 40px; padding: 0 0.4rem !important; border-radius: 8px; font-size: 0.8rem; }
 .vision-sort .vision-sort-list button { position: absolute; top: 0.2rem; right: 0.2rem; min-height: 32px; width: 32px; padding: 0; background: rgba(60, 10, 25, 0.75); }
 .vision-sort-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+
+/* Parts within an area (Beauty) */
+.vision-subpart { display: grid; gap: 0.5rem; min-width: 0; }
+.vision-subpart h4 { margin: 0.6rem 0 0; color: #fff; font-size: 0.95rem; letter-spacing: 0.04em; }
+.vision-page .vision-move, .vision-page .vision-move option { width: 100%; min-height: 36px; border-radius: 8px; background: #fff !important; color: #3a0d18 !important; -webkit-text-fill-color: #3a0d18 !important; font-size: 0.8rem; }
+.vision-page.vision-page .vision-subpart .vision-add { min-height: 76px; }
+.vision-page .vision-subpart h4 { font-weight: 700; text-shadow: 0 1px 6px rgba(40, 6, 20, 0.9); }
