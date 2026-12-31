@@ -14,6 +14,7 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { JournalActions } from "./shared";
 import "../../vision-board.css";
 
+import { SortPhotos } from "./SortPhotos";
 import { VisionExtras } from "./VisionExtras";
 export type Pin = {
   id: string;
@@ -94,6 +95,34 @@ export function Photo({ pin }: { pin: Pin }) {
   );
 }
 
+/** Saves one picture on this device and returns the pin for it. */
+async function storePhoto(file: File, mimeType: string, concept: string): Promise<Pin> {
+  const prepared = await preparePhoto(file, mimeType);
+  const identity = preparedPhotoIdentity(file, prepared, mimeType);
+  const pin: Pin = {
+    id: newFileId(),
+    concept,
+    fileId: newFileId(),
+    name: identity.name,
+    mimeType: identity.mimeType,
+    size: prepared.size,
+    caption: "",
+    action: "",
+    tilt: tiltFor(),
+    addedAt: new Date().toISOString(),
+  };
+  await putLocalFile({
+    id: pin.fileId,
+    name: pin.name,
+    mimeType: pin.mimeType,
+    size: pin.size,
+    addedAt: pin.addedAt,
+    blob: prepared instanceof File ? prepared : new Blob([prepared], { type: pin.mimeType }),
+    synced: false,
+  });
+  return pin;
+}
+
 export function VisionBoardPage({ onContents, onCover }: { onContents: () => void; onCover: () => void }) {
   const [pins, setPins] = useState<Pin[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -139,30 +168,7 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
         continue;
       }
       try {
-        const prepared = await preparePhoto(file, mimeType);
-        const identity = preparedPhotoIdentity(file, prepared, mimeType);
-        const pin: Pin = {
-          id: newFileId(),
-          concept,
-          fileId: newFileId(),
-          name: identity.name,
-          mimeType: identity.mimeType,
-          size: prepared.size,
-          caption: "",
-          action: "",
-          tilt: tiltFor(),
-          addedAt: new Date().toISOString(),
-        };
-        await putLocalFile({
-          id: pin.fileId,
-          name: pin.name,
-          mimeType: pin.mimeType,
-          size: pin.size,
-          addedAt: pin.addedAt,
-          blob: prepared instanceof File ? prepared : new Blob([prepared], { type: pin.mimeType }),
-          synced: false,
-        });
-        added.push(pin);
+        added.push(await storePhoto(file, mimeType, concept));
       } catch {
         skipped += 1;
       }
@@ -174,6 +180,22 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
     if (skipped) toast.error(`${skipped} file${skipped === 1 ? "" : "s"} skipped — photos only.`);
     setBusy(null);
     if (input.current) input.current.value = "";
+  }
+
+  async function addSorted(chosen: Array<{ file: File; area: string }>) {
+    const added: Pin[] = [];
+    for (const { file, area } of chosen) {
+      try {
+        added.push(await storePhoto(file, resolveMimeType(file.name, file.type), area));
+      } catch {
+        toast.error(`${file.name} could not be saved.`);
+      }
+    }
+    if (added.length) {
+      setPins(current => [...current, ...added]);
+      void syncFiles();
+      toast(`${added.length} photo${added.length === 1 ? "" : "s"} added`);
+    }
   }
 
   function remove(pin: Pin) {
@@ -277,6 +299,8 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
               ))}
             </div>
           </details>
+
+          <SortPhotos onAdd={addSorted} />
 
           <VisionExtras pins={pins} />
         </header>
