@@ -11,7 +11,11 @@
 
 import { fitWithin, isPhotoType, PHOTO_MAX_EDGE } from "./fileRefs";
 
-export async function preparePhoto(file: File, mimeType: string): Promise<Blob> {
+export async function preparePhoto(
+  file: File,
+  mimeType: string,
+  maxEdge = PHOTO_MAX_EDGE
+): Promise<Blob> {
   if (!isPhotoType(mimeType)) return file;
   if (typeof createImageBitmap === "undefined" || typeof document === "undefined") {
     return file;
@@ -20,7 +24,7 @@ export async function preparePhoto(file: File, mimeType: string): Promise<Blob> 
     // "from-image" applies the camera's rotation, which the canvas would
     // otherwise lose along with the metadata.
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const { width, height } = fitWithin(bitmap.width, bitmap.height, PHOTO_MAX_EDGE);
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, maxEdge);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;

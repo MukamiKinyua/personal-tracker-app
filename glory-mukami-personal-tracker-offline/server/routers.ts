@@ -1,9 +1,15 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { COOKIE_NAME } from "@shared/const";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { mongoReadiness } from "./mongo";
+import {
+  photoSortingConfigured,
+  suggestArea,
+  takeDailySlot,
+} from "./photoSorting";
 import {
   createSessionToken,
   googleConfigured,
@@ -457,6 +463,51 @@ export const appRouter = router({
           recordMongoJournalEvent(ctx.user.id, input)
         ),
     }),
+  }),
+  /** Vision Board photo sorting; see server/photoSorting.ts. */
+  vision: router({
+    sortStatus: protectedProcedure.query(() => ({
+      configured: photoSortingConfigured(),
+    })),
+    sortPhoto: protectedProcedure
+      .input(
+        z.object({
+          mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+          data: z.string().min(1).max(6_000_000).regex(/^[A-Za-z0-9+/]+=*$/),
+        })
+      )
+      .mutation(async ({ input }) => {
+        if (!photoSortingConfigured()) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Photo sorting isn't set up on this server yet.",
+          });
+        }
+        if (!takeDailySlot()) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Today's photo sorting limit is used up. Try again tomorrow.",
+          });
+        }
+        try {
+          const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
+          return { area: await suggestArea(client, input) };
+        } catch (error) {
+          // A picture the service cannot read is the user's to place by hand.
+          if (error instanceof Anthropic.BadRequestError) {
+            console.warn("[Vision] Picture not accepted:", error.message);
+            return { area: null };
+          }
+          console.error(
+            "[Vision] Sorting failed:",
+            error instanceof Error ? error.message : error
+          );
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Sorting didn't work just now. Try again later.",
+          });
+        }
+      }),
   }),
   /** Opt-in Google Calendar sync; see server/googleCalendar.ts. */
   calendar: router({
