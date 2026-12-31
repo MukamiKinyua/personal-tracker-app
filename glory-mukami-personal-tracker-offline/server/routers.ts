@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { ApiError, GoogleGenAI } from "@google/genai";
 import { COOKIE_NAME } from "@shared/const";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -490,18 +490,27 @@ export const appRouter = router({
           });
         }
         try {
-          const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
+          const client = new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY,
+            httpOptions: { timeout: 60_000 },
+          });
           return { area: await suggestArea(client, input) };
         } catch (error) {
+          const status = error instanceof ApiError ? error.status : undefined;
+          const message = error instanceof Error ? error.message : String(error);
           // A picture the service cannot read is the user's to place by hand.
-          if (error instanceof Anthropic.BadRequestError) {
-            console.warn("[Vision] Picture not accepted:", error.message);
+          // A bad key is also a 400, so the message has to be about the image.
+          if (status === 400 && /image/i.test(message)) {
+            console.warn("[Vision] Picture not accepted:", message);
             return { area: null };
           }
-          console.error(
-            "[Vision] Sorting failed:",
-            error instanceof Error ? error.message : error
-          );
+          console.error("[Vision] Sorting failed:", message);
+          if (status === 429) {
+            throw new TRPCError({
+              code: "TOO_MANY_REQUESTS",
+              message: "Google's free limit is reached for now. Try again later.",
+            });
+          }
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
             message: "Sorting didn't work just now. Try again later.",

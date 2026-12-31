@@ -1,8 +1,8 @@
 /**
- * Asks Claude which Vision Board area a picture belongs to. Nothing is stored:
+ * Asks Google's Gemini which Vision Board area a picture belongs to. Nothing is stored:
  * the picture is passed on and forgotten.
  */
-import type Anthropic from "@anthropic-ai/sdk";
+import type { GoogleGenAI } from "@google/genai";
 import { VISION_PARTS, VISION_AREAS } from "../client/src/lib/visionAreas";
 
 /** Any Google account can sign in, so spending is capped for the whole server. */
@@ -14,7 +14,7 @@ export type SortImage = {
 };
 
 export const photoSortingConfigured = () =>
-  Boolean(process.env.ANTHROPIC_API_KEY);
+  Boolean(process.env.GEMINI_API_KEY);
 
 let day = "";
 let used = 0;
@@ -44,48 +44,29 @@ The areas:
 ${AREA_GUIDE}`;
 
 export async function suggestArea(
-  client: Anthropic,
+  client: GoogleGenAI,
   image: SortImage
 ): Promise<string | null> {
-  const reply = await client.beta.messages.create({
-    model: "claude-opus-5-6",
-    max_tokens: 4000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: {
-      effort: "low",
-      format: {
-        type: "json_schema",
-        schema: {
-          type: "object",
-          properties: { area: { type: "string", enum: AREA_IDS } },
-          required: ["area"],
-          additionalProperties: false,
-        },
+  const reply = await client.models.generateContent({
+    // Changeable on the host in case Google retires or re-prices the model.
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    contents: [
+      { inlineData: { mimeType: image.mediaType, data: image.data } },
+      { text: PROMPT },
+    ],
+    config: {
+      responseMimeType: "application/json",
+      responseJsonSchema: {
+        type: "object",
+        properties: { area: { type: "string", enum: AREA_IDS } },
+        required: ["area"],
       },
     },
-    messages: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: image.mediaType,
-              data: image.data,
-            },
-          },
-          { type: "text", text: PROMPT },
-        ],
-      },
-    ],
   });
-  if (reply.stop_reason !== "end_turn") return null;
-  const text = reply.content.find(block => block.type === "text");
-  if (text?.type !== "text") return null;
+  // A blocked picture comes back with no candidate at all.
+  if (reply.candidates?.[0]?.finishReason !== "STOP" || !reply.text) return null;
   try {
-    const { area } = JSON.parse(text.text) as { area?: unknown };
+    const { area } = JSON.parse(reply.text) as { area?: unknown };
     return typeof area === "string" && AREA_IDS.includes(area) ? area : null;
   } catch {
     return null;

@@ -108,7 +108,7 @@ export function SortPhotos({
         <Wand2 size={18} /> Sort photos for me
       </button>
       <p className="vision-sort-note">
-        Each photo you choose here is sent to Anthropic's Claude to suggest its area. Nothing is saved until you add it.
+        Each photo you choose here is sent to Google's Gemini to suggest its area. On Google's free service they may use it to improve their products, and people may review it, so leave out faces, documents and anything private. Nothing is saved to your board until you add it.
       </p>
       <input
         ref={input}

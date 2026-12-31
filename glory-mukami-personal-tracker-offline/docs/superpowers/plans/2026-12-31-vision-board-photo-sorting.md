@@ -5,10 +5,10 @@
 **Spec:** `docs/superpowers/specs/2026-12-31-vision-board-photo-sorting-design.md`
 
 ## Constraints
-- Key only on the server: `ANTHROPIC_API_KEY`. Without it: "not set up".
+- Key only on the server: `GEMINI_API_KEY`. Without it: "not set up".
 - At most 30 photos per go; at most 200 a day across all accounts (any Google account can sign in).
 - Signed-in users only. The server keeps no picture. Nothing saved before "Add to board".
-- Model `claude-opus-5-6`, effort `low`, structured output limited to the 24 area ids.
+- Model `gemini-3.5-flash-lite` (override `GEMINI_MODEL`), JSON output limited to the 24 area ids.
 - The copy sent for sorting is at most 1024 px on its long edge, with camera metadata removed.
 
 ## Tasks
