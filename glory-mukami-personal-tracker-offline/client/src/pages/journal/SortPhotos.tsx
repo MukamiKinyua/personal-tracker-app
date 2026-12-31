@@ -136,11 +136,16 @@ export function SortPhotos({
                   <option value="">{item.waiting ? "Looking…" : "Choose an area"}</option>
                   {VISION_PARTS.map(part => (
                     <optgroup key={part.label} label={part.label}>
-                      {part.areas.map(area => (
+                      {part.areas.flatMap(area => [
                         <option key={area.id} value={area.id}>
                           {area.number}. {area.label}
-                        </option>
-                      ))}
+                        </option>,
+                        ...(area.parts ?? []).map(sub => (
+                          <option key={`${area.id}/${sub.id}`} value={`${area.id}/${sub.id}`}>
+                            {area.number}. {sub.label}
+                          </option>
+                        )),
+                      ])}
                     </optgroup>
                   ))}
                 </select>

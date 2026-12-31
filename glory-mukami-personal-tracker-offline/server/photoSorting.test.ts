@@ -21,10 +21,15 @@ describe("suggestArea", () => {
     expect(await suggestArea(client, image)).toBe("travel");
     expect(sent[0].model).toBe("gemini-3.5-flash-lite");
     expect(sent[0].config.responseMimeType).toBe("application/json");
-    expect(sent[0].config.responseJsonSchema.properties.area.enum).toHaveLength(24);
+    expect(sent[0].config.responseJsonSchema.properties.area.enum).toHaveLength(30);
     expect(sent[0].contents[0]).toEqual({
       inlineData: { mimeType: "image/jpeg", data: "AAAA" },
     });
+  });
+
+  it("can pick a part of Beauty", async () => {
+    const { client } = fake(answered('{"area":"beauty/hair"}'));
+    expect(await suggestArea(client, image)).toBe("beauty/hair");
   });
 
   it.each([

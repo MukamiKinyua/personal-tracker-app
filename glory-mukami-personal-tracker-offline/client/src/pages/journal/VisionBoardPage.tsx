@@ -8,7 +8,7 @@ import { isPhotoType, newFileId, resolveMimeType } from "@/lib/fileRefs";
 import { loadFileBlob, syncFiles } from "@/lib/fileSync";
 import { putLocalFile, removeLocalFile } from "@/lib/fileStore";
 import { preparePhoto, preparedPhotoIdentity } from "@/lib/photo";
-import { VISION_AREAS, VISION_PARTS, areaForConcept } from "@/lib/visionAreas";
+import { VISION_AREAS, VISION_PARTS, areaForConcept, splitPlace, type VisionArea } from "@/lib/visionAreas";
 import { useExtraScope } from "../../hooks/useExtraScope";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { JournalActions } from "./shared";
@@ -20,6 +20,8 @@ export type Pin = {
   id: string;
   /** The area id (older pins held a journal page name; mapped on load). */
   concept: string;
+  /** A group within the area, for areas that have them (Beauty). */
+  part?: string;
   fileId: string;
   name: string;
   mimeType: string;
@@ -96,12 +98,14 @@ export function Photo({ pin }: { pin: Pin }) {
 }
 
 /** Saves one picture on this device and returns the pin for it. */
-async function storePhoto(file: File, mimeType: string, concept: string): Promise<Pin> {
+async function storePhoto(file: File, mimeType: string, place: string): Promise<Pin> {
+  const { area: concept, part } = splitPlace(place);
   const prepared = await preparePhoto(file, mimeType);
   const identity = preparedPhotoIdentity(file, prepared, mimeType);
   const pin: Pin = {
     id: newFileId(),
     concept,
+    ...(part ? { part } : {}),
     fileId: newFileId(),
     name: identity.name,
     mimeType: identity.mimeType,
@@ -150,15 +154,15 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
   const checkInDue = !lastCheckIn || plusMonths(lastCheckIn.date, 1) <= today;
   const scored = Object.keys(areas.scores).length;
 
-  function pick(area: string) {
-    target.current = area;
+  function pick(place: string) {
+    target.current = place;
     input.current?.click();
   }
 
   async function add(files: FileList | null) {
-    const concept = target.current;
-    if (!files || !concept) return;
-    setBusy(concept);
+    const place = target.current;
+    if (!files || !place) return;
+    setBusy(place);
     const added: Pin[] = [];
     let skipped = 0;
     for (const file of Array.from(files)) {
@@ -168,7 +172,7 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
         continue;
       }
       try {
-        added.push(await storePhoto(file, mimeType, concept));
+        added.push(await storePhoto(file, mimeType, place));
       } catch {
         skipped += 1;
       }
@@ -250,6 +254,50 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const areaLabel = (id: string) => VISION_AREAS.find(a => a.id === id)?.label ?? id;
 
+  const prints = (area: VisionArea, list: Pin[], place: string) => (
+    <div className="vision-prints">
+                      {list.map((pin, index) => (
+                        <figure key={pin.id} className="vision-print" style={{ ["--tilt" as string]: `${pin.tilt}deg` }}>
+                          {index % 4 === 1 ? <span className="vision-pin" aria-hidden /> : null}
+                          <div className="vision-print-top">
+                            <span>{area.label}</span>
+                            <span>{new Date(pin.addedAt).getFullYear()}</span>
+                          </div>
+                          <div className="vision-photo">
+                            <Photo pin={pin} />
+                          </div>
+                          <input
+                            className="vision-caption"
+                            value={pin.caption}
+                            placeholder="write a caption…"
+                            aria-label="Caption"
+                            onChange={event => editPin(pin, { caption: event.target.value.slice(0, 80) })}
+                          />
+                          {area.parts ? (
+                            <select
+                              className="vision-move"
+                              aria-label="Move to a part"
+                              value={area.parts.some(sub => sub.id === pin.part) ? pin.part : ""}
+                              onChange={event => editPin(pin, { part: event.target.value || undefined })}
+                            >
+                              <option value="">Other</option>
+                              {area.parts.map(sub => (
+                                <option key={sub.id} value={sub.id}>{sub.label}</option>
+                              ))}
+                            </select>
+                          ) : null}
+                          <button type="button" className="vision-remove" aria-label="Remove photo" onClick={() => remove(pin)}>
+                            <X size={14} />
+                          </button>
+                        </figure>
+                      ))}
+                      <button type="button" className="vision-print vision-add" disabled={busy === place} onClick={() => pick(place)}>
+                        <ImagePlus size={28} />
+                        <span>{busy === place ? "Adding…" : "Add photos"}</span>
+                      </button>
+                    </div>
+  );
+
   return (
     <section className="vision-page" aria-labelledby="vision-title">
       <JournalActions onContents={onContents} onCover={onCover} />
@@ -320,34 +368,22 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
                     <h3>
                       {area.number}. {area.label}
                     </h3>
-                    <div className="vision-prints">
-                      {list.map((pin, index) => (
-                        <figure key={pin.id} className="vision-print" style={{ ["--tilt" as string]: `${pin.tilt}deg` }}>
-                          {index % 4 === 1 ? <span className="vision-pin" aria-hidden /> : null}
-                          <div className="vision-print-top">
-                            <span>{area.label}</span>
-                            <span>{new Date(pin.addedAt).getFullYear()}</span>
+                    {area.parts ? (
+                      <>
+                        {area.parts.map(sub => (
+                          <div key={sub.id} className="vision-subpart">
+                            <h4>{sub.label}</h4>
+                            {prints(area, list.filter(pin => pin.part === sub.id), `${area.id}/${sub.id}`)}
                           </div>
-                          <div className="vision-photo">
-                            <Photo pin={pin} />
-                          </div>
-                          <input
-                            className="vision-caption"
-                            value={pin.caption}
-                            placeholder="write a caption…"
-                            aria-label="Caption"
-                            onChange={event => editPin(pin, { caption: event.target.value.slice(0, 80) })}
-                          />
-                          <button type="button" className="vision-remove" aria-label="Remove photo" onClick={() => remove(pin)}>
-                            <X size={14} />
-                          </button>
-                        </figure>
-                      ))}
-                      <button type="button" className="vision-print vision-add" disabled={busy === area.id} onClick={() => pick(area.id)}>
-                        <ImagePlus size={28} />
-                        <span>{busy === area.id ? "Adding…" : "Add photos"}</span>
-                      </button>
-                    </div>
+                        ))}
+                        <div className="vision-subpart">
+                          <h4>Other</h4>
+                          {prints(area, list.filter(pin => !area.parts?.some(sub => sub.id === pin.part)), area.id)}
+                        </div>
+                      </>
+                    ) : (
+                      prints(area, list, area.id)
+                    )}
                   </section>
                 );
               })}

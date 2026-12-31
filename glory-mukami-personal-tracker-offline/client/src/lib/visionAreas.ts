@@ -4,7 +4,14 @@
  * report card.
  */
 
-export type VisionArea = { id: string; number: number; label: string; items: string[] };
+export type VisionArea = {
+  id: string;
+  number: number;
+  label: string;
+  items: string[];
+  /** Smaller groups of pictures within the area. */
+  parts?: Array<{ id: string; label: string }>;
+};
 export type VisionPart = { label: string; areas: VisionArea[] };
 
 export const VISION_PARTS: VisionPart[] = [
@@ -22,7 +29,7 @@ export const VISION_PARTS: VisionPart[] = [
     label: "Outer you",
     areas: [
       { id: "health", number: 6, label: "Physical health", items: ["Sleep and wake times", "Movement you enjoy, strength and flexibility", "Regular, nourishing meals and water", "Medical, dental and eye check-ups", "Rest days and screen breaks"] },
-      { id: "beauty", number: 7, label: "Beauty and grooming", items: ["Simple morning and night skincare, plus sunscreen", "Hair plan: styles, wash days, protective styles", "Nails, brows, lips and teeth", "Signature scent", "A monthly maintenance day and budget"] },
+      { id: "beauty", number: 7, label: "Beauty and grooming", parts: [{ id: "face", label: "Face" }, { id: "body", label: "Body" }, { id: "hair", label: "Hair" }, { id: "nails", label: "Nails" }, { id: "lips", label: "Lips and teeth" }, { id: "scent", label: "Scent" }], items: ["Simple morning and night skincare, plus sunscreen", "Hair plan: styles, wash days, protective styles", "Nails, brows, lips and teeth", "Signature scent", "A monthly maintenance day and budget"] },
       { id: "style", number: 8, label: "Style", items: ["3 words for your look", "Best colours and shapes", "Everyday, campus, interview, date and event outfits", "Good basics, shoes, bags and jewellery", "Tailoring, repairs and clearing out"] },
       { id: "presence", number: 9, label: "Presence", items: ["Posture, walk and eye contact", "Speaking pace and tone", "Remembering names", "Punctuality", "Table manners and being a good guest or host"] },
       { id: "communication", number: 10, label: "Communication", items: ["Listening without interrupting", "Saying no without a long essay", "Hard conversations", "Accepting compliments", "Texting and email habits", "Presenting and storytelling"] },
@@ -66,6 +73,17 @@ export const VISION_PARTS: VisionPart[] = [
 
 export const VISION_AREAS: VisionArea[] = VISION_PARTS.flatMap(part => part.areas);
 const AREA_IDS = new Set(VISION_AREAS.map(area => area.id));
+
+/** Everywhere a picture can go: each area, and "area/part" for its parts. */
+export const PLACE_IDS: string[] = VISION_AREAS.flatMap(area => [
+  area.id,
+  ...(area.parts ?? []).map(part => `${area.id}/${part.id}`),
+]);
+
+export function splitPlace(place: string): { area: string; part?: string } {
+  const [area, part] = place.split("/");
+  return part ? { area, part } : { area };
+}
 
 export const VISION_TRICKS: Array<[mistake: string, fix: string]> = [
   ["Only pretty pictures", "Add one action per picture"],
