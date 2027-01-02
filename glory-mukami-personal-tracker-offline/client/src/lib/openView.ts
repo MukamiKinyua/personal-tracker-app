@@ -31,5 +31,5 @@ const SCOPE_VIEW: Record<string, JournalView> = {
 };
 
 export function viewForScope(scope: string): string {
-  return SCOPE_VIEW[scope] ?? scope;
+  return Object.prototype.hasOwnProperty.call(SCOPE_VIEW, scope) ? SCOPE_VIEW[scope] : scope;
 }

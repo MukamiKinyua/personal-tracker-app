@@ -12,6 +12,7 @@ export const journalViews = [
   "goals",
   "visionBoard",
   "time",
+  "calendar",
   "finances",
   "documents",
   "security",

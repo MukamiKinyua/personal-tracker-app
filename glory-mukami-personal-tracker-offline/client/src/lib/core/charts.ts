@@ -84,7 +84,8 @@ export const TRACKER_CHARTS: TrackerChart[] = [
     title: "Sleep",
     form: "line",
     colorJob: "sequential",
-    unit: "minutes",
+    // The Insights series sums each night's `hours`, so the axis is hours.
+    unit: "hours",
     rationale: "Duration over time, one series, so a line with an area fill.",
   },
   {

@@ -1,0 +1,918 @@
+/*
+ * Styles for the list tools added on 25 Dec 2026:
+ * - the "See more" / "See less" row under long lists (useSeeMore in
+ *   pages/journal/shared.tsx);
+ * - the grocery run rows and the "In the basket" group (Nutrition);
+ * - the Completed group on Projects.
+ * Liquid glass only: dark glass fills, light hairline edges, no gradients.
+ */
+
+/* ---------- See more ---------------------------------------------------- */
+html body #root#root#root .journal-stage .see-more-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.25rem;
+}
+html body #root#root#root .journal-stage .see-more-row > button.see-more {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px !important;
+  padding: 0.35rem 1.1rem !important;
+  border: 1px solid rgba(255, 250, 242, 0.42) !important;
+  border-radius: 999px !important;
+  background: rgba(18, 8, 28, 0.5) !important;
+  color: #fffaf2 !important;
+  -webkit-text-fill-color: #fffaf2 !important;
+  font: 700 12px/1.2 "DM Sans", system-ui, sans-serif !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  cursor: pointer;
+}
+html body #root#root#root .journal-stage .see-more-row > button.see-more:hover {
+  background: rgba(18, 8, 28, 0.7) !important;
+  border-color: rgba(255, 250, 242, 0.65) !important;
+}
+html body #root#root#root .journal-stage .see-more-row > button.see-more.is-less {
+  border-color: rgba(255, 250, 242, 0.24) !important;
+  color: rgba(255, 250, 242, 0.85) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.85) !important;
+}
+html body #root#root#root .journal-stage .see-more-row > button.see-more:focus-visible {
+  outline: 2px solid #f4c35a !important;
+  outline-offset: 2px;
+}
+
+/* ---------- Grocery run ------------------------------------------------- */
+html body #root#root#root .journal-stage .grocery-plan .grocery-items {
+  display: grid !important;
+  gap: 0.45rem !important;
+  margin-top: 0.75rem;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article {
+  display: grid !important;
+  grid-template-columns: 32px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 0.75rem !important;
+  margin: 0 !important;
+  padding: 0.55rem 0.75rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  background: rgba(18, 8, 28, 0.42) !important;
+  opacity: 1 !important;
+}
+/* The tick: an empty ring until the item is in the basket. */
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > button.grocery-tick {
+  display: grid !important;
+  place-items: center;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid rgba(255, 250, 242, 0.75) !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: #fffaf2 !important;
+  -webkit-text-fill-color: #fffaf2 !important;
+  font: 800 14px/1 "DM Sans", system-ui, sans-serif !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > button.grocery-tick:hover {
+  border-color: #fffaf2 !important;
+  background: rgba(255, 250, 242, 0.1) !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article.is-done > button.grocery-tick {
+  border-color: #5f9e68 !important;
+  background: #5f9e68 !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > p {
+  display: grid !important;
+  gap: 0.15rem !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > p > b {
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+  color: #fffaf2 !important;
+  -webkit-text-fill-color: #fffaf2 !important;
+  overflow-wrap: anywhere;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > p > small {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  color: rgba(255, 250, 242, 0.78) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.78) !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article.is-done > p > b {
+  text-decoration: line-through;
+  color: rgba(255, 250, 242, 0.78) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.78) !important;
+}
+/* Remove: a pill sized to its word, in the shared rose outline. */
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > button.grocery-remove {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0.3rem 0.85rem !important;
+  border: 1px solid rgba(255, 201, 214, 0.45) !important;
+  border-radius: 999px !important;
+  background: rgba(18, 8, 28, 0.5) !important;
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+  font: 700 12px/1.2 "DM Sans", system-ui, sans-serif !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-items > article > button.grocery-remove:hover {
+  background: rgba(18, 8, 28, 0.72) !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-basket {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Projects: Completed group ----------------------------------- */
+html body #root#root#root .journal-stage .projects-list .projects-completed {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+html body #root#root#root .journal-stage .projects-list .projects-completed > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0 0.25rem;
+}
+html body #root#root#root .journal-stage .projects-list .projects-completed > div:first-child > span {
+  font: 800 10.5px/1.35 "DM Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fffaf2 !important;
+  -webkit-text-fill-color: #fffaf2 !important;
+}
+html body #root#root#root .journal-stage .projects-list .projects-completed > div:first-child > b {
+  font: 800 11px/1.35 "DM Sans", system-ui, sans-serif !important;
+  text-transform: uppercase;
+  color: #fffaf2 !important;
+  -webkit-text-fill-color: #fffaf2 !important;
+}
+html body #root#root#root .journal-stage .projects-list .projects-completed > article {
+  margin: 0 !important;
+}
+html body #root#root#root .journal-stage .projects-list article.is-complete > i {
+  background: #5f9e68 !important;
+}
+html body #root#root#root .journal-stage .projects-list article button.project-complete {
+  border-color: rgba(143, 214, 152, 0.6) !important;
+  color: #c9f0cf !important;
+  -webkit-text-fill-color: #c9f0cf !important;
+}
+
+/* Overrides for older page rules: ".grocery-plan button" pins every button
+   there to 32px wide, and ".projects-list > div" styles every direct div as
+   the list's capitalised header row. */
+html body #root#root#root .journal-stage .see-more-row > button.see-more.see-more {
+  width: auto !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+}
+html body #root#root#root .journal-stage .projects-list > .projects-completed.projects-completed {
+  display: grid !important;
+  grid-column: 1 / -1;
+  width: 100%;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+html body #root#root#root .journal-stage .projects-list > .see-more-row {
+  grid-column: 1 / -1;
+}
+html body #root#root#root .journal-stage.journal-stage .spread-page.spread-page .grocery-plan .grocery-items > article > button.grocery-remove.grocery-remove {
+  border: 1px solid rgba(255, 201, 214, 0.45) !important;
+  background: rgba(18, 8, 28, 0.5) !important;
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+html body #root#root#root .journal-stage .projects-list > .projects-completed.projects-completed {
+  justify-items: stretch !important;
+  align-items: stretch !important;
+}
+html body #root#root#root .journal-stage .projects-list > .projects-completed > :is(div, article) {
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box;
+}
+html body #root#root#root .journal-stage .projects-list > .projects-completed.projects-completed {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html body #root#root#root .journal-stage .grocery-plan .grocery-basket > .nutrition-section-heading > :is(span, b) {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+/* ---------- Digital life: seven-day chart -------------------------------- */
+/* Fills validated for dark surfaces (lightness band, CVD separation, 3:1). */
+html body #root#root#root .journal-stage .digital-week {
+  --dw-within: #8494ec;
+  --dw-over: #d4803c;
+  --dw-ink: #fffaf2;
+  --dw-muted: rgba(255, 250, 242, 0.72);
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.4rem 0 0.75rem;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 700 11px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--dw-muted) !important;
+  -webkit-text-fill-color: var(--dw-muted) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-legend i.is-within { background: var(--dw-within); }
+html body #root#root#root .journal-stage .digital-week .digital-week-legend i.is-over { background: var(--dw-over); }
+html body #root#root#root .journal-stage .digital-week .digital-week-legend i.is-goal {
+  height: 0;
+  border-top: 2px dashed var(--dw-ink);
+  border-radius: 0;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-right: 3.2rem;
+  border-bottom: 1px solid rgba(255, 250, 242, 0.25);
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed rgba(255, 250, 242, 0.85);
+  z-index: 1;
+  pointer-events: none;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-goal > span {
+  position: absolute;
+  right: 0;
+  top: -0.65rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(18, 8, 28, 0.85);
+  font: 800 10.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-value {
+  text-align: center;
+  font: 700 10.5px/1.2 "DM Sans", system-ui, sans-serif !important;
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-bar {
+  border-radius: 4px 4px 0 0;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-bar.is-within { background: var(--dw-within); }
+html body #root#root#root .journal-stage .digital-week .digital-week-bar.is-over { background: var(--dw-over); }
+html body #root#root#root .journal-stage .digital-week .digital-week-days {
+  display: flex;
+  gap: 8px;
+  padding-right: 3.2rem;
+  margin-top: 0.35rem;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-days > small {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font: 700 11px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--dw-muted) !important;
+  -webkit-text-fill-color: var(--dw-muted) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-days > small.is-today {
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-summary {
+  margin-top: 0.7rem !important;
+  font-size: 12px !important;
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps-title {
+  display: block;
+  margin-bottom: 0.5rem;
+  font: 800 10.5px/1.35 "DM Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 250, 242, 0.06);
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps li > .digital-week-app {
+  font: 700 12.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+  overflow-wrap: anywhere;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps li > .digital-week-min {
+  text-align: right;
+  font: 800 12.5px/1.3 "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--dw-ink) !important;
+  -webkit-text-fill-color: var(--dw-ink) !important;
+}
+html body #root#root#root .journal-stage .digital-week .digital-week-apps li > i {
+  grid-column: 1 / -1;
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dw-within);
+}
+
+/* ---------- Time: today as one timeline --------------------------------- */
+html body #root#root#root .journal-stage .day-timeline {
+  --tl-ink: #fffaf2;
+  --tl-muted: rgba(255, 250, 242, 0.74);
+  --tl-accent: #8494ec;
+  --tl-now: #f4c35a;
+  --tl-done: #5f9e68;
+}
+html body #root#root#root .journal-stage .day-timeline ol.timeline {
+  position: relative;
+  list-style: none;
+  margin: 0.9rem 0 0 !important;
+  padding: 0 !important;
+  display: grid;
+  gap: 0.5rem;
+}
+/* The rail runs between the time column and the cards. */
+html body #root#root#root .journal-stage .day-timeline ol.timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 61px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(255, 250, 242, 0.18);
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 26px;
+  align-items: stretch;
+}
+/* The dot on the rail for each item. */
+html body #root#root#root .journal-stage .day-timeline .timeline-item::before {
+  content: "";
+  position: absolute;
+  left: 56px;
+  top: 0.85rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tl-accent);
+  box-shadow: 0 0 0 3px rgba(18, 8, 28, 0.9);
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-item.is-free::before {
+  background: rgba(18, 8, 28, 0.9);
+  border: 2px solid rgba(255, 250, 242, 0.45);
+  box-sizing: border-box;
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-item.is-done::before { background: var(--tl-done); }
+html body #root#root#root .journal-stage .day-timeline .timeline-item.is-now::before { background: var(--tl-now); border: 0; }
+
+html body #root#root#root .journal-stage .day-timeline .timeline-time {
+  display: grid;
+  align-content: start;
+  justify-items: end;
+  gap: 0.15rem;
+  padding-top: 0.6rem;
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-time > b {
+  font: 800 12.5px/1.2 "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--tl-ink) !important;
+  -webkit-text-fill-color: var(--tl-ink) !important;
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-time > small {
+  font: 700 11px/1.2 "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--tl-muted) !important;
+  -webkit-text-fill-color: var(--tl-muted) !important;
+}
+
+html body #root#root#root .journal-stage .day-timeline .timeline-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem 0.6rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid var(--tl-accent);
+  border-radius: 12px;
+  background: rgba(18, 8, 28, 0.55);
+}
+html body #root#root#root .journal-stage .day-timeline .is-free .timeline-card {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  border: 1px dashed rgba(255, 250, 242, 0.32);
+  background: transparent;
+}
+html body #root#root#root .journal-stage .day-timeline .is-now .timeline-card {
+  border-color: rgba(244, 195, 90, 0.7);
+  border-left-color: var(--tl-now);
+}
+html body #root#root#root .journal-stage .day-timeline .is-done .timeline-card {
+  border-left-color: var(--tl-done);
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-copy > b {
+  font: 700 13px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--tl-ink) !important;
+  -webkit-text-fill-color: var(--tl-ink) !important;
+  overflow-wrap: anywhere;
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-copy > small {
+  font: 600 11px/1.35 "DM Sans", system-ui, sans-serif !important;
+  color: var(--tl-muted) !important;
+  -webkit-text-fill-color: var(--tl-muted) !important;
+}
+html body #root#root#root .journal-stage .day-timeline .is-free .timeline-copy > b {
+  font-size: 12px !important;
+  color: var(--tl-muted) !important;
+  -webkit-text-fill-color: var(--tl-muted) !important;
+}
+html body #root#root#root .journal-stage .day-timeline .is-done .timeline-copy > b {
+  text-decoration: line-through;
+  color: var(--tl-muted) !important;
+  -webkit-text-fill-color: var(--tl-muted) !important;
+}
+html body #root#root#root .journal-stage .day-timeline .is-past:not(.is-done) .timeline-copy > b {
+  color: rgba(255, 250, 242, 0.86) !important;
+  -webkit-text-fill-color: rgba(255, 250, 242, 0.86) !important;
+}
+html body #root#root#root .journal-stage .day-timeline .timeline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-actions > button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  padding: 0.3rem 0.85rem !important;
+  border: 1px solid rgba(255, 250, 242, 0.42) !important;
+  border-radius: 999px !important;
+  background: rgba(18, 8, 28, 0.5) !important;
+  color: var(--tl-ink) !important;
+  -webkit-text-fill-color: var(--tl-ink) !important;
+  font: 700 12px/1.2 "DM Sans", system-ui, sans-serif !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-actions > button:hover {
+  background: rgba(18, 8, 28, 0.72) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-actions > button.timeline-done[aria-pressed="false"] {
+  border-color: rgba(143, 214, 152, 0.6) !important;
+  color: #c9f0cf !important;
+  -webkit-text-fill-color: #c9f0cf !important;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-actions > button.timeline-remove {
+  border-color: rgba(255, 201, 214, 0.45) !important;
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+@media (max-width: 480px) {
+  html body #root#root#root .journal-stage .day-timeline .timeline-item {
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  html body #root#root#root .journal-stage .day-timeline ol.timeline::before { left: 52px; }
+  html body #root#root#root .journal-stage .day-timeline .timeline-item::before { left: 47px; }
+}
+
+/* ---------- Overrides that older rules were beating -------------------- */
+html body #root#root#root .journal-stage.journal-stage .digital-week .digital-week-apps {
+  display: block !important;
+  width: 100% !important;
+}
+html body #root#root#root .journal-stage.journal-stage .digital-week .digital-week-apps ul {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body #root#root#root .journal-stage.journal-stage .digital-week .digital-week-apps li,
+html body #root#root#root .journal-stage.journal-stage .digital-week .digital-week-apps li > * {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+/* Value labels sit above the goal line on a backing pill so it never strikes them. */
+html body #root#root#root .journal-stage.journal-stage .digital-week .digital-week-value {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(18, 8, 28, 0.92);
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-item > .timeline-card {
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-left: 3px solid var(--tl-accent) !important;
+  background: rgba(18, 8, 28, 0.55) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-item.is-done > .timeline-card {
+  border-left-color: var(--tl-done) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-item.is-now > .timeline-card {
+  border-color: rgba(244, 195, 90, 0.7) !important;
+  border-left-color: var(--tl-now) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .day-timeline .timeline-item.is-free > .timeline-card {
+  border: 1px dashed rgba(255, 250, 242, 0.34) !important;
+  background: transparent !important;
+}
+
+/* ---------- Finances: money history split into in and out -------------- */
+html body #root#root#root .journal-stage .finance-ledger {
+  --fl-ink: #fffaf2;
+  --fl-muted: rgba(255, 250, 242, 0.76);
+  --fl-in: #8fd698;
+  --fl-out: #ffb3c4;
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(18, 8, 28, 0.42);
+  text-transform: none;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-head > span:first-child {
+  font: 800 11px/1.3 "DM Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fl-ink) !important;
+  -webkit-text-fill-color: var(--fl-ink) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-head > b {
+  font: 700 12px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--fl-muted) !important;
+  -webkit-text-fill-color: var(--fl-muted) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid var(--fl-in);
+  border-radius: 14px;
+  background: rgba(18, 8, 28, 0.5);
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col.is-out { border-top-color: var(--fl-out); }
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col-head > span {
+  font: 800 11px/1.3 "DM Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fl-ink) !important;
+  -webkit-text-fill-color: var(--fl-ink) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col-head > b {
+  font: 800 15px/1.2 "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--fl-in) !important;
+  -webkit-text-fill-color: var(--fl-in) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .is-out .finance-ledger-col-head > b {
+  color: var(--fl-out) !important;
+  -webkit-text-fill-color: var(--fl-out) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col-head > small {
+  grid-column: 1 / -1;
+  font: 600 11px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--fl-muted) !important;
+  -webkit-text-fill-color: var(--fl-muted) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger ul {
+  list-style: none;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid;
+  gap: 0.45rem;
+}
+html body #root#root#root .journal-stage .finance-ledger li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.4rem 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 250, 242, 0.05);
+}
+html body #root#root#root .journal-stage .finance-ledger li.is-editing {
+  border-color: rgba(244, 195, 90, 0.7);
+}
+html body #root#root#root .journal-stage .finance-ledger li > p {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 !important;
+  min-width: 0;
+}
+html body #root#root#root .journal-stage .finance-ledger li > p > b {
+  font: 700 13px/1.3 "DM Sans", system-ui, sans-serif !important;
+  color: var(--fl-ink) !important;
+  -webkit-text-fill-color: var(--fl-ink) !important;
+  overflow-wrap: anywhere;
+}
+html body #root#root#root .journal-stage .finance-ledger li > p > small,
+html body #root#root#root .journal-stage .finance-ledger li > p > em {
+  font: 600 11px/1.35 "DM Sans", system-ui, sans-serif !important;
+  font-style: normal;
+  color: var(--fl-muted) !important;
+  -webkit-text-fill-color: var(--fl-muted) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger li > strong {
+  font: 800 13px/1.3 "DM Sans", system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--fl-in) !important;
+  -webkit-text-fill-color: var(--fl-in) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .is-out li > strong {
+  color: var(--fl-out) !important;
+  -webkit-text-fill-color: var(--fl-out) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+html body #root#root#root .journal-stage.journal-stage .finance-ledger button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  padding: 0.3rem 0.85rem !important;
+  border: 1px solid rgba(255, 250, 242, 0.42) !important;
+  border-radius: 999px !important;
+  background: rgba(18, 8, 28, 0.5) !important;
+  color: var(--fl-ink) !important;
+  -webkit-text-fill-color: var(--fl-ink) !important;
+  font: 700 12px/1.2 "DM Sans", system-ui, sans-serif !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+html body #root#root#root .journal-stage.journal-stage .finance-ledger button:hover:not(:disabled) {
+  background: rgba(18, 8, 28, 0.72) !important;
+}
+html body #root#root#root .journal-stage.journal-stage .finance-ledger button:disabled {
+  opacity: 0.55 !important;
+}
+html body #root#root#root .journal-stage.journal-stage .finance-ledger button.finance-ledger-remove {
+  border-color: rgba(255, 201, 214, 0.45) !important;
+  color: #ffc9d6 !important;
+  -webkit-text-fill-color: #ffc9d6 !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .finance-ledger-empty,
+html body #root#root#root .journal-stage .finance-ledger > small {
+  font: 600 12px/1.4 "DM Sans", system-ui, sans-serif !important;
+  color: var(--fl-muted) !important;
+  -webkit-text-fill-color: var(--fl-muted) !important;
+}
+html body #root#root#root .journal-stage .finance-ledger .see-more-row { margin-top: 0.1rem; }
+/* Side by side whenever the page is at least 440px wide; rows go compact to fit. */
+html body #root#root#root .journal-stage .finance-ledger { container-type: inline-size; container-name: ledger; }
+@container ledger (min-width: 440px) {
+  html body #root#root#root .journal-stage .finance-ledger .finance-ledger-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col { padding: 0.6rem; }
+  html body #root#root#root .journal-stage .finance-ledger .finance-ledger-col-head { grid-template-columns: minmax(0, 1fr); }
+  html body #root#root#root .journal-stage .finance-ledger li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+    padding: 0.55rem 0.6rem;
+  }
+  html body #root#root#root .journal-stage .finance-ledger li > strong { order: -1; justify-self: start; }
+  html body #root#root#root .journal-stage .finance-ledger li > p { order: -2; }
+  html body #root#root#root .journal-stage.journal-stage .finance-ledger .finance-ledger-actions button {
+    min-height: 32px !important;
+    padding: 0.25rem 0.75rem !important;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Notifications page: the real plan for the next 7 days. Same glass and
+   type as the sample cards beneath it, laid out as a time-ordered list. */
+html body #root#root#root .notification-schedule {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(18, 8, 28, 0.5);
+}
+html body #root#root#root .notification-schedule .notification-preview-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0;
+}
+html body #root#root#root .notification-schedule-note,
+html body #root#root#root .notification-schedule-empty {
+  margin: 0;
+  color: rgba(255, 250, 242, 0.82);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-shadow: none;
+}
+html body #root#root#root .notification-schedule-day {
+  display: grid;
+  gap: 0.35rem;
+}
+html body #root#root#root .notification-schedule-day h3 {
+  margin: 0.3rem 0 0;
+  color: #ffc0e0;
+  -webkit-text-fill-color: #ffc0e0;
+  font: 800 11px "DM Sans", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+html body #root#root#root .notification-schedule-day ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html body #root#root#root .notification-schedule-day li {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+}
+html body #root#root#root .notification-schedule-day time {
+  color: #fffaf2;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+html body #root#root#root .notification-schedule-day li > span {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+html body #root#root#root .notification-schedule-day li b {
+  overflow: hidden;
+  color: #fffaf2;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: none;
+}
+html body #root#root#root .notification-schedule-day li small {
+  color: rgba(255, 250, 242, 0.78);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-shadow: none;
+}
+html body #root#root#root .notification-schedule-day li em {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fffaf2;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: none;
+}
+@media (max-width: 520px) {
+  html body #root#root#root .notification-schedule-day li {
+    grid-template-columns: 50px minmax(0, 1fr);
+  }
+  html body #root#root#root .notification-schedule-day li em {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* Finance form: why a record was not saved. */
+html body #root#root#root .finance-form-error {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 192, 224, 0.6);
+  color: #ffd6ea;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: none;
+}

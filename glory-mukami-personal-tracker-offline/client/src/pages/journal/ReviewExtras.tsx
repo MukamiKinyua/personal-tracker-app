@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { useExtraScope } from "../../hooks/useExtraScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
+import { sumMoney } from "../../lib/financeTracker";
 import { useSavedScope } from "./FinanceExtras";
 
 type Range = { start: string; end: string };
@@ -59,7 +60,7 @@ function useNumbers() {
         ["Check-ins", moodCounts.size ? Array.from(moodCounts.entries()).map(([m, n]) => `${m} ${n}`).join(", ") : "None"],
         ["Reflections written", String(reflections.filter(x => inRange(x.date, r)).length)],
         ...(money.length
-          ? [["Money in / out", `${money.filter(e => e.direction === "in").reduce((n, e) => n + e.amount, 0).toFixed(2)} / ${money.filter(e => e.direction === "out").reduce((n, e) => n + e.amount, 0).toFixed(2)} ${finance?.currency ?? ""}`.trim()]]
+          ? [["Money in / out", `${sumMoney(money.filter(e => e.direction === "in").map(e => e.amount)).toFixed(2)} / ${sumMoney(money.filter(e => e.direction === "out").map(e => e.amount)).toFixed(2)} ${finance?.currency ?? ""}`.trim()]]
           : []),
       ] as Array<[string, string]>,
     };

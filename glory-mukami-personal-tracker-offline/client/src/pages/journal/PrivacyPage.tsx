@@ -11,7 +11,7 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { JournalActions } from "./shared";
 
 
-import { AppLockSettings } from "./PrivacyExtras";
+import { AppLockSettings, TextSizeSetting } from "./PrivacyExtras";
 export function PrivacyPage({
   onContents,
   onCover,
@@ -198,6 +198,7 @@ export function PrivacyPage({
           </small>
         </div>
         <AppLockSettings />
+        <TextSizeSetting />
         <section className="privacy-delete" aria-labelledby="privacy-delete-title">
           <div>
             <span id="privacy-delete-title">Delete your data</span>

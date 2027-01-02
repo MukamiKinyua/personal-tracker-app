@@ -9,6 +9,8 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { emptyIntegrationConsent, integrationConsentSummary, integrationOptions, toggleIntegrationConsent, type IntegrationConsent, type IntegrationKey } from "../../lib/integrationTracker";
 import { JournalActions, type View } from "./shared";
 import { GoogleCalendarCard } from "./GoogleCalendarCard";
+import { PhoneCalendarCard } from "./PhoneCalendarCard";
+import { HealthConnectCard } from "./HealthConnectCard";
 
 
 export function IntegrationsPage({
@@ -268,6 +270,9 @@ export function IntegrationsPage({
               </dl>
             </article>
           )}
+          {/* Works signed out too: the events then stay on the phone. */}
+          <PhoneCalendarCard />
+          <HealthConnectCard />
         </section>
         <section className="integration-boundary">
           <div>

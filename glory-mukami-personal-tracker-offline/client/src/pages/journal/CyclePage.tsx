@@ -250,6 +250,7 @@ export function CyclePage({
               <input
                 value={customTag}
                 onChange={event => setCustomTag(event.target.value)}
+                aria-label="Add a personal tag"
                 placeholder="Add a personal tag"
               />
               <button

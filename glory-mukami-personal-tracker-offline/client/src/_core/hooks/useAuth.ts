@@ -4,21 +4,45 @@ import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
 import { useCallback, useEffect, useMemo } from "react";
 
-const REMEMBERED_KEY = "tracker-user";
+type UseAuthOptions = {
+  redirectOnUnauthenticated?: boolean;
+  redirectPath?: string;
+};
 
-/** Who last signed in here, so the app still opens with no connection. */
-function remembered() {
+/**
+ * The last account the server confirmed on this device. Used only while the
+ * server cannot be reached, so a signed-in person who opens the app offline
+ * still sees their own journal (and their edits queue under their account)
+ * instead of an empty guest one. Cleared when the server says nobody is signed
+ * in, and on sign-out.
+ */
+const LAST_USER_KEY = "glory-personal-tracker:last-confirmed-user";
+const OTHER_BUILD_KEY = "tracker-user";
+
+function readLastUser<T>(): T | null {
   try {
-    return JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? "null");
+    // "tracker-user" is where another build of this app kept it.
+    const raw = localStorage.getItem(LAST_USER_KEY) ?? localStorage.getItem(OTHER_BUILD_KEY);
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
   }
 }
 
-type UseAuthOptions = {
-  redirectOnUnauthenticated?: boolean;
-  redirectPath?: string;
-};
+function writeLastUser(user: unknown): void {
+  try {
+    localStorage.removeItem(OTHER_BUILD_KEY);
+    if (user) localStorage.setItem(LAST_USER_KEY, JSON.stringify(user));
+    else localStorage.removeItem(LAST_USER_KEY);
+  } catch {
+    // Private mode: offline sign-in just isn't remembered.
+  }
+}
+
+/** True when the request never got an answer — offline or server down. */
+function isUnreachable(error: unknown): boolean {
+  return error instanceof TRPCClientError && !error.data;
+}
 
 export function useAuth(options?: UseAuthOptions) {
   // Login is started via startLogin() in the effect below, only when we actually
@@ -58,32 +82,44 @@ export function useAuth(options?: UseAuthOptions) {
         sessionStorage.removeItem("manus-cookie");
       } catch {}
       clearSessionToken();
-      localStorage.removeItem(REMEMBERED_KEY);
+      writeLastUser(null);
       utils.auth.me.setData(undefined, null);
       await utils.auth.me.invalidate();
     }
   }, [logoutMutation, utils]);
+
+  // A definite answer from the server (a user, or null for "nobody") is
+  // remembered; an unanswered request leaves the remembered account alone.
+  useEffect(() => {
+    if (meQuery.data !== undefined) writeLastUser(meQuery.data);
+  }, [meQuery.data]);
 
   const state = useMemo(() => {
     localStorage.setItem(
       "manus-runtime-user-info",
       JSON.stringify(meQuery.data)
     );
-    // No answer yet (offline, or the server is unreachable) is different from
-    // the server answering "nobody": only the latter signs this device out.
-    if (meQuery.data === null) localStorage.removeItem(REMEMBERED_KEY);
-    else if (meQuery.data) localStorage.setItem(REMEMBERED_KEY, JSON.stringify(meQuery.data));
-    const user =
-      meQuery.data === undefined ? (remembered() as typeof meQuery.data) : meQuery.data;
+    const offlineUser =
+      meQuery.data === undefined && isUnreachable(meQuery.error)
+        ? readLastUser<NonNullable<typeof meQuery.data>>()
+        : null;
+    const user = meQuery.data ?? offlineUser ?? null;
     return {
-      user: user ?? null,
-      loading: (meQuery.isLoading && !user) || logoutMutation.isPending,
+      user,
+      // Only the very first check counts as loading. React Query puts a query
+      // that has never had data back into "pending" on every refetch, and
+      // treating that as loading made the sign-in gate unmount the whole app,
+      // whose remount refetched again — a blank screen whenever offline.
+      loading:
+        (meQuery.isLoading && meQuery.errorUpdatedAt === 0) ||
+        logoutMutation.isPending,
       error: meQuery.error ?? logoutMutation.error ?? null,
       isAuthenticated: Boolean(user),
     };
   }, [
     meQuery.data,
     meQuery.error,
+    meQuery.errorUpdatedAt,
     meQuery.isLoading,
     logoutMutation.error,
     logoutMutation.isPending,
@@ -91,7 +127,7 @@ export function useAuth(options?: UseAuthOptions) {
 
   useEffect(() => {
     if (!redirectOnUnauthenticated) return;
-    if (meQuery.isLoading || logoutMutation.isPending) return;
+    if (state.loading) return;
     if (state.user) return;
     if (typeof window === "undefined") return;
     if (redirectPath && window.location.pathname === redirectPath) return;
@@ -105,8 +141,7 @@ export function useAuth(options?: UseAuthOptions) {
   }, [
     redirectOnUnauthenticated,
     redirectPath,
-    logoutMutation.isPending,
-    meQuery.isLoading,
+    state.loading,
     state.user,
   ]);
 

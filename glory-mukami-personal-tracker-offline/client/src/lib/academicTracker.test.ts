@@ -74,3 +74,17 @@ describe("academic planning helpers", () => {
     ).toBe(75);
   });
 });
+
+describe("QA 26 Dec: weighted standing", () => {
+  it("matches a hand calculation and ignores missing or non-numeric scores", async () => {
+    const { weightedStanding, standingDetail } = await import("./academicTracker");
+    const a = (id: string, weight: number, score: number | null) => ({ id, name: id, weight, score });
+    // (80*30 + 60*20) / 50 = 72
+    expect(weightedStanding([a("q", 30, 80), a("m", 20, 60), a("f", 50, null)])).toBe(72);
+    expect(weightedStanding([a("q", 30, 80), a("x", 20, Number.NaN)])).toBe(80);
+    expect(standingDetail([a("q", 30, 80), a("x", 20, Number.NaN)]).gradedWeight).toBe(30);
+    expect(weightedStanding([a("q", 0, 80)])).toBeNull();
+    // Order does not matter.
+    expect(weightedStanding([a("m", 20, 60), a("q", 30, 80)])).toBe(72);
+  });
+});

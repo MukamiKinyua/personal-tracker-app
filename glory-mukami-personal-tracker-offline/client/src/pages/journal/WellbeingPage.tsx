@@ -8,7 +8,7 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { moodContextOptions, moodPatternSummary, toggleMoodContext, type MoodEntry } from "../../lib/moodTracker";
 import { MoodSleepWeek, moodPrompt } from "./WellbeingExtras";
-import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext, pixelsProfiles } from "./shared";
+import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext, pixelsProfiles, useSeeMore } from "./shared";
 
 
 export function WellbeingPage({
@@ -104,6 +104,7 @@ export function WellbeingPage({
     setContexts(entry.contexts);
     setEditingId(entry.id);
   }
+  const entryList = useSeeMore(entries);
   return (
     <section
       className="journal-spread wellbeing-spread glass-scope"
@@ -264,6 +265,13 @@ export function WellbeingPage({
             <p>Save a few check-ins to see a simple count of your words here.</p>
           )}
         </section>
+        <section className="mood-year">
+          <div>
+            <span>Year in check-ins</span>
+            <b>Hover or focus a day to read its entry</b>
+          </div>
+          <PixelsGrid tracker="mood" describeDay={describeMoodDay} />
+        </section>
         <section className="wellbeing-history">
           <div>
             <span>Recent check-ins</span>
@@ -272,7 +280,7 @@ export function WellbeingPage({
           {entries.length === 0 ? (
             <small>Your private check-ins will appear here.</small>
           ) : (
-            entries.slice(0, 5).map(entry => (
+            entryList.visible.map(entry => (
               <article key={entry.id}>
                 <div>
                   <b>
@@ -309,13 +317,7 @@ export function WellbeingPage({
               </article>
             ))
           )}
-        </section>
-        <section className="mood-year">
-          <div>
-            <span>Year in check-ins</span>
-            <b>Hover or focus a day to read its entry</b>
-          </div>
-          <PixelsGrid tracker="mood" describeDay={describeMoodDay} />
+          {entryList.control}
         </section>
       </div>
     </section>

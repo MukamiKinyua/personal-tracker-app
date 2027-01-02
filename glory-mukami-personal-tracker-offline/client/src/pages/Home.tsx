@@ -1,3 +1,4 @@
+import { rememberView } from "@/lib/recentViews";
 import { onHorizontalSwipe } from "@/lib/swipe";
 import { useMongoJournalScope } from "@/hooks/useMongoJournalScope";
 import {
@@ -15,7 +16,8 @@ import { greetingFor } from "@/lib/core/today";
 import { TodayPanel } from "@/components/TodayPanel";
 import { usePublishUpcoming } from "@/hooks/usePublishUpcoming";
 import { useGoogleCalendarSync } from "@/hooks/useGoogleCalendarSync";
-import { onAppResume, takeWidgetLaunchTarget } from "@/lib/native";
+import { onAppResume, showWebNotification, takeWidgetLaunchTarget } from "@/lib/native";
+import { pushActiveHere } from "@/lib/webPush";
 import { publishNotificationSettings } from "@/lib/upcoming";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import type { AnyRecord } from "@/lib/core/recordStore";
@@ -38,6 +40,7 @@ import "../log-boxes.css";
 import "../liquid-glass.css";
 import "../standard-type.css";
 import "../contrast-fixes.css";
+import "../refine.css";
 import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, chapterViews, displayGroups, mergedPageFor } from "./journal/shared";
 
 // Each journal page is its own module, loaded the first time it is
@@ -46,6 +49,7 @@ const journalPageLoaders = {
   AchievementsPage: () => import("./journal/AchievementsPage"),
   AnalyticsPage: () => import("./journal/AnalyticsPage"),
   AnnualPortraitPage: () => import("./journal/AnnualPortraitPage"),
+  CalendarPage: () => import("./journal/CalendarPage"),
   CareerPage: () => import("./journal/CareerPage"),
   CertificationsPage: () => import("./journal/CertificationsPage"),
   CourseWorkspacePage: () => import("./journal/CourseWorkspacePage"),
@@ -160,6 +164,7 @@ const HobbiesPage = lazyJournalPage("HobbiesPage");
 const VisionBoardPage = lazyJournalPage("VisionBoardPage");
 const InsightsPage = lazyJournalPage("InsightsPage");
 const IntegrationsPage = lazyJournalPage("IntegrationsPage");
+const CalendarPage = lazyJournalPage("CalendarPage");
 const InternshipsPage = lazyJournalPage("InternshipsPage");
 const LearningWorkbenchPage = lazyJournalPage("LearningWorkbenchPage");
 const NotificationPreviewPage = lazyJournalPage("NotificationPreviewPage");
@@ -227,6 +232,7 @@ const viewTitles: Record<View, string> = {
   studySessions: "Study Sessions",
   goals: "Goals",
   time: "Time",
+  calendar: "Calendar",
   finances: "Finances",
   documents: "Documents",
   security: "Security",
@@ -883,6 +889,10 @@ export default function Home() {
   const [mobileContentsOpen, setMobileContentsOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [activePage, setActivePage] = useState<View>("overview");
+  // Pages visited, newest first, for search's "Recent" list.
+  useEffect(() => {
+    rememberView(view);
+  }, [view]);
   const [contentsPreferences, setContentsPreferences] = useState({
     expandedGroup: "Body",
     lastVisitedPage: "overview" as View,
@@ -1067,15 +1077,18 @@ export default function Home() {
         notificationPreviewMode,
         nextReminder
       );
+      // With push on for this device the server delivers it (even while
+      // closed); showing it here as well would make it arrive twice.
+      if (pushActiveHere()) return;
       if (
         typeof Notification !== "undefined" &&
         Notification.permission === "granted"
       ) {
-        try {
-          new Notification("Glory Mukami’s Personal Tracker", { body });
-        } catch {
-          setReminderNotice(body);
-        }
+        void showWebNotification("Glory Mukami’s Personal Tracker", body).then(
+          shown => {
+            if (!shown) setReminderNotice(body);
+          }
+        );
       } else {
         setReminderNotice(body);
       }
@@ -1118,7 +1131,9 @@ export default function Home() {
     const now = new Date();
     const record = {
       ...activity,
-      id: `${Date.now()}-${insightActivity.length}`,
+      // The random part keeps two activities logged in the same moment
+      // (one action can log more than one) from sharing an id.
+      id: `${Date.now()}-${insightActivity.length}-${Math.random().toString(36).slice(2, 8)}`,
       // A real instant, not "Sep 13": History sorts on it and every
       // reader formats it. recordedOn is the local calendar day the
       // period filters key on; the UTC day was a day early east of
@@ -1983,6 +1998,14 @@ export default function Home() {
             setLocalReminders={setLocalReminders}
             onContents={() => turnTo("contents", "backward")}
             onCover={() => turnTo("cover", "backward")}
+          />
+        );
+      case "calendar":
+        return (
+          <CalendarPage
+            onContents={() => turnTo("contents", "backward")}
+            onCover={() => turnTo("cover", "backward")}
+            onNavigate={destination => turnTo(destination as View)}
           />
         );
       case "integrations":

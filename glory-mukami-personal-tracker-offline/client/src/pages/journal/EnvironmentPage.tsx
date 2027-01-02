@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
 import { JournalActions } from "./shared";
-import { RoomsLastCleaned } from "./EnvironmentExtras";
+import { RoomLists, RoomsLastCleaned } from "./EnvironmentExtras";
 
 
 export function EnvironmentPage({
@@ -180,6 +180,7 @@ export function EnvironmentPage({
       </div>
       <div className="spread-page environment-page">
         <RoomsLastCleaned items={items} history={history} />
+        <RoomLists />
         <form className="environment-form" onSubmit={addItem}>
           <label>
             Care task

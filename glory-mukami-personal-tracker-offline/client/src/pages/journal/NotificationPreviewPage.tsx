@@ -6,6 +6,8 @@ import { isNative, notificationsPermitted, requestNotificationPermission } from 
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { JournalActions, type LocalReminder, type ReminderPreferences } from "./shared";
+import { NotificationSchedule } from "@/components/NotificationSchedule";
+import { PushNotificationsCard } from "@/components/PushNotificationsCard";
 
 
 export function NotificationPreviewPage({
@@ -132,18 +134,21 @@ export function NotificationPreviewPage({
         </p>
       </div>
       <div className="spread-page notifications-page">
+        <PushNotificationsCard />
+        <NotificationSchedule />
         <div className="notification-preview-title">
           <span>how a reminder would read</span>
           <b>Preview mode: {previewMode}</b>
         </div>
         <small className="notification-sample-note">
           Sample wording: these show how much each area would reveal on a lock
-          screen under the preview mode above. In the Android app, Assignment
-          and Document are live: they are scheduled with your phone from the
-          dates on those pages and arrive even when the app is closed (they
-          also respect the master switch and quiet hours in Settings). The
-          other areas are saved preferences only for now, and Period never
-          sends anything. Reminders you add further down always fire.
+          screen under the preview mode above. Assignment and Document are
+          live: they are planned from the dates on those pages, delivered by
+          the phone in the Android app (even when it is closed) and while the
+          app is open in a browser. They respect the master switch and quiet
+          hours in Settings. The other areas are saved preferences only for
+          now, and Period never sends anything. Reminders you add further down
+          always fire.
         </small>
         {reminders.map(([key, kind, detail]) => {
           const preference = preferences[key];
@@ -214,11 +219,10 @@ export function NotificationPreviewPage({
             <b>Best effort in this browser</b>
           </div>
           <p className="local-reminder-boundary">
-            These reminders are stored in this journal and checked while the
-            site can run. They can notify this browser when permission is
-            granted, but closing the browser or device may stop delivery. Native
-            home-screen widgets and guaranteed operating-system alarms are
-            outside the current web scope.
+            These reminders are stored in this journal. With "When the app is
+            closed" turned on for this device, they arrive even when the
+            tracker is closed. Otherwise they only appear while the site is
+            open.
           </p>
           <form className="local-reminder-form" onSubmit={saveLocalReminder}>
             <label>
@@ -397,10 +401,10 @@ export function NotificationPreviewPage({
           What is true today: the reminders you add above fire while this
           site is open in a tab, as a browser notification if you allowed it
           and as an in-page notice otherwise; one that falls due while the
-          tab is closed shows the next time it opens, marked late. The
-          per-area on/off and timing preferences are saved but do not yet
-          schedule anything from your pages’ dates. There is no
-          operating-system or background delivery.
+          tab is closed shows the next time it opens, marked late. In a
+          browser, Assignment and Document notices also show while the tab is
+          open. There is no background delivery in a browser; the Android app
+          has it.
         </small>
       </div>
     </section>

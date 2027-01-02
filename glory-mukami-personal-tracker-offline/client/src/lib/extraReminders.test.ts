@@ -80,3 +80,23 @@ describe("inQuietHours", () => {
     expect(inQuietHours("13:00", "", "")).toBe(false);
   });
 });
+
+describe("calendar events", () => {
+  it("plans a reminder for an event added on the Calendar page", async () => {
+    const { planExtraReminders } = await import("./extraReminders");
+    const now = new Date(2027, 0, 4, 8, 0);
+    const out = planExtraReminders(
+      {
+        calendarEvents: [
+          { id: "e1", title: "Dentist", date: "2027-01-04", allDay: false, start: "10:00", end: "10:30", location: "Town", repeat: "none", reminder: 30 },
+          { id: "e2", title: "Quiet", date: "2027-01-04", allDay: false, start: "11:00", end: "12:00", repeat: "none", reminder: null },
+        ],
+      },
+      now,
+      2
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ kind: "calendar", title: "Dentist", body: "10:00 · Town", refId: "e1" });
+    expect([out[0].at.getHours(), out[0].at.getMinutes()]).toEqual([9, 30]);
+  });
+});

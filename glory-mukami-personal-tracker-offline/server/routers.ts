@@ -5,10 +5,15 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { mongoReadiness } from "./mongo";
+import { deleteImports, importSummary, IMPORT_CATEGORIES, IMPORT_SOURCES, listImports, purgeImportsForOwner, upsertImports } from "./mongoImports";
+import { hasSubscription, plannedCount, purgePushForOwner, removeSubscription, replaceSchedule, saveSubscription } from "./mongoPush";
+import { pushConfigured, pushPublicKey, sendToOwner } from "./pushSender";
 import {
   photoSortingConfigured,
+  SORT_BATCH,
   suggestArea,
-  takeDailySlot,
+  suggestAreas,
+  takeDailySlots,
 } from "./photoSorting";
 import {
   createSessionToken,
@@ -21,6 +26,7 @@ import {
   enableTwoFactor,
   getUserById,
   replaceRecoveryCodes,
+  endSessionsBefore,
   type StoredUser,
 } from "./mongoUsers";
 import {
@@ -131,6 +137,43 @@ async function startSession(
     // reaching a server on another origin (the Android build).
     sessionToken: token,
   };
+}
+
+const sortImageSchema = z.object({
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  data: z.string().min(1).max(6_000_000).regex(/^[A-Za-z0-9+/]+=*$/),
+});
+
+function assertSortingReady(count: number) {
+  if (!photoSortingConfigured()) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Photo sorting isn't set up on this server yet." });
+  }
+  if (!takeDailySlots(count)) {
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Today's photo sorting limit is used up. Try again tomorrow." });
+  }
+}
+
+const geminiClient = () => new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { timeout: 60_000 } });
+
+/** A picture the service cannot read is the user's to place by hand. A bad key
+ * is also a 400, so the message has to be about the image. */
+function pictureRejected(error: unknown): boolean {
+  const status = error instanceof ApiError ? error.status : undefined;
+  const message = error instanceof Error ? error.message : String(error);
+  if (status === 400 && /image/i.test(message)) {
+    console.warn("[Vision] Picture not accepted:", message);
+    return true;
+  }
+  return false;
+}
+
+function sortingError(error: unknown): TRPCError {
+  const status = error instanceof ApiError ? error.status : undefined;
+  console.error("[Vision] Sorting failed:", error instanceof Error ? error.message : String(error));
+  if (status === 429) {
+    return new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Google's free limit is reached for now. Try again later." });
+  }
+  return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Sorting didn't work just now. Try again later." });
 }
 
 export const appRouter = router({
@@ -321,6 +364,8 @@ export const appRouter = router({
         await purgeDevices(ctx.user.id);
         // Photos and documents backed up to the account go with it.
         await purgeFilesForOwner(ctx.user.id);
+        await purgePushForOwner(ctx.user.id).catch(() => undefined);
+        await purgeImportsForOwner(ctx.user.id).catch(() => undefined);
         // A connected Google Calendar: remove its calendar, revoke access.
         await disconnectCalendar(ctx.user.id).catch(() => undefined);
         await deleteUser(ctx.user.id);
@@ -399,9 +444,23 @@ export const appRouter = router({
       .mutation(({ ctx, input }) =>
         renameDevice(ctx.user.id, input.deviceId, input.label)
       ),
+    /**
+     * Cuts a device off. Marking it revoked alone would leave its session
+     * working, so every session issued before now is ended too, and the
+     * device doing the revoking gets a fresh one in the same answer. Other
+     * devices the person still uses sign in again.
+     */
     revoke: protectedProcedure
       .input(z.object({ deviceId: z.string().min(1).max(100) }))
-      .mutation(({ ctx, input }) => revokeDevice(ctx.user.id, input.deviceId)),
+      .mutation(async ({ ctx, input }) => {
+        const revoked = await revokeDevice(ctx.user.id, input.deviceId);
+        if (!revoked) return { revoked: false as const };
+        await endSessionsBefore(ctx.user.id);
+        const user = await getUserById(ctx.user.id);
+        if (!user) return { revoked: true as const };
+        const session = await startSession(ctx, user);
+        return { revoked: true as const, sessionToken: session.sessionToken };
+      }),
     // The account-deletion path the privacy requirements ask for.
     purge: protectedProcedure
       .input(z.object({ confirm: z.literal("delete everything") }))
@@ -409,8 +468,160 @@ export const appRouter = router({
         const deleted = await purgeOwner(ctx.user.id);
         await purgeDevices(ctx.user.id);
         await purgeFilesForOwner(ctx.user.id);
+        await purgePushForOwner(ctx.user.id).catch(() => undefined);
+        await purgeImportsForOwner(ctx.user.id).catch(() => undefined);
         return { deleted };
       }),
+  }),
+  /**
+   * Web push, so a web app saved to an iPhone's Home Screen (and Chrome or
+   * Edge anywhere) gets reminders while closed. The device plans them; the
+   * server keeps time. See server/pushSender.ts for set-up.
+   */
+  push: router({
+    config: publicProcedure.query(() => ({
+      available: pushConfigured(),
+      publicKey: pushConfigured() ? pushPublicKey() : "",
+    })),
+    status: protectedProcedure
+      .input(z.object({ endpoint: z.string().url().max(1000) }))
+      .query(async ({ ctx, input }) => ({
+        subscribed: await hasSubscription(ctx.user.id, input.endpoint),
+        planned: await plannedCount(ctx.user.id),
+      })),
+    subscribe: protectedProcedure
+      .input(
+        z.object({
+          endpoint: z
+            .string()
+            .url()
+            .max(1000)
+            .refine(value => value.startsWith("https://"), "push endpoints are https"),
+          keys: z.object({
+            p256dh: z.string().min(1).max(200),
+            auth: z.string().min(1).max(100),
+          }),
+          label: z.string().trim().min(1).max(60),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        await saveSubscription(ctx.user.id, {
+          endpoint: input.endpoint,
+          p256dh: input.keys.p256dh,
+          auth: input.keys.auth,
+          label: input.label,
+        });
+        return { subscribed: true as const };
+      }),
+    unsubscribe: protectedProcedure
+      .input(z.object({ endpoint: z.string().url().max(1000) }))
+      .mutation(async ({ ctx, input }) => ({
+        removed: await removeSubscription(ctx.user.id, input.endpoint),
+      })),
+    schedule: protectedProcedure
+      .input(
+        z.object({
+          items: z
+            .array(
+              z.object({
+                key: z.string().min(1).max(160),
+                title: z.string().trim().min(1).max(120),
+                body: z.string().max(300),
+                at: z.string().datetime(),
+              })
+            )
+            .max(400),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        const now = Date.now();
+        // Only the near future: nothing in the past, nothing past 16 days.
+        const items = input.items
+          .map(item => ({ ...item, at: new Date(item.at) }))
+          .filter(
+            item =>
+              item.at.getTime() > now - 5 * 60_000 &&
+              item.at.getTime() < now + 16 * 86_400_000
+          );
+        return replaceSchedule(ctx.user.id, items);
+      }),
+    test: protectedProcedure.mutation(async ({ ctx }) =>
+      sendToOwner(ctx.user.id, {
+        title: "Notifications are on",
+        body: "Reminders will arrive here even when the tracker is closed.",
+        tag: "push-test",
+      })
+    ),
+  }),
+  /**
+   * Records read from a device or platform API (Android screen time, the
+   * phone's calendar, Health Connect). Each device uploads only what it read
+   * itself; every row keeps its source, device and external id, so repeat
+   * imports update in place. See server/mongoImports.ts.
+   */
+  imports: router({
+    upsert: protectedProcedure
+      .input(
+        z.object({
+          source: z.enum(IMPORT_SOURCES),
+          deviceId: z.string().min(1).max(100),
+          deviceName: z.string().trim().min(1).max(60),
+          items: z
+            .array(
+              z.object({
+                externalId: z.string().min(1).max(200),
+                category: z.enum(IMPORT_CATEGORIES),
+                start: z.string().datetime(),
+                end: z.string().datetime().nullable(),
+                day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+                timeZone: z.string().min(1).max(64),
+                value: z
+                  .record(z.string().max(40), z.union([z.string().max(300), z.number().finite(), z.boolean(), z.null()]))
+                  .refine(value => Object.keys(value).length <= 24, "too many fields"),
+              })
+            )
+            .max(1000),
+          replaceDays: z
+            .object({
+              category: z.enum(IMPORT_CATEGORIES),
+              days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(62),
+            })
+            .optional(),
+        })
+      )
+      .mutation(({ ctx, input }) =>
+        upsertImports({
+          ownerId: ctx.user.id,
+          source: input.source,
+          deviceId: input.deviceId,
+          deviceName: input.deviceName,
+          replaceDays: input.replaceDays,
+          items: input.items.map(item => ({
+            ...item,
+            start: new Date(item.start),
+            end: item.end ? new Date(item.end) : null,
+          })),
+        })
+      ),
+    list: protectedProcedure
+      .input(
+        z.object({
+          category: z.enum(IMPORT_CATEGORIES),
+          from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        })
+      )
+      .query(({ ctx, input }) => listImports(ctx.user.id, input)),
+    summary: protectedProcedure.query(({ ctx }) => importSummary(ctx.user.id)),
+    remove: protectedProcedure
+      .input(
+        z.object({
+          source: z.enum(IMPORT_SOURCES),
+          deviceId: z.string().min(1).max(100).optional(),
+          category: z.enum(IMPORT_CATEGORIES).optional(),
+        })
+      )
+      .mutation(async ({ ctx, input }) => ({ removed: await deleteImports(ctx.user.id, input) })),
   }),
   journal: router({
     connection: publicProcedure.query(async () => {
@@ -432,10 +643,15 @@ export const appRouter = router({
         ),
       upsert: protectedProcedure
         .input(
-          z.object({ scope: journalScopeSchema, payload: journalPayloadSchema })
+          z.object({
+            scope: journalScopeSchema,
+            payload: journalPayloadSchema,
+            // The stored version this device last saw; omitted by older clients.
+            baseVersion: z.number().int().min(0).optional(),
+          })
         )
         .mutation(({ ctx, input }) =>
-          upsertMongoJournalState(ctx.user.id, input.scope, input.payload)
+          upsertMongoJournalState(ctx.user.id, input.scope, input.payload, input.baseVersion)
         ),
     }),
     events: router({
@@ -470,51 +686,26 @@ export const appRouter = router({
       configured: photoSortingConfigured(),
     })),
     sortPhoto: protectedProcedure
-      .input(
-        z.object({
-          mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-          data: z.string().min(1).max(6_000_000).regex(/^[A-Za-z0-9+/]+=*$/),
-        })
-      )
+      .input(sortImageSchema)
       .mutation(async ({ input }) => {
-        if (!photoSortingConfigured()) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Photo sorting isn't set up on this server yet.",
-          });
-        }
-        if (!takeDailySlot()) {
-          throw new TRPCError({
-            code: "TOO_MANY_REQUESTS",
-            message: "Today's photo sorting limit is used up. Try again tomorrow.",
-          });
-        }
+        assertSortingReady(1);
         try {
-          const client = new GoogleGenAI({
-            apiKey: process.env.GEMINI_API_KEY,
-            httpOptions: { timeout: 60_000 },
-          });
-          return { area: await suggestArea(client, input) };
+          return { area: await suggestArea(geminiClient(), input) };
         } catch (error) {
-          const status = error instanceof ApiError ? error.status : undefined;
-          const message = error instanceof Error ? error.message : String(error);
-          // A picture the service cannot read is the user's to place by hand.
-          // A bad key is also a 400, so the message has to be about the image.
-          if (status === 400 && /image/i.test(message)) {
-            console.warn("[Vision] Picture not accepted:", message);
-            return { area: null };
-          }
-          console.error("[Vision] Sorting failed:", message);
-          if (status === 429) {
-            throw new TRPCError({
-              code: "TOO_MANY_REQUESTS",
-              message: "Google's free limit is reached for now. Try again later.",
-            });
-          }
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Sorting didn't work just now. Try again later.",
-          });
+          if (pictureRejected(error)) return { area: null };
+          throw sortingError(error);
+        }
+      }),
+    /** Up to ten pictures in one request, for choosing many at once. */
+    sortPhotos: protectedProcedure
+      .input(z.object({ photos: z.array(sortImageSchema).min(1).max(SORT_BATCH) }))
+      .mutation(async ({ input }) => {
+        assertSortingReady(input.photos.length);
+        try {
+          return { areas: await suggestAreas(geminiClient(), input.photos) };
+        } catch (error) {
+          if (pictureRejected(error)) return { areas: input.photos.map(() => null) };
+          throw sortingError(error);
         }
       }),
   }),

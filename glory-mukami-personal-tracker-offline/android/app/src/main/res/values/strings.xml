@@ -18,4 +18,7 @@
     <string name="widget_label_timer">Tracker: Timer</string>
     <string name="widget_label_sleep">Tracker: Sleep</string>
     <string name="widget_label_quickadd">Tracker: Quick add</string>
+    <string name="health_privacy_title">How this journal uses Health Connect</string>
+    <string name="health_privacy_body">The journal only reads the types you choose: steps and distance, sleep, exercise sessions and heart rate. It never writes to Health Connect.\n\nWhat it reads goes into your own journal: day totals for steps and heart rate, and the sleep and workout sessions your other apps recorded. They show on the Sleep page and in Workout Studio. Heart rate is not shown on the dashboard unless you choose it.\n\nWhen you are signed in, the readings are saved to your account so your other devices can show them. They are not shared with anyone and not used for advertising.\n\nYou can take any permission back in Health Connect at any time. To remove what was already read, choose Disconnect and delete on the Integrations page.</string>
+    <string name="health_privacy_open">Open the journal</string>
 </resources>

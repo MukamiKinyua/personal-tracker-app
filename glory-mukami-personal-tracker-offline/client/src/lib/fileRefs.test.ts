@@ -57,3 +57,13 @@ describe("formatBytes", () => {
     expect(formatBytes(3 * 1024 * 1024)).toBe("3.0 MB");
   });
 });
+
+describe("resolveMimeType with unusual extensions", () => {
+  it("always returns a string, even for names like a.constructor", async () => {
+    const { resolveMimeType, fileProblem } = await import("./fileRefs");
+    for (const name of ["a.constructor", "a.__proto__", "a.toString", "a.hasOwnProperty"]) {
+      expect(typeof resolveMimeType(name, "")).toBe("string");
+      expect(fileProblem({ name, size: 10, type: "" })).toMatch(/not supported/);
+    }
+  });
+});

@@ -126,11 +126,38 @@ describe("journal router", () => {
       42,
       "journal-shell"
     );
+    // No baseVersion from the client means an unconditional save.
     expect(mongoJournalMocks.upsertMongoJournalState).toHaveBeenCalledWith(
       42,
       "journal-shell",
-      { privateMode: true }
+      { privateMode: true },
+      undefined
     );
+  });
+
+  it("passes the version the client last saw through to the store", async () => {
+    mongoJournalMocks.upsertMongoJournalState.mockResolvedValue({
+      ownerId: 42,
+      scope: "finances",
+      payload: {},
+      version: 4,
+      conflict: false,
+    });
+    const caller = appRouter.createCaller(authenticatedContext());
+    await caller.journal.state.upsert({
+      scope: "finances",
+      payload: {},
+      baseVersion: 3,
+    });
+    expect(mongoJournalMocks.upsertMongoJournalState).toHaveBeenLastCalledWith(
+      42,
+      "finances",
+      {},
+      3
+    );
+    await expect(
+      caller.journal.state.upsert({ scope: "finances", payload: {}, baseVersion: -1 })
+    ).rejects.toThrow();
   });
 
   it("records only a factual, bounded event payload for the authenticated owner", async () => {

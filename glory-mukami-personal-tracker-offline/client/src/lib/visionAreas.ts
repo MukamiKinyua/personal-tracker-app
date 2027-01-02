@@ -85,15 +85,6 @@ export function splitPlace(place: string): { area: string; part?: string } {
   return part ? { area, part } : { area };
 }
 
-export const VISION_TRICKS: Array<[mistake: string, fix: string]> = [
-  ["Only pretty pictures", "Add one action per picture"],
-  ["Copying a Pinterest girl", "Ask whether you'd want it in secret"],
-  ["Changing all 24 at once", "Pick 3, review every 3 months"],
-  ["Goals you can't control (\"get hired\")", "Use actions (\"apply to 2 a week\")"],
-  ["Only things to buy", "Balance having, doing and being"],
-  ["Making it, then forgetting it", "Phone wallpaper and a monthly check-in"],
-];
-
 /**
  * Pictures pinned under the old board (one section per journal page) move to
  * the nearest area, so nothing anyone pinned disappears.
@@ -141,5 +132,7 @@ const FROM_OLD_VIEW: Record<string, string> = {
 
 export function areaForConcept(concept: string): string {
   if (AREA_IDS.has(concept)) return concept;
-  return FROM_OLD_VIEW[concept] ?? "identity";
+  // Own keys only: "constructor" or "__proto__" in saved data must not
+  // resolve to something from Object.prototype.
+  return Object.prototype.hasOwnProperty.call(FROM_OLD_VIEW, concept) ? FROM_OLD_VIEW[concept] : "identity";
 }

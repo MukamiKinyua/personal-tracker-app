@@ -57,3 +57,14 @@ describe("goalTracker", () => {
     expect(reviewGoals(goals).map(goal => goal.id)).toEqual(["b", "c"]);
   });
 });
+
+describe("QA 26 Dec: goal progress edge cases", () => {
+  it("never returns NaN and clamps manual progress", async () => {
+    const { factualGoalProgress } = await import("./goalTracker");
+    expect(factualGoalProgress([], Number.NaN)).toBe(0);
+    expect(factualGoalProgress([], "" as unknown as number)).toBe(0);
+    expect(factualGoalProgress([], 140)).toBe(100);
+    expect(factualGoalProgress([], -5)).toBe(0);
+    expect(factualGoalProgress([{ id: "a", title: "a", done: true }, { id: "b", title: "b", done: false }, { id: "c", title: "c", done: false }], 90)).toBe(33);
+  });
+});

@@ -8,6 +8,11 @@
  * The one hard rule is that blocks may not overlap. A plan that quietly
  * double-books an hour is worse than no plan, because it looks feasible when
  * it is not — so a clash is refused and says what it collided with.
+ *
+ * Shown as one timeline, in time order: every block appears once, with its
+ * start and end beside it, and the open time between blocks appears as its
+ * own "Free" row that can be planned in one tap. (The earlier hour grid drew
+ * a block again on each hour it covered, which read as duplicates.)
  */
 
 import { useRecordStore } from "@/contexts/RecordStoreContext";
@@ -15,16 +20,32 @@ import {
   addBlock,
   blockMinutes,
   blocksForDay,
-  DEFAULT_DAY_END,
-  DEFAULT_DAY_START,
   emptyPlanMessage,
   freeSlots,
-  hourGrid,
   overcommittedNote,
   planSummary,
+  toMinutes,
+  toTime,
   type PlanBlock,
 } from "@/lib/core/dayPlanner";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+type Slot = { start: string; end: string; minutes: number };
+type TimelineItem =
+  | { kind: "block"; at: number; block: PlanBlock }
+  | { kind: "free"; at: number; slot: Slot };
+
+function formatLength(minutes: number) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+function minutesNow() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
 
 export function DayPlanner() {
   const journal = useRecordStore();
@@ -33,6 +54,14 @@ export function DayPlanner() {
   const [start, setStart] = useState("09:00");
   const [end, setEnd] = useState("10:00");
   const [error, setError] = useState<string>();
+  const [now, setNow] = useState(minutesNow);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  // Keeps "now" and "past" honest while the page stays open.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(minutesNow()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const blocks: PlanBlock[] = journal.inScope("plan").map(record => ({
     id: record.id,
@@ -44,14 +73,21 @@ export function DayPlanner() {
   }));
 
   const today = blocksForDay(blocks, journal.today);
-  const rows = hourGrid({ blocks, day: journal.today });
   const free = freeSlots({ blocks, day: journal.today });
   const summary = planSummary({ blocks, day: journal.today });
   const crowded = overcommittedNote(summary);
 
+  const timeline: TimelineItem[] = [
+    ...today.map(block => ({ kind: "block" as const, at: toMinutes(block.start), block })),
+    ...free.map(slot => ({ kind: "free" as const, at: toMinutes(slot.start), slot })),
+  ].sort((a, b) => a.at - b.at);
+
   function add() {
     const trimmed = title.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      titleRef.current?.focus();
+      return;
+    }
 
     const candidate: PlanBlock = {
       id: "pending",
@@ -79,21 +115,33 @@ export function DayPlanner() {
     setError(undefined);
   }
 
+  /** Fills the form with a free slot (up to an hour of it) and moves focus there. */
+  function planSlot(slot: Slot) {
+    const from = toMinutes(slot.start);
+    setStart(slot.start);
+    setEnd(toTime(Math.min(from + 60, toMinutes(slot.end))));
+    setError(undefined);
+    titleRef.current?.focus();
+    titleRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   return (
-    <div className="day-planner">
+    <div className="day-planner day-timeline">
       <div className="planner-heading">
         <b>Today, hour by hour</b>
         <small>
           {summary.blocks === 0
             ? emptyPlanMessage()
-            : `${Math.round(summary.plannedMinutes / 60)}h planned · ${Math.round(summary.freeMinutes / 60)}h free`}
+            : `${formatLength(summary.plannedMinutes)} planned · ${formatLength(summary.freeMinutes)} free`}
         </small>
       </div>
 
       <div className="planner-add">
         <input
+          ref={titleRef}
           value={title}
-          placeholder="What is this hour for?"
+          aria-label="What this time is for"
+          placeholder="What is this time for?"
           onChange={event => setTitle(event.target.value)}
           onKeyDown={event => {
             if (event.key === "Enter") add();
@@ -122,73 +170,104 @@ export function DayPlanner() {
         </p>
       ) : null}
 
-      <div className="planner-grid">
-        {rows
-          .filter(
-            row => row.hour >= DEFAULT_DAY_START && row.hour <= DEFAULT_DAY_END
-          )
-          .map(row => (
-            <div key={row.hour} className="planner-row">
-              <span className="planner-hour">{row.label}</span>
-              <div className="planner-blocks">
-                {row.blocks.map(block => (
-                  /*
-                   * A block appears on every hour it covers, so the middle of a
-                   * long one does not read as free. Only the first row carries
-                   * its controls, so they are not repeated down the column.
-                   */
-                  <article
-                    key={block.id}
-                    className={block.done ? "is-done" : ""}
-                  >
-                    <span>{block.title}</span>
-                    {Number(block.start.slice(0, 2)) === row.hour ? (
-                      <>
-                        <small>
-                          {block.start}–{block.end} · {blockMinutes(block)} min
-                        </small>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            journal.edit(
-                              block.id,
-                              { ...block, done: !block.done },
-                              block.done ? "Reopened" : "Done"
-                            )
-                          }
-                        >
-                          {block.done ? "Undo" : "Done"}
+      {summary.blocks === 0 ? null : (
+        <ol className="timeline" aria-label="Today in time order">
+          {timeline.map(item => {
+            if (item.kind === "free") {
+              const { slot } = item;
+              const from = toMinutes(slot.start);
+              const to = toMinutes(slot.end);
+              const isNow = now >= from && now < to;
+              const isPast = to <= now;
+              return (
+                <li
+                  key={`free-${slot.start}`}
+                  className={["timeline-item", "is-free", isNow && "is-now", isPast && "is-past"]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <span className="timeline-time">
+                    <b>{slot.start}</b>
+                    <small>{slot.end}</small>
+                  </span>
+                  <div className="timeline-card">
+                    <div className="timeline-copy">
+                      <b>{isNow ? "Free now" : "Free"}</b>
+                      <small>{formatLength(slot.minutes)} open</small>
+                    </div>
+                    {isPast ? null : (
+                      <div className="timeline-actions">
+                        <button type="button" onClick={() => planSlot(slot)}>
+                          Plan this
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            journal.remove(block.id, `Removed ${block.title}`)
-                          }
-                          aria-label={`Remove ${block.title}`}
-                        >
-                          ×
-                        </button>
-                      </>
-                    ) : null}
-                  </article>
-                ))}
-              </div>
-            </div>
-          ))}
-      </div>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            }
+            const { block } = item;
+            const from = toMinutes(block.start);
+            const to = toMinutes(block.end);
+            const isNow = now >= from && now < to;
+            const isPast = to <= now;
+            return (
+              <li
+                key={block.id}
+                className={[
+                  "timeline-item",
+                  "is-block",
+                  block.done && "is-done",
+                  isNow && "is-now",
+                  isPast && !block.done && "is-past",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                <span className="timeline-time">
+                  <b>{block.start}</b>
+                  <small>{block.end}</small>
+                </span>
+                <div className="timeline-card">
+                  <div className="timeline-copy">
+                    <b>{block.title}</b>
+                    <small>
+                      {formatLength(blockMinutes(block))}
+                      {block.done ? " · done" : isNow ? " · happening now" : ""}
+                    </small>
+                  </div>
+                  <div className="timeline-actions">
+                    <button
+                      type="button"
+                      className="timeline-done"
+                      aria-pressed={Boolean(block.done)}
+                      onClick={() =>
+                        journal.edit(
+                          block.id,
+                          { ...block, done: !block.done },
+                          block.done ? "Reopened" : "Done"
+                        )
+                      }
+                    >
+                      {block.done ? "Reopen" : "Done"}
+                    </button>
+                    <button
+                      type="button"
+                      className="timeline-remove"
+                      onClick={() => journal.remove(block.id, `Removed ${block.title}`)}
+                      aria-label={`Remove ${block.title}`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
       {crowded ? <p className="planner-note">{crowded}</p> : null}
-
-      {free.length > 0 && summary.blocks > 0 ? (
-        <p className="planner-note">
-          Still open:{" "}
-          {free
-            .slice(0, 3)
-            .map(slot => `${slot.start}–${slot.end}`)
-            .join(", ")}
-          .
-        </p>
-      ) : null}
     </div>
   );
 }

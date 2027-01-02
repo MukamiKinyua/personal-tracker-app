@@ -117,7 +117,3 @@ export type RecordUndoPayload =
       period?: { start: string; end?: string };
       revision: number;
     };
-
-export function undoToastLabel(action: UndoAction): string {
-  return `${action.label} — undo?`;
-}

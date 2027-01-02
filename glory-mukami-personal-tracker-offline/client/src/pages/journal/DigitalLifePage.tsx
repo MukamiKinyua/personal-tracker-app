@@ -10,6 +10,7 @@ import { JournalActions } from "./shared";
 
 
 import { DigitalWeekChart } from "./DigitalExtras";
+import { ScreenTimeCard } from "@/components/ScreenTimeCard";
 
 export function DigitalLifePage({
   onContents,
@@ -429,6 +430,7 @@ export function DigitalLifePage({
           )}
         </section>
         <DigitalWeekChart entries={entries} goal={goal} />
+        <ScreenTimeCard goalMinutes={goal} />
         <section className="digital-week">
           <div>
             <span>Last 7 days, factually</span>

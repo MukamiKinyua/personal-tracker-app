@@ -28,11 +28,13 @@ const user = {
 
 describe("the session", () => {
   it("round-trips the account it was minted for", async () => {
+    const before = Math.floor(Date.now() / 1000) * 1000;
     const token = await auth.createSessionToken(user);
-    expect(await auth.readSessionToken(token)).toEqual({
-      userId: 42,
-      openId: "google:1234567890",
-    });
+    const claims = await auth.readSessionToken(token);
+    expect(claims).toMatchObject({ userId: 42, openId: "google:1234567890" });
+    // The issue time is carried so a revoke can end older sessions.
+    expect(claims!.issuedAtMs).toBeGreaterThanOrEqual(before);
+    expect(claims!.issuedAtMs).toBeLessThanOrEqual(Date.now());
   });
 
   it("refuses a tampered token rather than trusting it", async () => {
@@ -154,5 +156,19 @@ describe("google configuration", () => {
 
     // Correct claims are not enough; the signature must be Google's.
     await expect(auth.verifyGoogleIdToken(forged)).rejects.toThrow();
+  });
+
+  it("answers a malformed or forged sign-in with 401, not a server error", async () => {
+    process.env.GOOGLE_CLIENT_ID = "example.apps.googleusercontent.com";
+    await expect(auth.signInWithGoogle("abc.def.ghi")).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      message: "That Google sign-in could not be verified.",
+    });
+  });
+
+  it("still reports a server that is not set up as a server problem", async () => {
+    delete process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_ID_ANDROID;
+    await expect(auth.signInWithGoogle("abc.def.ghi")).rejects.toThrow(/not configured/i);
   });
 });

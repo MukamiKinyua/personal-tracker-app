@@ -1,5 +1,6 @@
 // Split out of pages/Home.tsx so this page loads only when it is opened.
 import { useContext, useEffect, useRef, useState } from "react";
+import { MeasuredActivityCard } from "@/components/MeasuredHealth";
 import { CircleCheck, Play, TimerReset } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WorkoutStudio } from "@/components/WorkoutStudio";
@@ -1332,6 +1333,7 @@ export function WorkoutPage({
             </div>
           )}
         </div>
+        <MeasuredActivityCard />
       </div>
     </section>
   );

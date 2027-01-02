@@ -31,7 +31,10 @@ function label(days: number) {
   return `In ${days} days`;
 }
 
-export function DashboardComingUp({ onOpen }: { onOpen: (view: JournalView) => void }) {
+/** Layout attributes the dashboard sets on each card (order, width, folded). */
+export type CardAttrs = { [attr: `data-${string}`]: string | undefined };
+
+export function DashboardComingUp({ onOpen, ...cardAttrs }: { onOpen: (view: JournalView) => void } & CardAttrs) {
   const finances = useSavedScope<{ entries?: CashFlowEntry[]; currency?: string }>("finances");
   const people = useSavedScope<{ birthdays?: Birthday[] }>("people-extras");
   const documents = useSavedScope<{ records?: Array<{ id: string; title: string; reviewDate: string; state: string }> }>("documents");
@@ -73,7 +76,7 @@ export function DashboardComingUp({ onOpen }: { onOpen: (view: JournalView) => v
 
   if (!rows.length) return null;
   return (
-    <section className="ld-cell ld-glass ld-span-4" aria-label="Coming up">
+    <section className="ld-cell ld-glass ld-span-4" aria-label="Coming up" {...cardAttrs}>
       <div className="ld-cell-head"><span className="ld-label">coming up</span></div>
       <div className="ld-attention">
         {rows.slice(0, 6).map(r => (

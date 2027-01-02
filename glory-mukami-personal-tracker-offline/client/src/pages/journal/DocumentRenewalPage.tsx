@@ -405,6 +405,7 @@ export function DocumentRenewalPage({
               onChange={event =>
                 setDraft(current => ({ ...current, title: event.target.value }))
               }
+              aria-label="Document label"
               placeholder="Document label, e.g. passport or student card"
             />
             <div className="document-renewal-core">
@@ -477,6 +478,7 @@ export function DocumentRenewalPage({
                   nextAction: event.target.value,
                 }))
               }
+              aria-label="Smallest next action"
               placeholder="Smallest next action, optional"
             />
             <input
@@ -484,6 +486,7 @@ export function DocumentRenewalPage({
               onChange={event =>
                 setDraft(current => ({ ...current, note: event.target.value }))
               }
+              aria-label="Renewal note"
               placeholder="Optional renewal note"
             />
             <label>

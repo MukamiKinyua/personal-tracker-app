@@ -6,6 +6,15 @@ import { readSessionToken } from "../googleAuth";
 import { getUserById, type StoredUser } from "../mongoUsers";
 import { sdk } from "./sdk";
 
+/** A valid session whose account could not be looked up (database down). */
+export class AccountLookupUnavailable extends Error {
+  constructor(cause: unknown) {
+    super("The account could not be checked right now.");
+    this.name = "AccountLookupUnavailable";
+    this.cause = cause;
+  }
+}
+
 /**
  * Presents a Mongo-stored account in the shape the rest of the server already
  * expects, so a Google session and a Manus session are indistinguishable to
@@ -56,10 +65,19 @@ async function userFromSession(
   const claims = await readSessionToken(raw);
   if (!claims) return null;
 
-  const stored = await getUserById(claims.userId);
+  let stored: StoredUser | null;
+  try {
+    stored = await getUserById(claims.userId);
+  } catch (error) {
+    // The session itself is valid; the database could not be asked about
+    // it. That is "try again", not "you are signed out".
+    throw new AccountLookupUnavailable(error);
+  }
   // A session naming an account that no longer exists is signed out, not an
   // error — this is the path a deleted account takes.
   if (!stored || stored.openId !== claims.openId) return null;
+  // Revoking a device signs out every session issued before the revoke.
+  if (stored.sessionsValidAfter && claims.issuedAtMs < new Date(stored.sessionsValidAfter).getTime()) return null;
 
   return asUser(stored);
 }
@@ -74,7 +92,8 @@ export async function authenticateUser(
   try {
     const own = await userFromSession(req);
     if (own) return own;
-  } catch {
+  } catch (error) {
+    if (error instanceof AccountLookupUnavailable) throw error;
     // Fall through to the Manus session.
   }
   try {
@@ -88,7 +107,7 @@ export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
   user: User | null;
-  /** A session was presented but the account could not be looked up. */
+  /** Set when a valid session could not be checked because the database is down. */
   authUnavailable?: boolean;
 };
 
@@ -102,13 +121,12 @@ export async function createContext(
   // needs no external service, and it is cheap to check.
   try {
     user = await userFromSession(opts.req);
-  } catch {
-    // Only reached when the database lookup fails for a valid session.
+  } catch (error) {
     user = null;
-    authUnavailable = true;
+    authUnavailable = error instanceof AccountLookupUnavailable;
   }
 
-  if (!user) {
+  if (!user && !authUnavailable) {
     try {
       user = await sdk.authenticateRequest(opts.req);
     } catch {
@@ -121,6 +139,6 @@ export async function createContext(
     req: opts.req,
     res: opts.res,
     user,
-    authUnavailable: authUnavailable && !user,
+    authUnavailable,
   };
 }

@@ -31,6 +31,8 @@ export type StoredUser = {
   lastSignedIn: Date;
   /** Present once an authenticator app has been linked. Never sent to clients. */
   twoFactor?: TwoFactorRecord;
+  /** Sessions issued before this moment are signed out (set by revoking a device). */
+  sessionsValidAfter?: Date;
 };
 
 export type TwoFactorRecord = {
@@ -149,6 +151,18 @@ export async function findOrCreateUser({
 export async function getUserById(id: number): Promise<StoredUser | null> {
   const { users } = await collections();
   return users.findOne({ id });
+}
+
+/**
+ * Signs out every session issued before now. Session tokens carry their issue
+ * time in whole seconds, so the cut-off is the start of the current second:
+ * a token minted right after this call stays valid.
+ */
+export async function endSessionsBefore(id: number, now = new Date()): Promise<Date> {
+  const { users } = await collections();
+  const cutoff = new Date(Math.floor(now.getTime() / 1000) * 1000);
+  await users.updateOne({ id }, { $set: { sessionsValidAfter: cutoff } });
+  return cutoff;
 }
 
 /** Removes the account itself. Records are purged separately, by owner id. */

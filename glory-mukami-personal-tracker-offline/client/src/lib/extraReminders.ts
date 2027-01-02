@@ -1,3 +1,5 @@
+import { eventReminders, normaliseEvents, type UserCalendarEvent } from "./core/calendarEvents";
+
 /**
  * Reminders set on individual pages: habit cue times, learning practice
  * days, and birthdays. Planned from what those pages saved, so they reach
@@ -13,9 +15,11 @@ export type ExtraSources = {
   skills?: Array<{ id: string; name: string }>;
   birthdays?: Array<{ id: string; name: string; month: number; day: number }>;
   backup?: { lastAt?: string; everyDays?: number };
+  /** Events added on the Calendar page. */
+  calendarEvents?: UserCalendarEvent[];
 };
 
-export type ExtraReminder = { id: number; title: string; body: string; at: Date; kind: "habit" | "practice" | "birthday" | "backup"; refId: string };
+export type ExtraReminder = { id: number; title: string; body: string; at: Date; kind: "habit" | "practice" | "birthday" | "backup" | "calendar"; refId: string };
 
 export const EXTRAS_CHANGED_EVENT = "tracker-extras-changed";
 
@@ -87,6 +91,20 @@ export function planExtraReminders(src: ExtraSources, now = new Date(), days = 1
       out.push({ id: idFor(`backup:${dayKey(when)}`), title: "Time for a backup", body: "Save a copy of your journal from Export.", at: when, kind: "backup", refId: "export" });
     }
   }
+  // Calendar events: each occurrence's reminder, at its own lead time.
+  for (const event of src.calendarEvents ?? []) {
+    for (const r of eventReminders(event, now, days)) {
+      const clock = event.allDay || !event.start ? "All day" : event.start;
+      out.push({
+        id: idFor(`calendar:${event.id}:${r.occurrence}`),
+        title: event.title,
+        body: event.reminder === 0 ? `Starting now${event.location ? ` · ${event.location}` : ""}` : `${clock}${event.location ? ` · ${event.location}` : ""}`,
+        at: r.at,
+        kind: "calendar",
+        refId: event.id,
+      });
+    }
+  }
   return out.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
@@ -109,6 +127,7 @@ export function readExtraSources(ownerKey: string): ExtraSources {
     skills: read<{ skills?: ExtraSources["skills"] }>("learning")?.skills,
     birthdays: read<{ birthdays?: ExtraSources["birthdays"] }>("people-extras")?.birthdays,
     backup: read("export-extras"),
+    calendarEvents: normaliseEvents(read<{ events?: unknown }>("calendar-events")?.events),
   };
 }
 

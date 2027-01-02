@@ -13,6 +13,10 @@ export const publicProcedure = t.procedure;
 const requireUser = t.middleware(async opts => {
   const { ctx, next } = opts;
 
+  if (!ctx.user && ctx.authUnavailable) {
+    // Not a sign-out: the client keeps its session and can retry.
+    throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "The journal's server can't reach its database right now. Please try again shortly." });
+  }
   if (!ctx.user) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }

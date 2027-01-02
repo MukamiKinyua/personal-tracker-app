@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Compass, HeartPulse, Hom
 import { cn } from "@/lib/utils";
 import { pixelsCellKey, pixelsDaysInMonth, pixelsMonthNames, pixelsMonths, type PixelCells } from "../../lib/pixelsTracker";
 import { journalViews, type JournalView } from "../../lib/journalState";
+import "../../list-tools.css";
 
 
 export type View = JournalView;
@@ -73,6 +74,7 @@ export const groups: ContentsGroup[] = [
     eyebrow: "plan & move",
     icon: CalendarDays,
     items: [
+      { label: "Calendar", view: "calendar", note: "every date in one place" },
       { label: "Tasks", view: "tasks", note: "capture & complete" },
       { label: "Time", view: "time", note: "shape your day" },
       {
@@ -609,7 +611,6 @@ export function PixelsGrid({
                   key={`${monthIndex}-${day}`}
                   aria-label={label}
                   title={label}
-                  aria-pressed={Boolean(fill)}
                   style={fill ? { background: fill } : undefined}
                   onClick={() =>
                     store.update(tracker, monthIndex, day, selectedColor)
@@ -704,6 +705,41 @@ export const JournalNavContext = createContext<{
   switchTo: (nextView: View) => void;
 } | null>(null);
 
+/**
+ * Long lists show their first few items and a "See more" button, so the page
+ * stays short enough to move around in. Each press reveals another batch;
+ * "See less" folds it back. Nothing is hidden for good: the count says how
+ * many are waiting.
+ */
+export function useSeeMore<T>(items: readonly T[], initial = 5) {
+  const [limit, setLimit] = useState(initial);
+  const visible = items.slice(0, limit);
+  const hidden = items.length - visible.length;
+  const control =
+    items.length > initial ? (
+      <div className="see-more-row">
+        {hidden > 0 ? (
+          <button
+            type="button"
+            className="see-more"
+            onClick={() => setLimit(current => current + initial * 2)}
+          >
+            See more ({hidden})
+          </button>
+        ) : null}
+        {limit > initial ? (
+          <button
+            type="button"
+            className="see-more is-less"
+            onClick={() => setLimit(initial)}
+          >
+            See less
+          </button>
+        ) : null}
+      </div>
+    ) : null;
+  return { visible, control };
+}
 
 export function JournalActions({
   onContents,
@@ -729,7 +765,7 @@ export function JournalActions({
 
   return (
     <div className="journal-actions" aria-label="Journal navigation">
-      <button className="journal-action" onClick={onCover} type="button">
+      <button className="journal-action" onClick={onCover} type="button" aria-label="Cover">
         <HomeIcon size={15} />
         <span>Cover</span>
       </button>
@@ -741,6 +777,7 @@ export function JournalActions({
           (nav ? () => nav.turnTo("overview", "backward") : onContents)
         }
         type="button"
+        aria-label="Dashboard"
       >
         <LayoutDashboard size={15} />
         <span>Dashboard</span>

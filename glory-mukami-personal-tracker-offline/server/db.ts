@@ -1,11 +1,6 @@
-import { and, desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import {
-  InsertUser,
-  journalEvents,
-  journalStates,
-  users,
-} from "../drizzle/schema";
+import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -96,76 +91,4 @@ export async function getUserByOpenId(openId: string) {
     .limit(1);
 
   return result.length > 0 ? result[0] : undefined;
-}
-
-type JournalPayload = Record<string, unknown>;
-
-async function requireJournalDb() {
-  const db = await getDb();
-  if (!db) throw new Error("Journal storage is temporarily unavailable");
-  return db;
-}
-
-export async function getJournalState(userId: number, scope: string) {
-  const db = await requireJournalDb();
-  const result = await db
-    .select()
-    .from(journalStates)
-    .where(
-      and(eq(journalStates.userId, userId), eq(journalStates.scope, scope))
-    )
-    .limit(1);
-  return result[0] ?? null;
-}
-
-export async function upsertJournalState(
-  userId: number,
-  scope: string,
-  payload: JournalPayload
-) {
-  const db = await requireJournalDb();
-  await db
-    .insert(journalStates)
-    .values({ userId, scope, payload })
-    .onDuplicateKeyUpdate({ set: { payload, updatedAt: new Date() } });
-  return getJournalState(userId, scope);
-}
-
-export async function listJournalEvents(
-  userId: number,
-  limit: number,
-  scope?: string
-) {
-  const db = await requireJournalDb();
-  const filter = scope
-    ? and(eq(journalEvents.userId, userId), eq(journalEvents.scope, scope))
-    : eq(journalEvents.userId, userId);
-  return db
-    .select()
-    .from(journalEvents)
-    .where(filter)
-    .orderBy(desc(journalEvents.occurredAt), desc(journalEvents.id))
-    .limit(limit);
-}
-
-export async function recordJournalEvent(
-  userId: number,
-  input: {
-    scope: string;
-    kind: string;
-    summary: string;
-    metadata?: JournalPayload;
-    occurredAt?: Date;
-  }
-) {
-  const db = await requireJournalDb();
-  const result = await db.insert(journalEvents).values({
-    userId,
-    scope: input.scope,
-    kind: input.kind,
-    summary: input.summary,
-    metadata: input.metadata ?? null,
-    occurredAt: input.occurredAt ?? new Date(),
-  });
-  return { id: Number(result[0].insertId) };
 }

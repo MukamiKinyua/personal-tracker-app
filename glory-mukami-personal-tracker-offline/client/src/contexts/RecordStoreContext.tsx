@@ -212,8 +212,10 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pullQuery = trpc.useUtils();
-  // Only the functions: the mutation objects change on every request, which
-  // would re-create runSync and start another pass, without end.
+  // Only the mutateAsync functions are kept: they are stable across renders,
+  // whereas the mutation objects change on every status change. Depending on
+  // the objects made each sync's device registration re-create runSync, which
+  // re-ran the "opened" sync, which registered again — an endless request loop.
   const { mutateAsync: pushWrites } = trpc.records.push.useMutation();
   const { mutateAsync: registerDevice } = trpc.devices.register.useMutation();
 
@@ -427,7 +429,10 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
           label: device.label,
           kind: device.kind,
           cursor: result.state.cursor,
-        }).catch(() => undefined);
+        }).catch(() => {
+          // The device list is informational; a failed registration retries
+          // on the next sync pass.
+        });
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Could not reach the server";
@@ -684,26 +689,4 @@ export function useRecordStore(): RecordStoreValue {
     throw new Error("useRecordStore must be used inside a RecordStoreProvider.");
   }
   return value;
-}
-
-/**
- * A single page's slice. Pages take this rather than the whole store so they
- * cannot accidentally read another page's records.
- */
-export function useScopeRecords(scope: string) {
-  const { inScope, onDay, byDay, today, add, edit, remove, saveState } =
-    useRecordStore();
-
-  return useMemo(
-    () => ({
-      records: inScope(scope),
-      todayRecords: onDay(scope, today),
-      byDay: () => byDay(scope),
-      saveState,
-      add: (input: Omit<AddInput, "scope">) => add({ ...input, scope }),
-      edit,
-      remove,
-    }),
-    [add, byDay, edit, inScope, onDay, remove, saveState, scope, today]
-  );
 }

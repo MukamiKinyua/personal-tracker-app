@@ -62,7 +62,7 @@ export function resolveMimeType(name: string, reported: string): string {
   const declared = reported.trim().toLowerCase();
   if (declared && declared !== "application/octet-stream") return declared;
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
-  return EXTENSION_TYPES[extension] ?? declared;
+  return Object.prototype.hasOwnProperty.call(EXTENSION_TYPES, extension) ? EXTENSION_TYPES[extension] : declared;
 }
 
 /** A message for the person, or null when the file is acceptable. */

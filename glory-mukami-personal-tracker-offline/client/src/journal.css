@@ -33449,3 +33449,10 @@ button.attention-row:focus-visible {
   line-height: 1.4;
   opacity: 0.85;
 }
+
+/* Integrations: the phone calendar's calendar choices and its quiet actions. */
+.phone-calendar-list { display: grid; gap: 0.3rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+.phone-calendar-list label { display: flex; align-items: center; gap: 0.4rem; min-height: 28px; cursor: pointer; }
+.phone-calendar-list input { width: 16px; height: 16px; accent-color: #4f897a; flex: none; }
+.phone-calendar-list i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.phone-calendar-actions { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }

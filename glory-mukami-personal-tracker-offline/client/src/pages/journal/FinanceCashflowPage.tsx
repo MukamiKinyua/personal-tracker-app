@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { sleepDateInputValue } from "../../lib/sleepTracker";
-import { cashFlowCsv, cashFlowSummary, cashOutByCategory, entriesForPeriod, formatMoney, periodLabel, periodWindowDescription, roundMoney, runningBalanceSeries, type CashFlowEntry, type CashFlowPeriod } from "../../lib/financeTracker";
-import { JournalActions } from "./shared";
+import { cashFlowCsv, cashFlowSummary, cashOutByCategory, entriesForPeriod, formatMoney, periodLabel, periodWindowDescription, roundMoney, runningBalanceSeries, sumMoney, type CashFlowEntry, type CashFlowPeriod } from "../../lib/financeTracker";
+import { JournalActions, useSeeMore } from "./shared";
 
 
 import { FinanceExtras } from "./FinanceExtras";
@@ -32,6 +32,7 @@ export function FinanceCashflowPage({
   const [savingIntent, setSavingIntent] = useState("");
   const [currency, setCurrency] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
   const auth = useAuth();
   const [draft, setDraft] = useState({
     title: "",
@@ -157,14 +158,20 @@ export function FinanceCashflowPage({
       draft.category === "Custom"
         ? draft.customCategory.trim()
         : draft.category;
-    if (
-      !draft.title.trim() ||
-      !Number.isFinite(amount) ||
-      amount <= 0 ||
-      !category ||
-      !draft.date
-    )
-      return;
+    // Say why nothing was saved; what was typed stays in the form.
+    const problem = !draft.title.trim()
+      ? "Add what the money was for."
+      : !Number.isFinite(amount) || amount <= 0
+        ? "Enter an amount above zero, like 25 or 1,250.50."
+        : amount > 1_000_000_000_000
+          ? "That amount is too large to keep accurately."
+          : !category
+            ? "Name the custom category."
+            : !draft.date
+              ? "Choose a date."
+              : "";
+    setFormError(problem);
+    if (problem) return;
     if (draft.category === "Custom" && !customCategories.includes(category))
       setCustomCategories(current => [...current, category]);
     const entry: CashFlowEntry = {
@@ -203,6 +210,20 @@ export function FinanceCashflowPage({
       note: entry.note,
       recurring: entry.recurring,
     });
+  }
+  const inEntries = useMemo(() => entries.filter(e => e.direction === "in"), [entries]);
+  const outEntries = useMemo(() => entries.filter(e => e.direction === "out"), [entries]);
+  const inTotal = sumMoney(inEntries.map(e => e.amount));
+  const outTotal = sumMoney(outEntries.map(e => e.amount));
+  const inList = useSeeMore(inEntries);
+  const outList = useSeeMore(outEntries);
+  function beginEdit(entry: CashFlowEntry) {
+    editEntry(entry);
+    window.setTimeout(() => {
+      document
+        .querySelector(".finance-entry-form")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   }
   const chartPoints = runningBalance.length
     ? runningBalance
@@ -374,6 +395,7 @@ export function FinanceCashflowPage({
               onChange={event =>
                 setDraft(current => ({ ...current, title: event.target.value }))
               }
+              aria-label="What the money was for"
               placeholder={
                 draft.direction === "out"
                   ? "e.g. Transport card"
@@ -459,6 +481,7 @@ export function FinanceCashflowPage({
               onChange={event =>
                 setDraft(current => ({ ...current, note: event.target.value }))
               }
+              aria-label="Note"
               placeholder="Optional note"
             />
             <label className="finance-recurring">
@@ -474,6 +497,11 @@ export function FinanceCashflowPage({
               />{" "}
               Recurring item <small>a label only — not re-added for you</small>
             </label>
+            {formError ? (
+              <small className="finance-form-error" role="alert">
+                {formError}
+              </small>
+            ) : null}
             <button type="submit">
               <Plus size={14} /> {editingId ? "Save changes" : "Add record"}
             </button>
@@ -542,11 +570,11 @@ export function FinanceCashflowPage({
             placeholder="e.g. Put aside for a course or weekend trip"
           />
         </label>
-        <section className="finance-history">
-          <div>
+        <section className="finance-ledger" aria-label="Money history">
+          <div className="finance-ledger-head">
             <span>Money history</span>
             <b>{entries.length} saved</b>
-            <span className="finance-history-tools">
+            <span className="finance-ledger-tools">
               {lastEntries && (
                 <button
                   type="button"
@@ -568,49 +596,74 @@ export function FinanceCashflowPage({
             </span>
           </div>
           {entries.length ? (
-            entries.map(entry => (
-              <article
-                key={entry.id}
-                className={cn(editingId === entry.id && "is-editing")}
-              >
-                <i className={entry.direction} aria-hidden="true">
-                  {entry.direction === "in" ? "+" : "−"}
-                </i>
-                <p>
-                  <b>{entry.title}</b>
-                  <small>
-                    {entry.direction === "in" ? "Money in" : "Money out"} ·{" "}
-                    {entry.category} ·{" "}
-                    <time dateTime={entry.date}>
-                      {new Date(`${entry.date}T12:00:00`).toLocaleDateString(
-                        undefined,
-                        { weekday: "short", day: "numeric", month: "short" }
-                      )}
-                    </time>
-                    {entry.recurring ? " · recurring" : ""}
-                  </small>
-                  {entry.note ? <em>{entry.note}</em> : null}
-                </p>
-                <strong
-                  aria-label={`${entry.direction === "in" ? "plus" : "minus"} ${money(entry.amount)}`}
-                >
-                  {entry.direction === "in" ? "+" : "−"}
-                  {money(entry.amount)}
-                </strong>
-                <div>
-                  <button type="button" onClick={() => editEntry(entry)}>
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeEntry(entry)}
-                    aria-label={`Remove ${entry.title}, ${money(entry.amount)}`}
-                  >
-                    Remove
-                  </button>
+            <div className="finance-ledger-split">
+              {([
+                ["in", "Money in", inList, inEntries, inTotal],
+                ["out", "Money out", outList, outEntries, outTotal],
+              ] as const).map(([dir, label, list, all, total]) => (
+                <div key={dir} className={`finance-ledger-col is-${dir}`}>
+                  <div className="finance-ledger-col-head">
+                    <span>{label}</span>
+                    <b>
+                      {dir === "in" ? "+" : "−"}
+                      {money(total)}
+                    </b>
+                    <small>
+                      {all.length} record{all.length === 1 ? "" : "s"}, all time
+                    </small>
+                  </div>
+                  {all.length ? (
+                    <ul>
+                      {list.visible.map(entry => (
+                        <li
+                          key={entry.id}
+                          className={cn(editingId === entry.id && "is-editing")}
+                        >
+                          <p>
+                            <b>{entry.title}</b>
+                            <small>
+                              {entry.category} ·{" "}
+                              <time dateTime={entry.date}>
+                                {new Date(`${entry.date}T12:00:00`).toLocaleDateString(
+                                  undefined,
+                                  { weekday: "short", day: "numeric", month: "short" }
+                                )}
+                              </time>
+                              {entry.recurring ? " · recurring" : ""}
+                            </small>
+                            {entry.note ? <em>{entry.note}</em> : null}
+                          </p>
+                          <strong
+                            aria-label={`${dir === "in" ? "plus" : "minus"} ${money(entry.amount)}`}
+                          >
+                            {dir === "in" ? "+" : "−"}
+                            {money(entry.amount)}
+                          </strong>
+                          <div className="finance-ledger-actions">
+                            <button type="button" onClick={() => beginEdit(entry)}>
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="finance-ledger-remove"
+                              onClick={() => removeEntry(entry)}
+                              aria-label={`Remove ${entry.title}, ${money(entry.amount)}`}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <small className="finance-ledger-empty">
+                      {dir === "in" ? "No money in recorded yet." : "No money out recorded yet."}
+                    </small>
+                  )}
+                  {list.control}
                 </div>
-              </article>
-            ))
+              ))}
+            </div>
           ) : (
             <small>
               No money records yet. Add only amounts you want this journal to

@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { useRecordStore } from "@/contexts/RecordStoreContext";
 import { cn } from "@/lib/utils";
 import { formatSleepDuration, sleepDateInputValue, sleepDurationBand, sleepDurationCheck, sleepDurationHours, sleepNightStart } from "../../lib/sleepTracker";
-import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext } from "./shared";
+import { type InsightActivity, JournalActions, PixelsGrid, PixelsTrackerContext, useSeeMore } from "./shared";
 import { useExtraScope } from "../../hooks/useExtraScope";
+import { MeasuredSleepCard } from "@/components/MeasuredHealth";
 import "../../page-additions.css";
 
 const WAKE_FEELINGS = ["Groggy", "Okay", "Fresh"];
@@ -162,6 +163,8 @@ export function SleepPage({
     );
     bedtimeInputRef.current?.focus();
   }
+  const logList = useSeeMore(logs, 7);
+  const napList = useSeeMore(extras.naps);
   return (
     <section
       className="journal-spread sleep-spread glass-scope"
@@ -350,22 +353,22 @@ export function SleepPage({
                 competing history. */}
           </div>
         </section>
+        <section className="sleep-pattern">
+          <div>
+            <span>Year in rest</span>
+            <b>Filled by hours slept</b>
+          </div>
+          <PixelsGrid tracker="sleep" />
+        </section>
         <section className="sleep-history">
           <div>
             <span>Recent rest</span>
             <b>{logs.length} saved</b>
           </div>
-          {logs.length > 7 && (
-            <small className="sleep-history-hint">
-              Showing the last 7. To fix an older night, set its date in
-              “Morning of” above and save — it replaces nothing, so remove the
-              old entry if there is one.
-            </small>
-          )}
           {logs.length === 0 ? (
             <small>Your private sleep rhythm will appear here.</small>
           ) : (
-            logs.slice(0, 7).map(log => (
+            logList.visible.map(log => (
               <article key={log.id}>
                 <div>
                   <b>
@@ -398,7 +401,9 @@ export function SleepPage({
               </article>
             ))
           )}
+          {logList.control}
         </section>
+        <MeasuredSleepCard />
         <section className="px-card" aria-label="Bedtime goal">
           <span className="px-title">Bedtime goal</span>
           <div className="px-row">
@@ -439,7 +444,7 @@ export function SleepPage({
           </form>
           {extras.naps.length ? (
             <ul className="px-list" style={{ marginTop: 10 }}>
-              {extras.naps.slice(0, 7).map(nap => (
+              {napList.visible.map(nap => (
                 <li key={nap.id}>
                   <span>{new Date(`${nap.date}T12:00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · {nap.minutes} min{nap.note ? ` · ${nap.note}` : ""}</span>
                   <button type="button" className="px-btn is-quiet" aria-label="Remove nap" onClick={() => setExtras(current => ({ ...current, naps: current.naps.filter(item => item.id !== nap.id) }))}>Remove</button>
@@ -447,13 +452,7 @@ export function SleepPage({
               ))}
             </ul>
           ) : null}
-        </section>
-        <section className="sleep-pattern">
-          <div>
-            <span>Year in rest</span>
-            <b>Filled by hours slept</b>
-          </div>
-          <PixelsGrid tracker="sleep" />
+          {napList.control}
         </section>
       </div>
     </section>

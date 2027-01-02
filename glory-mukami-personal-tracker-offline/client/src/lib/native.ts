@@ -63,6 +63,8 @@ export type PlannedNotification = {
   body: string;
   hour: number;
   minute: number;
+  /** Which check-in this is (water, sleep, ...), when it is a daily one. */
+  kind?: string;
 };
 
 export async function notificationsPermitted(): Promise<boolean> {
@@ -139,11 +141,6 @@ export async function scheduleAll(
   });
 }
 
-/** Daily repeats only; kept for callers that have no dated notifications. */
-export function scheduleDaily(plan: PlannedNotification[]): Promise<void> {
-  return scheduleAll(plan, []);
-}
-
 /**
  * Runs `callback` each time the app returns to the foreground. The dated
  * notifications are planned a fortnight ahead, so every return is a chance to
@@ -172,8 +169,31 @@ export async function showNow(title: string, body: string): Promise<boolean> {
     return true;
   }
   if (!(await notificationsPermitted())) return false;
-  new Notification(title, { body, icon: "/icons/icon-192.png" });
-  return true;
+  return showWebNotification(title, body);
+}
+
+/**
+ * Shows a notification from the web app. Phones (iOS, Android Chrome) only
+ * allow it through the service worker; `new Notification` there throws, so
+ * it is only the fallback for desktop browsers without one.
+ */
+export async function showWebNotification(title: string, body: string): Promise<boolean> {
+  const options = { body, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png" };
+  try {
+    const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    if (reg) {
+      await reg.showNotification(title, options);
+      return true;
+    }
+  } catch {
+    // Fall through to the page-level notification.
+  }
+  try {
+    new Notification(title, options);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /* ------------------------------------------------------------------------ */

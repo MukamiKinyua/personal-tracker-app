@@ -36,13 +36,13 @@ export const integrationOptions: Array<{
     key: "calendar",
     title: "Calendar",
     note: "A future place for time blocks and commitments you choose to share.",
-    boundary: "No calendar is connected and no events are read or created.",
+    boundary: "This note connects no calendar. Google Calendar and the phone calendar, above, are separate choices.",
   },
   {
     key: "device",
     title: "Device or health",
     note: "A future place for data you explicitly choose to bring into the journal.",
-    boundary: "No device, health, or sensor data is read.",
+    boundary: "This note reads nothing. Screen time and Health Connect, above, are separate choices.",
   },
   {
     key: "cloud",

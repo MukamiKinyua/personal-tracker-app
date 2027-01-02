@@ -1,6 +1,7 @@
 // Privacy addition: set up the PIN lock and explain the hide-now button.
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { TEXT_SIZES, readTextSize, saveTextSize, type TextSize } from "@/lib/textSize";
 import { LOCK_CHANGED_EVENT, checkPin, lockNow, readLock, removePin, setLockDelay, setPin, validPin } from "@/lib/appLock";
 
 const DELAYS: Array<[number, string]> = [
@@ -117,6 +118,34 @@ export function AppLockSettings() {
         The eye button in the bottom corner hides everything at once, on any page. With a PIN set it locks; without one, a tap brings
         the journal back. Fingerprint unlock isn't available yet.
       </small>
+    </section>
+  );
+}
+
+/** Text size for this device: smaller by default, one tap to change. */
+export function TextSizeSetting() {
+  const [size, setSize] = useState<TextSize>(() => readTextSize());
+  return (
+    <section className="px-card" aria-label="Text size">
+      <h3 className="px-title">Text size</h3>
+      <p>Sets how large the writing is across the whole app on this device.</p>
+      <div className="px-row" role="radiogroup" aria-label="Text size" style={{ marginTop: 10 }}>
+        {TEXT_SIZES.map(option => (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={size === option.id}
+            className={size === option.id ? "px-chip is-on" : "px-chip"}
+            onClick={() => {
+              setSize(option.id);
+              saveTextSize(option.id);
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

@@ -216,3 +216,11 @@ describe("accessible summaries", () => {
     );
   });
 });
+
+describe("sleep totals", () => {
+  it("adds up the hours sleep records actually store", () => {
+    const total = aggregateScope([rec("sleep", TODAY, { hours: 7.5 }), rec("sleep", TODAY, { hours: 6 })], "sleep", dayOf);
+    expect(total.measure).toBe(13.5);
+    expect(total.measureUnit).toBe("hours");
+  });
+});

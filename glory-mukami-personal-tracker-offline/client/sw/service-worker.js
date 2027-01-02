@@ -102,3 +102,43 @@ self.addEventListener("fetch", event => {
       .catch(() => caches.match(request))
   );
 });
+
+/*
+ * Web push: reminders while the app is closed. The server sends a small JSON
+ * message ({ title, body, tag, url }); it is shown as it arrives. Every push
+ * must show a notification (Safari withdraws permission from sites that
+ * receive pushes silently), so a message that cannot be read still shows a
+ * plain one.
+ */
+self.addEventListener("push", event => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data ? event.data.text() : "" };
+  }
+  const title = typeof message.title === "string" && message.title ? message.title : "Personal Tracker";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof message.body === "string" ? message.body : "",
+      tag: typeof message.tag === "string" ? message.tag : undefined,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: typeof message.url === "string" && message.url.startsWith("/") ? message.url : "/" },
+    })
+  );
+});
+
+/* Tapping a notification brings the app forward (or opens it). */
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
+      for (const client of windows) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) return client.focus();
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});

@@ -367,6 +367,7 @@ export function GoalsWorkspacePage({
         {goal.state !== "active" ? (
           <div className="goal-review-note">
             <input
+              aria-label={`Review note for ${goal.title}`}
               value={goal.reviewNote}
               onChange={event =>
                 updateGoal(goal.id, item => ({
@@ -553,9 +554,10 @@ export function GoalsWorkspacePage({
                         addDraftMilestone();
                       }
                     }}
+                    aria-label="Add a marker along the way"
                     placeholder="Add a marker along the way"
                   />
-                  <button type="button" onClick={addDraftMilestone}>
+                  <button type="button" onClick={addDraftMilestone} aria-label="Add marker">
                     <Plus size={14} />
                   </button>
                 </div>
