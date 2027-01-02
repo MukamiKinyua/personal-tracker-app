@@ -641,3 +641,7 @@ html body #root .vision-crop > img { max-width: none !important; max-height: non
 .vision-cropper-actions button { min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.22); color: #fff; cursor: pointer; }
 .vision-cropper-actions button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.85); color: #3a0d18; }
 .vision-cropper-actions button:disabled { opacity: 0.55; cursor: default; }
+
+/* A photo that can't be shown says why, inside its frame. */
+.vision-photo-empty:has(.vision-photo-problem) { display: grid; place-items: center; padding: 0.6rem; }
+.vision-photo-problem { font-size: 0.75rem; line-height: 1.35; color: #fff; text-align: center; }

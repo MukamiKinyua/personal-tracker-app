@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Crop as CropIcon, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { isPhotoType, newFileId, resolveMimeType } from "@/lib/fileRefs";
-import { loadFileBlob, syncFiles } from "@/lib/fileSync";
+import { fetchFileBlob, loadFileBlob, syncFiles } from "@/lib/fileSync";
 import { putLocalFile, removeLocalFile } from "@/lib/fileStore";
 import { preparePhoto, preparedPhotoIdentity } from "@/lib/photo";
 import { fingerprint } from "@/lib/photoDuplicates";
@@ -16,6 +16,7 @@ import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { JournalActions } from "./shared";
 import "../../vision-board.css";
 
+import { BackupNotice } from "./BackupNotice";
 import { CropPhoto } from "./CropPhoto";
 import { DuplicatePhotos } from "./DuplicatePhotos";
 import { SortPhotos } from "./SortPhotos";
@@ -61,9 +62,16 @@ function plusMonths(key: string, months: number) {
 
 const tiltFor = () => Math.round((Math.random() * 10 - 5) * 10) / 10;
 
+/** Waits before trying a failed download again; after these it waits for the app to come back into view. */
+const RETRY_AFTER_MS = [2_000, 6_000, 15_000];
+
 export function Photo({ pin }: { pin: Pin }) {
   const [url, setUrl] = useState<string | null>(null);
   const [near, setNear] = useState(false);
+  const [problem, setProblem] = useState<"missing" | "failed" | null>(null);
+  /** Retries so far in this round; a new round starts when the app comes back. */
+  const [attempt, setAttempt] = useState(0);
+  const [round, setRound] = useState(0);
   const holder = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = holder.current;
@@ -88,16 +96,42 @@ export function Photo({ pin }: { pin: Pin }) {
     if (!near) return;
     let objectUrl: string | null = null;
     let cancelled = false;
-    void loadFileBlob({ id: pin.fileId, name: pin.name, mimeType: pin.mimeType, size: pin.size, addedAt: pin.addedAt }).then(blob => {
-      if (cancelled || !blob) return;
-      objectUrl = URL.createObjectURL(blob);
-      setUrl(objectUrl);
+    let timer: number | undefined;
+    void fetchFileBlob({ id: pin.fileId, name: pin.name, mimeType: pin.mimeType, size: pin.size, addedAt: pin.addedAt }).then(result => {
+      if (cancelled) return;
+      if ("blob" in result) {
+        objectUrl = URL.createObjectURL(result.blob);
+        setProblem(null);
+        setUrl(objectUrl);
+        return;
+      }
+      setProblem(result.problem);
+      // A busy server or a dropped connection: try again shortly, a few times.
+      const wait = result.problem === "failed" ? RETRY_AFTER_MS[attempt] : undefined;
+      if (wait !== undefined) timer = window.setTimeout(() => setAttempt(n => n + 1), wait);
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [near, pin.fileId, pin.name, pin.mimeType, pin.size, pin.addedAt]);
+  }, [near, attempt, round, pin.fileId, pin.name, pin.mimeType, pin.size, pin.addedAt]);
+  // Still not showing: try again when the connection or the app comes back,
+  // since the device that added it may have backed it up by then.
+  useEffect(() => {
+    if (!problem) return;
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      setAttempt(0);
+      setRound(n => n + 1);
+    };
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [problem]);
   const crop = readCrop(pin.crop);
   if (url && crop) {
     // A window the shape of the crop, with the whole picture placed so only
@@ -114,14 +148,31 @@ export function Photo({ pin }: { pin: Pin }) {
   return url ? (
     <img src={url} alt={pin.caption || pin.name} decoding="async" />
   ) : (
-    <span ref={holder} className="vision-photo-empty" />
+    <span ref={holder} className="vision-photo-empty">
+      {problem ? (
+        <small className="vision-photo-problem">
+          {problem === "missing"
+            ? "Not backed up yet. Open the board on the device you added it from."
+            : attempt < RETRY_AFTER_MS.length
+              ? "Couldn't load this photo. Trying again…"
+              : "Couldn't load this photo. It will try again when you come back to the app."}
+        </small>
+      ) : null}
+    </span>
   );
 }
+
+/**
+ * Longest side of a board photo as saved. The board shows photos at most
+ * about 340px tall, so this is plenty, and it keeps the account's photo
+ * storage from filling up after a big batch.
+ */
+const BOARD_PHOTO_EDGE = 1600;
 
 /** Saves one picture on this device and returns the pin for it. */
 async function storePhoto(file: File, mimeType: string, place: string): Promise<Pin> {
   const { area: concept, part } = splitPlace(place);
-  const prepared = await preparePhoto(file, mimeType);
+  const prepared = await preparePhoto(file, mimeType, BOARD_PHOTO_EDGE);
   const identity = preparedPhotoIdentity(file, prepared, mimeType);
   const hash = await fingerprint(prepared);
   const pin: Pin = {
@@ -413,6 +464,8 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
           <SortPhotos onAdd={addSorted} board={() => fingerprints()} />
 
           <DuplicatePhotos count={pins.length} fingerprints={fingerprints} onDelete={removeMany} />
+
+          <BackupNotice fileIds={pins.map(pin => pin.fileId)} />
 
           <VisionExtras pins={pins} />
         </header>

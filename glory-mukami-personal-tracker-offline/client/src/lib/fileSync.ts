@@ -96,35 +96,86 @@ export function syncFiles(): Promise<SyncResult> {
   return running;
 }
 
+/** At most this many downloads at once, so a page of photos can't swamp the server. */
+const DOWNLOADS_AT_ONCE = 4;
+let downloading = 0;
+const waiting: Array<() => void> = [];
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (downloading >= DOWNLOADS_AT_ONCE) await new Promise<void>(resolve => waiting.push(resolve));
+  downloading += 1;
+  try {
+    return await work();
+  } finally {
+    downloading -= 1;
+    waiting.shift()?.();
+  }
+}
+
+/**
+ * Why a file could not be opened: "missing" when the account has no copy
+ * (it was added on another device and never backed up, or deleted), "failed"
+ * when the download didn't work (offline, or the server was busy) and is
+ * worth trying again.
+ */
+export type FileLoad = { blob: Blob } | { problem: "missing" | "failed" };
+
 /**
  * The bytes of a file: from this device if it is here, otherwise from the
  * account (which is how a file added on another device, or before a reinstall,
  * comes back). A fetched copy is kept locally so it opens offline next time.
  */
-export async function loadFileBlob(ref: FileRef): Promise<Blob | null> {
+export async function fetchFileBlob(ref: FileRef): Promise<FileLoad> {
   try {
     const local = await getLocalFile(ref.id);
-    if (local?.blob) return local.blob;
+    if (local?.blob) return { blob: local.blob };
   } catch {
     // Fall through to the account.
   }
+  return inTurn(async () => {
+    try {
+      const response = await fetch(apiUrl(`/api/files/${encodeURIComponent(ref.id)}`), {
+        credentials: "include",
+        headers: authHeaders(),
+      });
+      if (response.status === 404) return { problem: "missing" as const };
+      if (!response.ok) return { problem: "failed" as const };
+      const blob = await response.blob();
+      try {
+        await putLocalFile({
+          id: ref.id,
+          name: ref.name,
+          mimeType: ref.mimeType,
+          size: blob.size,
+          addedAt: ref.addedAt,
+          blob,
+          synced: true,
+        });
+      } catch {
+        // Couldn't keep a copy here; it still opens this time.
+      }
+      return { blob };
+    } catch {
+      return { problem: "failed" as const };
+    }
+  });
+}
+
+/** The bytes of a file, or null when it can't be opened (see fetchFileBlob). */
+export async function loadFileBlob(ref: FileRef): Promise<Blob | null> {
+  const result = await fetchFileBlob(ref);
+  return "blob" in result ? result.blob : null;
+}
+
+/** How full the account's file storage is, or null when it can't be asked. */
+export async function fileStorageUse(): Promise<{ usedBytes: number; quotaBytes: number } | null> {
   try {
-    const response = await fetch(apiUrl(`/api/files/${encodeURIComponent(ref.id)}`), {
-      credentials: "include",
-      headers: authHeaders(),
-    });
+    const response = await fetch(apiUrl("/api/files"), { credentials: "include", headers: authHeaders() });
     if (!response.ok) return null;
-    const blob = await response.blob();
-    await putLocalFile({
-      id: ref.id,
-      name: ref.name,
-      mimeType: ref.mimeType,
-      size: blob.size,
-      addedAt: ref.addedAt,
-      blob,
-      synced: true,
-    });
-    return blob;
+    const body = (await response.json()) as { usedBytes?: unknown; quotaBytes?: unknown };
+    return typeof body.usedBytes === "number" && typeof body.quotaBytes === "number"
+      ? { usedBytes: body.usedBytes, quotaBytes: body.quotaBytes }
+      : null;
   } catch {
     return null;
   }
