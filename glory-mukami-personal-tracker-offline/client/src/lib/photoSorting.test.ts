@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUSY_RETRIES, choosePhotos, isBusy, runLimited, sortWithRetry, SORT_LIMIT } from "./photoSorting";
+import { BUSY_RETRIES, chunk, choosePhotos, SORT_BATCH, isBusy, runLimited, sortWithRetry, SORT_LIMIT } from "./photoSorting";
 
 const file = (name: string, type: string) => new File(["x"], name, { type });
 
@@ -56,5 +56,13 @@ describe("sorting 100 photos", () => {
     let started = 0;
     await runLimited(Array.from({ length: 100 }, () => async () => { started += 1; }), 2, () => started >= 10);
     expect(started).toBeLessThanOrEqual(11);
+  });
+});
+
+describe("batches", () => {
+  it("sends 100 photos as ten requests of ten", () => {
+    const batches = chunk(Array.from({ length: 100 }, (_, i) => i), SORT_BATCH);
+    expect(batches).toHaveLength(10);
+    expect(batches.every(b => b.length === 10)).toBe(true);
   });
 });

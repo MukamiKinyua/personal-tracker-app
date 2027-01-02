@@ -10,8 +10,10 @@ import { hasSubscription, plannedCount, purgePushForOwner, removeSubscription, r
 import { pushConfigured, pushPublicKey, sendToOwner } from "./pushSender";
 import {
   photoSortingConfigured,
+  SORT_BATCH,
   suggestArea,
-  takeDailySlot,
+  suggestAreas,
+  takeDailySlots,
 } from "./photoSorting";
 import {
   createSessionToken,
@@ -135,6 +137,43 @@ async function startSession(
     // reaching a server on another origin (the Android build).
     sessionToken: token,
   };
+}
+
+const sortImageSchema = z.object({
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  data: z.string().min(1).max(6_000_000).regex(/^[A-Za-z0-9+/]+=*$/),
+});
+
+function assertSortingReady(count: number) {
+  if (!photoSortingConfigured()) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Photo sorting isn't set up on this server yet." });
+  }
+  if (!takeDailySlots(count)) {
+    throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Today's photo sorting limit is used up. Try again tomorrow." });
+  }
+}
+
+const geminiClient = () => new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { timeout: 60_000 } });
+
+/** A picture the service cannot read is the user's to place by hand. A bad key
+ * is also a 400, so the message has to be about the image. */
+function pictureRejected(error: unknown): boolean {
+  const status = error instanceof ApiError ? error.status : undefined;
+  const message = error instanceof Error ? error.message : String(error);
+  if (status === 400 && /image/i.test(message)) {
+    console.warn("[Vision] Picture not accepted:", message);
+    return true;
+  }
+  return false;
+}
+
+function sortingError(error: unknown): TRPCError {
+  const status = error instanceof ApiError ? error.status : undefined;
+  console.error("[Vision] Sorting failed:", error instanceof Error ? error.message : String(error));
+  if (status === 429) {
+    return new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Google's free limit is reached for now. Try again later." });
+  }
+  return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Sorting didn't work just now. Try again later." });
 }
 
 export const appRouter = router({
@@ -647,51 +686,26 @@ export const appRouter = router({
       configured: photoSortingConfigured(),
     })),
     sortPhoto: protectedProcedure
-      .input(
-        z.object({
-          mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-          data: z.string().min(1).max(6_000_000).regex(/^[A-Za-z0-9+/]+=*$/),
-        })
-      )
+      .input(sortImageSchema)
       .mutation(async ({ input }) => {
-        if (!photoSortingConfigured()) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Photo sorting isn't set up on this server yet.",
-          });
-        }
-        if (!takeDailySlot()) {
-          throw new TRPCError({
-            code: "TOO_MANY_REQUESTS",
-            message: "Today's photo sorting limit is used up. Try again tomorrow.",
-          });
-        }
+        assertSortingReady(1);
         try {
-          const client = new GoogleGenAI({
-            apiKey: process.env.GEMINI_API_KEY,
-            httpOptions: { timeout: 60_000 },
-          });
-          return { area: await suggestArea(client, input) };
+          return { area: await suggestArea(geminiClient(), input) };
         } catch (error) {
-          const status = error instanceof ApiError ? error.status : undefined;
-          const message = error instanceof Error ? error.message : String(error);
-          // A picture the service cannot read is the user's to place by hand.
-          // A bad key is also a 400, so the message has to be about the image.
-          if (status === 400 && /image/i.test(message)) {
-            console.warn("[Vision] Picture not accepted:", message);
-            return { area: null };
-          }
-          console.error("[Vision] Sorting failed:", message);
-          if (status === 429) {
-            throw new TRPCError({
-              code: "TOO_MANY_REQUESTS",
-              message: "Google's free limit is reached for now. Try again later.",
-            });
-          }
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Sorting didn't work just now. Try again later.",
-          });
+          if (pictureRejected(error)) return { area: null };
+          throw sortingError(error);
+        }
+      }),
+    /** Up to ten pictures in one request, for choosing many at once. */
+    sortPhotos: protectedProcedure
+      .input(z.object({ photos: z.array(sortImageSchema).min(1).max(SORT_BATCH) }))
+      .mutation(async ({ input }) => {
+        assertSortingReady(input.photos.length);
+        try {
+          return { areas: await suggestAreas(geminiClient(), input.photos) };
+        } catch (error) {
+          if (pictureRejected(error)) return { areas: input.photos.map(() => null) };
+          throw sortingError(error);
         }
       }),
   }),

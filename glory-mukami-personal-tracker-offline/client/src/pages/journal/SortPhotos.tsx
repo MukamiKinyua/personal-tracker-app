@@ -1,7 +1,7 @@
 // Choose several pictures, get a suggested area for each, check them, then add.
 import { useEffect, useRef, useState } from "react";
 import { Wand2, X } from "lucide-react";
-import { choosePhotos, runLimited, sortingCopy, sortWithRetry, SORT_LIMIT, SORT_PARALLEL } from "@/lib/photoSorting";
+import { choosePhotos, chunk, runLimited, sortingCopy, sortWithRetry, SORT_BATCH, SORT_LIMIT, SORT_PARALLEL } from "@/lib/photoSorting";
 import { trpc } from "@/lib/trpc";
 import { VISION_PARTS } from "@/lib/visionAreas";
 
@@ -13,7 +13,7 @@ export function SortPhotos({
   onAdd: (chosen: Array<{ file: File; area: string }>) => Promise<void>;
 }) {
   const status = trpc.vision.sortStatus.useQuery(undefined, { retry: false });
-  const sort = trpc.vision.sortPhoto.useMutation();
+  const sort = trpc.vision.sortPhotos.useMutation();
   const input = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [message, setMessage] = useState("");
@@ -68,18 +68,25 @@ export function SortPhotos({
     let stopped = false;
     setProgress({ done: 0, total: next.length, waiting: false });
     await runLimited(
-      next.map(item => async () => {
-        let area = "";
+      chunk(next, SORT_BATCH).map(batch => async () => {
+        const found = new Map<number, string>();
         try {
-          const copy = await sortingCopy(item.file);
+          const copies: Array<{ id: number; copy: NonNullable<Awaited<ReturnType<typeof sortingCopy>>> }> = [];
+          for (const item of batch) {
+            const copy = await sortingCopy(item.file);
+            if (copy) copies.push({ id: item.id, copy });
+          }
           if (run.current !== mine || stopped) return;
-          if (copy) {
-            const reply = await sortWithRetry(() => sort.mutateAsync(copy), {
+          if (copies.length) {
+            const reply = await sortWithRetry(() => sort.mutateAsync({ photos: copies.map(c => c.copy) }), {
               onWait: () => {
                 if (run.current === mine) setProgress(p => (p ? { ...p, waiting: true } : p));
               },
             });
-            area = reply.area ?? "";
+            copies.forEach((c, i) => {
+              const area = reply.areas[i];
+              if (area) found.set(c.id, area);
+            });
           }
         } catch (error) {
           if (run.current !== mine || stopped) return;
@@ -91,11 +98,12 @@ export function SortPhotos({
           return;
         }
         if (run.current !== mine) return;
-        done += 1;
+        done += batch.length;
         setProgress({ done, total: next.length, waiting: false });
+        const ids = new Set(batch.map(item => item.id));
         setItems(current =>
           current.map(entry =>
-            entry.id === item.id ? { ...entry, area: entry.area || area, waiting: false } : entry
+            ids.has(entry.id) ? { ...entry, area: entry.area || found.get(entry.id) || "", waiting: false } : entry
           )
         );
       }),
