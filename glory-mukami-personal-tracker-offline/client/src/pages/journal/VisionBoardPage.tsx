@@ -2,19 +2,21 @@
 // board, organised by 24 areas of a life in six parts. Each area can be
 // scored, marked as a focus, and given pictures with one action each.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { Crop as CropIcon, ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { isPhotoType, newFileId, resolveMimeType } from "@/lib/fileRefs";
 import { loadFileBlob, syncFiles } from "@/lib/fileSync";
 import { putLocalFile, removeLocalFile } from "@/lib/fileStore";
 import { preparePhoto, preparedPhotoIdentity } from "@/lib/photo";
 import { fingerprint } from "@/lib/photoDuplicates";
+import { cropPlacement, readCrop, type SavedCrop } from "@/lib/photoCrop";
 import { VISION_AREAS, VISION_PARTS, areaForConcept, splitPlace, type VisionArea } from "@/lib/visionAreas";
 import { useExtraScope } from "../../hooks/useExtraScope";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { JournalActions } from "./shared";
 import "../../vision-board.css";
 
+import { CropPhoto } from "./CropPhoto";
 import { DuplicatePhotos } from "./DuplicatePhotos";
 import { SortPhotos } from "./SortPhotos";
 import { VisionExtras } from "./VisionExtras";
@@ -35,6 +37,8 @@ export type Pin = {
   addedAt: string;
   /** What the picture looks like, for finding duplicates (see photoDuplicates). */
   hash?: string;
+  /** The part of the picture shown; the whole picture is kept (see photoCrop). */
+  crop?: SavedCrop;
 };
 
 type AreaState = {
@@ -94,6 +98,19 @@ export function Photo({ pin }: { pin: Pin }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [near, pin.fileId, pin.name, pin.mimeType, pin.size, pin.addedAt]);
+  const crop = readCrop(pin.crop);
+  if (url && crop) {
+    // A window the shape of the crop, with the whole picture placed so only
+    // the chosen part shows through it.
+    return (
+      <span
+        className="vision-crop"
+        style={{ aspectRatio: String(crop.ratio), maxWidth: `calc(min(340px, 60vh) * ${crop.ratio})` }}
+      >
+        <img src={url} alt={pin.caption || pin.name} decoding="async" style={{ position: "absolute", ...cropPlacement(crop) }} />
+      </span>
+    );
+  }
   return url ? (
     <img src={url} alt={pin.caption || pin.name} decoding="async" />
   ) : (
@@ -136,6 +153,7 @@ async function storePhoto(file: File, mimeType: string, place: string): Promise<
 export function VisionBoardPage({ onContents, onCover }: { onContents: () => void; onCover: () => void }) {
   const [pins, setPins] = useState<Pin[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<Pin | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<string | null>(null);
   const [areas, setAreas] = useExtraScope<AreaState>("vision-areas", { scores: {}, focus: [], picked: {}, checkIns: [] });
@@ -330,6 +348,9 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
                           <button type="button" className="vision-remove" aria-label="Remove photo" onClick={() => remove(pin)}>
                             <X size={14} />
                           </button>
+                          <button type="button" className="vision-remove vision-crop-button" aria-label="Crop photo" onClick={() => setCropping(pin)}>
+                            <CropIcon size={14} />
+                          </button>
                         </figure>
                       ))}
                       <button type="button" className="vision-print vision-add" disabled={busy === place} onClick={() => pick(place)}>
@@ -434,6 +455,13 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
           </div>
         ))}
       </div>
+      {cropping ? (
+        <CropPhoto
+          pin={cropping}
+          onSave={crop => editPin(cropping, { crop })}
+          onClose={() => setCropping(null)}
+        />
+      ) : null}
     </section>
   );
 }

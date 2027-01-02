@@ -612,3 +612,32 @@ html body #root .vision-page.vision-page .vision-print:not(.vision-add) .vision-
 .vision-dupe-area, .vision-dupe-note { font-size: 0.75rem; color: #fff; text-align: center; overflow-wrap: anywhere; }
 .vision-dupe-group { width: 100%; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
 .vision-dupe-group:last-of-type { border-bottom: 0; }
+
+/* Cropped photos: a window the shape of the crop; the whole picture sits
+   behind it, placed so only the chosen part shows. */
+.vision-crop { position: relative; display: block; width: 100%; margin: 0 auto; overflow: hidden; }
+html body #root .vision-crop > img { max-width: none !important; max-height: none !important; object-fit: fill !important; aspect-ratio: auto !important; }
+.vision-page.vision-page .vision-crop-button { right: auto; left: -0.5rem; }
+/* A bigger invisible area to tap, around the small round button. */
+.vision-crop-button::before { content: ""; position: absolute; inset: -10px; border-radius: 50%; }
+
+/* The crop pop-up */
+.vision-cropper { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(25, 6, 14, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.vision-cropper-panel { outline: none; display: grid; gap: 0.8rem; justify-items: center; width: min(100%, 44rem); max-height: 100%; overflow: auto; padding: 1rem; border-radius: 20px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.45); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: #fff; }
+.vision-cropper-note { margin: 0; max-width: 34rem; font-size: 0.85rem; text-align: center; color: #fff; }
+.vision-cropper-stage-wrap { display: grid; place-items: center; width: 100%; }
+.vision-cropper-stage { position: relative; display: inline-block; overflow: hidden; line-height: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+.vision-cropper-stage img { display: block; max-width: min(40rem, calc(100vw - 72px)); max-height: 60vh; width: auto; height: auto; }
+.vision-cropper-frame { position: absolute; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(20, 4, 10, 0.55); cursor: move; touch-action: none; outline: none; }
+.vision-cropper-frame:focus-visible { border-color: #f4c766; }
+.vision-cropper-handle { position: absolute; width: 28px; height: 28px; touch-action: none; }
+.vision-cropper-handle::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+/* Corners sit just inside the frame so they stay whole at the picture's edge. */
+.vision-cropper-nw { left: -7px; top: -7px; cursor: nwse-resize; }
+.vision-cropper-ne { right: -7px; top: -7px; cursor: nesw-resize; }
+.vision-cropper-sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
+.vision-cropper-se { right: -7px; bottom: -7px; cursor: nwse-resize; }
+.vision-cropper-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+.vision-cropper-actions button { min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.22); color: #fff; cursor: pointer; }
+.vision-cropper-actions button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.85); color: #3a0d18; }
+.vision-cropper-actions button:disabled { opacity: 0.55; cursor: default; }
