@@ -1,18 +1,24 @@
 // Choose up to 100 pictures. Ten at a time get a suggested area; once those are
 // checked and added, the next ten are sorted, until the queue is empty. "Scan all
 // now" sorts everything still waiting, ten per request, to review in one go.
+// Photos that look the same as one on the board, or as another one chosen,
+// are marked and not sent to Google; they are only added if given an area.
 import { useEffect, useRef, useState } from "react";
 import { Wand2, X } from "lucide-react";
+import { findLookAlike, fingerprint } from "@/lib/photoDuplicates";
 import { choosePhotos, sortingCopy, sortWithRetry, SORT_BATCH, SORT_LIMIT } from "@/lib/photoSorting";
 import { trpc } from "@/lib/trpc";
 import { VISION_PARTS } from "@/lib/visionAreas";
 
-type Item = { id: number; file: File; url: string; area: string; waiting: boolean };
+type Item = { id: number; file: File; url: string; area: string; waiting: boolean; dupe?: string };
 
 export function SortPhotos({
   onAdd,
+  board,
 }: {
   onAdd: (chosen: Array<{ file: File; area: string }>) => Promise<void>;
+  /** Fingerprints of the photos already on the board. */
+  board: () => Promise<Array<{ hash: string }>>;
 }) {
   const status = trpc.vision.sortStatus.useQuery(undefined, { retry: false });
   const sort = trpc.vision.sortPhotos.useMutation();
@@ -23,6 +29,9 @@ export function SortPhotos({
   /** Photos chosen but not yet shown; they are sorted ten at a time. */
   const queue = useRef<File[]>([]);
   const nextId = useRef(0);
+  /** Fingerprints of the board's photos and of every photo seen in this run. */
+  const onBoard = useRef<Array<{ hash: string }>>([]);
+  const seen = useRef<Array<{ hash: string }>>([]);
   const [totals, setTotals] = useState<{ chosen: number; added: number; left: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -43,6 +52,7 @@ export function SortPhotos({
 
   const sorting = scanning || items.some(item => item.waiting);
   const ready = items.filter(item => item.area);
+  const dupeCount = items.filter(item => item.dupe).length;
   const update = (id: number, patch: Partial<Item>) =>
     setItems(current => current.map(item => (item.id === id ? { ...item, ...patch } : item)));
 
@@ -68,7 +78,14 @@ export function SortPhotos({
         .filter(Boolean)
         .join(" ")
     );
-    await sortNext(run.current);
+    const mine = run.current;
+    seen.current = [];
+    try {
+      onBoard.current = await board();
+    } catch {
+      onBoard.current = [];
+    }
+    if (run.current === mine) await sortNext(mine);
   }
 
   /** Takes the next ten from the queue, shows them, and asks for their areas.
@@ -86,9 +103,19 @@ export function SortPhotos({
     });
     setItems(current => [...current, ...batch]);
     const found = new Map<number, string>();
+    const dupes = new Map<number, string>();
+    for (const item of batch) {
+      const hash = await fingerprint(item.file);
+      if (!hash) continue;
+      if (findLookAlike(hash, onBoard.current)) dupes.set(item.id, "Already on your board");
+      else if (findLookAlike(hash, seen.current)) dupes.set(item.id, "Same as another one here");
+      seen.current.push({ hash });
+    }
+    if (run.current !== mine) return false;
     try {
       const copies: Array<{ id: number; copy: NonNullable<Awaited<ReturnType<typeof sortingCopy>>> }> = [];
       for (const item of batch) {
+        if (dupes.has(item.id)) continue;
         const copy = await sortingCopy(item.file);
         if (copy) copies.push({ id: item.id, copy });
       }
@@ -117,7 +144,9 @@ export function SortPhotos({
     const ids = new Set(batch.map(item => item.id));
     setItems(current =>
       current.map(entry =>
-        ids.has(entry.id) ? { ...entry, area: entry.area || found.get(entry.id) || "", waiting: false } : entry
+        ids.has(entry.id)
+          ? { ...entry, area: entry.area || found.get(entry.id) || "", waiting: false, dupe: dupes.get(entry.id) }
+          : entry
       )
     );
     return ok;
@@ -229,6 +258,7 @@ export function SortPhotos({
                     </optgroup>
                   ))}
                 </select>
+                {item.dupe ? <span className="vision-dupe-note">{item.dupe}</span> : null}
                 <button
                   type="button"
                   aria-label={`Remove ${item.file.name}`}
@@ -246,6 +276,15 @@ export function SortPhotos({
                 ? "Sorting…"
                 : `Add to board (${ready.length})${totals?.left ? `, then sort the next ${Math.min(SORT_BATCH, totals.left)}` : ""}`}
             </button>
+            {dupeCount ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setItems(current => current.filter(item => !item.dupe))}
+              >
+                Remove duplicates ({dupeCount})
+              </button>
+            ) : null}
             {totals?.left ? (
               <button type="button" disabled={sorting || saving} onClick={() => void scanAll()}>
                 Scan all now ({totals.left})
