@@ -8,12 +8,14 @@ import { isPhotoType, newFileId, resolveMimeType } from "@/lib/fileRefs";
 import { loadFileBlob, syncFiles } from "@/lib/fileSync";
 import { putLocalFile, removeLocalFile } from "@/lib/fileStore";
 import { preparePhoto, preparedPhotoIdentity } from "@/lib/photo";
+import { fingerprint } from "@/lib/photoDuplicates";
 import { VISION_AREAS, VISION_PARTS, areaForConcept, splitPlace, type VisionArea } from "@/lib/visionAreas";
 import { useExtraScope } from "../../hooks/useExtraScope";
 import { useMongoJournalScope } from "../../hooks/useMongoJournalScope";
 import { JournalActions } from "./shared";
 import "../../vision-board.css";
 
+import { DuplicatePhotos } from "./DuplicatePhotos";
 import { SortPhotos } from "./SortPhotos";
 import { VisionExtras } from "./VisionExtras";
 export type Pin = {
@@ -31,6 +33,8 @@ export type Pin = {
   action?: string;
   tilt: number;
   addedAt: string;
+  /** What the picture looks like, for finding duplicates (see photoDuplicates). */
+  hash?: string;
 };
 
 type AreaState = {
@@ -102,6 +106,7 @@ async function storePhoto(file: File, mimeType: string, place: string): Promise<
   const { area: concept, part } = splitPlace(place);
   const prepared = await preparePhoto(file, mimeType);
   const identity = preparedPhotoIdentity(file, prepared, mimeType);
+  const hash = await fingerprint(prepared);
   const pin: Pin = {
     id: newFileId(),
     concept,
@@ -114,6 +119,7 @@ async function storePhoto(file: File, mimeType: string, place: string): Promise<
     action: "",
     tilt: tiltFor(),
     addedAt: new Date().toISOString(),
+    ...(hash ? { hash } : {}),
   };
   await putLocalFile({
     id: pin.fileId,
@@ -205,6 +211,41 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
   function remove(pin: Pin) {
     setPins(current => current.filter(entry => entry.id !== pin.id));
     void removeLocalFile(pin.fileId).then(() => syncFiles());
+  }
+
+  function removeMany(doomed: Pin[]) {
+    const ids = new Set(doomed.map(pin => pin.id));
+    // A file still used by a photo that stays is kept.
+    const kept = new Set(latestPins.current.filter(pin => !ids.has(pin.id)).map(pin => pin.fileId));
+    const files = Array.from(new Set(doomed.map(pin => pin.fileId))).filter(fileId => !kept.has(fileId));
+    setPins(current => current.filter(entry => !ids.has(entry.id)));
+    void Promise.all(files.map(fileId => removeLocalFile(fileId))).then(() => syncFiles());
+    toast(`${doomed.length} photo${doomed.length === 1 ? "" : "s"} deleted`);
+  }
+
+  const latestPins = useRef(pins);
+  latestPins.current = pins;
+  /**
+   * Every board photo with its fingerprint, oldest first. Photos added before
+   * fingerprints existed are read once and their fingerprints saved.
+   */
+  async function fingerprints(progress: (done: number, total: number) => void = () => {}) {
+    const all = [...latestPins.current].sort((a, b) => a.addedAt.localeCompare(b.addedAt));
+    const found: Array<{ pin: Pin; hash: string }> = [];
+    const fresh = new Map<string, string>();
+    let done = 0;
+    for (const pin of all) {
+      let hash = pin.hash ?? null;
+      if (!hash) {
+        const blob = await loadFileBlob({ id: pin.fileId, name: pin.name, mimeType: pin.mimeType, size: pin.size, addedAt: pin.addedAt });
+        hash = blob ? await fingerprint(blob) : null;
+        if (hash) fresh.set(pin.id, hash);
+      }
+      if (hash) found.push({ pin, hash });
+      progress(++done, all.length);
+    }
+    if (fresh.size) setPins(current => current.map(pin => (fresh.has(pin.id) ? { ...pin, hash: fresh.get(pin.id) } : pin)));
+    return found;
   }
 
   const editPin = (pin: Pin, patch: Partial<Pin>) =>
@@ -348,7 +389,9 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
             </div>
           </details>
 
-          <SortPhotos onAdd={addSorted} />
+          <SortPhotos onAdd={addSorted} board={() => fingerprints()} />
+
+          <DuplicatePhotos count={pins.length} fingerprints={fingerprints} onDelete={removeMany} />
 
           <VisionExtras pins={pins} />
         </header>

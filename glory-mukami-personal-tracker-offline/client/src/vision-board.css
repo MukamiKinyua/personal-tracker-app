@@ -604,3 +604,11 @@ html body #root .vision-page.vision-page .vision-print .vision-photo img {
 }
 html body #root .vision-page.vision-page .vision-print .vision-photo:has(.vision-photo-empty) { aspect-ratio: 1 / 1.02; }
 html body #root .vision-page.vision-page .vision-print:not(.vision-add) .vision-caption { flex: none; min-height: 2.6em; }
+
+/* Duplicates: which copy goes, and why a new photo is marked */
+.vision-sort .vision-sort-list .vision-dupe-toggle { position: static; width: 100%; min-height: 36px; padding: 0 0.5rem; font-size: 0.8rem; background: rgba(255, 255, 255, 0.22); }
+.vision-sort .vision-sort-list .vision-dupe-toggle[aria-pressed="true"] { background: rgba(60, 10, 25, 0.75); }
+.vision-dupe-gone img { opacity: 0.45; }
+.vision-dupe-area, .vision-dupe-note { font-size: 0.75rem; color: #fff; text-align: center; overflow-wrap: anywhere; }
+.vision-dupe-group { width: 100%; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
+.vision-dupe-group:last-of-type { border-bottom: 0; }
