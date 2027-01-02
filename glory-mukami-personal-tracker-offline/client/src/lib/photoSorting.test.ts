@@ -66,3 +66,14 @@ describe("batches", () => {
     expect(batches.every(b => b.length === 10)).toBe(true);
   });
 });
+
+describe("cancelling", () => {
+  it("sends nothing more once cancelled during a wait", async () => {
+    let calls = 0;
+    let cancelled = false;
+    await expect(
+      sortWithRetry(async () => { calls += 1; throw busy(); }, { wait: async () => { cancelled = true; }, stopped: () => cancelled })
+    ).rejects.toThrow(/cancelled/);
+    expect(calls).toBe(1);
+  });
+});
