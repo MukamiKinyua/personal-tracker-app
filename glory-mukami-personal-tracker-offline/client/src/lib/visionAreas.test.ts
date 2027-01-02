@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VISION_AREAS, VISION_PARTS, areaForConcept } from "./visionAreas";
+import { PLACE_IDS, VISION_AREAS, VISION_PARTS, areaForConcept, splitPlace } from "./visionAreas";
 
 describe("vision areas", () => {
   it("has 24 areas in six parts, numbered 1 to 24 in order", () => {
@@ -28,5 +28,17 @@ describe("vision areas", () => {
     expect(areaForConcept("__proto__")).toBe("identity");
     expect(areaForConcept("constructor")).toBe("identity");
     expect(areaForConcept("toString")).toBe("identity");
+  });
+});
+
+describe("Beauty parts", () => {
+  it("offers each part as a place beside the 24 areas", () => {
+    expect(PLACE_IDS).toHaveLength(30);
+    expect(PLACE_IDS).toContain("beauty");
+    expect(PLACE_IDS).toContain("beauty/hair");
+  });
+  it("splits a place into its area and part", () => {
+    expect(splitPlace("beauty/hair")).toEqual({ area: "beauty", part: "hair" });
+    expect(splitPlace("travel")).toEqual({ area: "travel" });
   });
 });

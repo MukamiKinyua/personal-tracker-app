@@ -17,10 +17,12 @@ type UseAuthOptions = {
  * in, and on sign-out.
  */
 const LAST_USER_KEY = "glory-personal-tracker:last-confirmed-user";
+const OTHER_BUILD_KEY = "tracker-user";
 
 function readLastUser<T>(): T | null {
   try {
-    const raw = localStorage.getItem(LAST_USER_KEY);
+    // "tracker-user" is where another build of this app kept it.
+    const raw = localStorage.getItem(LAST_USER_KEY) ?? localStorage.getItem(OTHER_BUILD_KEY);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -29,6 +31,7 @@ function readLastUser<T>(): T | null {
 
 function writeLastUser(user: unknown): void {
   try {
+    localStorage.removeItem(OTHER_BUILD_KEY);
     if (user) localStorage.setItem(LAST_USER_KEY, JSON.stringify(user));
     else localStorage.removeItem(LAST_USER_KEY);
   } catch {

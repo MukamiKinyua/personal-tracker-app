@@ -196,7 +196,9 @@ function vitePluginServiceWorker(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginServiceWorker()];
+const plugins = [react(), tailwindcss(), // Editor tooling: left out of the production build, where it added
+// hundreds of kilobytes to every first load.
+{ ...jsxLocPlugin(), apply: "serve" as const }, { ...vitePluginManusRuntime(), apply: "serve" as const }, vitePluginManusDebugCollector(), vitePluginServiceWorker()];
 
 export default defineConfig({
   plugins,

@@ -1,3 +1,4 @@
+import { ApiError, GoogleGenAI } from "@google/genai";
 import { COOKIE_NAME } from "@shared/const";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -7,6 +8,11 @@ import { mongoReadiness } from "./mongo";
 import { deleteImports, importSummary, IMPORT_CATEGORIES, IMPORT_SOURCES, listImports, purgeImportsForOwner, upsertImports } from "./mongoImports";
 import { hasSubscription, plannedCount, purgePushForOwner, removeSubscription, replaceSchedule, saveSubscription } from "./mongoPush";
 import { pushConfigured, pushPublicKey, sendToOwner } from "./pushSender";
+import {
+  photoSortingConfigured,
+  suggestArea,
+  takeDailySlot,
+} from "./photoSorting";
 import {
   createSessionToken,
   googleConfigured,
@@ -42,7 +48,6 @@ import {
   verifyTotp,
 } from "./totp";
 import { TRPCError } from "@trpc/server";
-import { sortInputSchema, suggestAreas, takeSortBudget, visionSortConfigured } from "./visionSort";
 import { purgeFilesForOwner } from "./mongoFiles";
 import {
   isDeviceActive,
@@ -61,6 +66,7 @@ import {
 } from "./mongoRecords";
 import {
   getMongoJournalState,
+  listMongoJournalStates,
   listMongoJournalEvents,
   purgeMongoJournalForOwner,
   recordMongoJournalEvent,
@@ -135,7 +141,17 @@ export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(({ ctx }) => {
+      // A database outage is not a sign-out: say so, and the app keeps the
+      // already signed-in person in with the copy on their device.
+      if (ctx.authUnavailable) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Accounts are temporarily unreachable.",
+        });
+      }
+      return ctx.user;
+    }),
     /** Lets the sign-in screen offer only what this server can actually do. */
     methods: publicProcedure.query(() => ({
       google: googleConfigured(),
@@ -578,6 +594,9 @@ export const appRouter = router({
       };
     }),
     state: router({
+      list: protectedProcedure.query(({ ctx }) =>
+        listMongoJournalStates(ctx.user.id)
+      ),
       get: protectedProcedure
         .input(z.object({ scope: journalScopeSchema }))
         .query(({ ctx, input }) =>
@@ -622,16 +641,59 @@ export const appRouter = router({
         ),
     }),
   }),
-  /** Vision Board photo sorting; see server/visionSort.ts. */
+  /** Vision Board photo sorting; see server/photoSorting.ts. */
   vision: router({
-    sortStatus: protectedProcedure.query(() => ({ available: visionSortConfigured() })),
-    suggestAreas: protectedProcedure.input(sortInputSchema).mutation(({ ctx, input }) => {
-      if (!visionSortConfigured()) {
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Photo sorting isn't set up on this server." });
-      }
-      takeSortBudget(ctx.user.id);
-      return suggestAreas(input);
-    }),
+    sortStatus: protectedProcedure.query(() => ({
+      configured: photoSortingConfigured(),
+    })),
+    sortPhoto: protectedProcedure
+      .input(
+        z.object({
+          mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+          data: z.string().min(1).max(6_000_000).regex(/^[A-Za-z0-9+/]+=*$/),
+        })
+      )
+      .mutation(async ({ input }) => {
+        if (!photoSortingConfigured()) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Photo sorting isn't set up on this server yet.",
+          });
+        }
+        if (!takeDailySlot()) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Today's photo sorting limit is used up. Try again tomorrow.",
+          });
+        }
+        try {
+          const client = new GoogleGenAI({
+            apiKey: process.env.GEMINI_API_KEY,
+            httpOptions: { timeout: 60_000 },
+          });
+          return { area: await suggestArea(client, input) };
+        } catch (error) {
+          const status = error instanceof ApiError ? error.status : undefined;
+          const message = error instanceof Error ? error.message : String(error);
+          // A picture the service cannot read is the user's to place by hand.
+          // A bad key is also a 400, so the message has to be about the image.
+          if (status === 400 && /image/i.test(message)) {
+            console.warn("[Vision] Picture not accepted:", message);
+            return { area: null };
+          }
+          console.error("[Vision] Sorting failed:", message);
+          if (status === 429) {
+            throw new TRPCError({
+              code: "TOO_MANY_REQUESTS",
+              message: "Google's free limit is reached for now. Try again later.",
+            });
+          }
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Sorting didn't work just now. Try again later.",
+          });
+        }
+      }),
   }),
   /** Opt-in Google Calendar sync; see server/googleCalendar.ts. */
   calendar: router({

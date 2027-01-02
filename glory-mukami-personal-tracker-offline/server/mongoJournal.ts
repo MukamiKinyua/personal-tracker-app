@@ -86,6 +86,12 @@ export async function getMongoJournalState(ownerId: number, scope: string) {
   return stateResult(await states.findOne({ ownerId, scope }));
 }
 
+export async function listMongoJournalStates(ownerId: number) {
+  const { states } = await collections();
+  const documents = await states.find({ ownerId }).toArray();
+  return documents.map(document => stateResult(document)!);
+}
+
 /**
  * Saves a page's payload.
  *

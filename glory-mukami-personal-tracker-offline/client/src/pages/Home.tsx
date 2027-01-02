@@ -1,5 +1,8 @@
 import { rememberView } from "@/lib/recentViews";
+import { onHorizontalSwipe } from "@/lib/swipe";
+import { useMongoJournalScope } from "@/hooks/useMongoJournalScope";
 import {
+  useCallback,
   lazy as lazyPage,
   Suspense as PageSuspense,
   useState as usePageState,
@@ -38,7 +41,7 @@ import "../liquid-glass.css";
 import "../standard-type.css";
 import "../contrast-fixes.css";
 import "../refine.css";
-import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, displayGroups, mergedPageFor } from "./journal/shared";
+import { type ContentsGroup, type InsightActivity, JournalActions, JournalNavContext, type LocalReminder, PixelsGrid, type PixelsProfileKey, PixelsTrackerContext, type ReminderPreferences, type TurnDirection, type View, allContentsItems, chapterViews, displayGroups, mergedPageFor } from "./journal/shared";
 
 // Each journal page is its own module, loaded the first time it is
 // needed; preloadJournalPages() fetches the rest once the cover is up.
@@ -917,6 +920,17 @@ export default function Home() {
       security: { enabled: true, timing: "Monthly review" },
     });
   const [localReminders, setLocalReminders] = useState<LocalReminder[]>([]);
+  // Swiping left or right turns to the next or previous chapter.
+  const swipeTurn = useRef<(step: 1 | -1) => void>(() => undefined);
+  swipeTurn.current = step => {
+    // Cover, then dashboard, then the chapters in their Previous/Next order.
+    const pages: View[] = ["cover", "overview", ...chapterViews];
+    const merged = mergedPageFor(view);
+    const index = pages.indexOf(merged ? merged.tabs[0].view : view);
+    const next = index < 0 ? undefined : pages[index + step];
+    if (next) turnTo(next, step === 1 ? "forward" : "backward");
+  };
+  useEffect(() => onHorizontalSwipe(step => swipeTurn.current(step)), []);
   // Search and the floating quick-add live outside the journal; they ask for a
   // page with an event and it is turned to the usual way.
   const turnToLatest = useRef<(next: View) => void>(() => undefined);
@@ -968,7 +982,6 @@ export default function Home() {
   const [pixelRecords, setPixelRecords] = useState<Record<string, PixelCells>>(
     {}
   );
-  const hydratedOwnerRef = useRef<number | null>(null);
   const mongoConnection = trpc.journal.connection.useQuery(undefined, {
     retry: 1,
     retryDelay: 750,
@@ -977,26 +990,31 @@ export default function Home() {
   });
   const persistenceEnabled =
     auth.isAuthenticated && mongoConnection.data?.ready === true;
-  const journalStateQuery = trpc.journal.state.get.useQuery(
-    { scope: "journal-shell" },
-    { enabled: persistenceEnabled, retry: false, refetchOnWindowFocus: false }
-  );
-  const saveJournalState = trpc.journal.state.upsert.useMutation({
-    onError: error => {
-      console.warn(
-        "[Persistence] Could not save journal shell; local fallback remains active.",
-        error
-      );
-    },
-  });
   const recordJournalEvent = trpc.journal.events.record.useMutation();
 
-  useEffect(() => {
-    if (!persistenceEnabled || !auth.user || !journalStateQuery.isSuccess)
-      return;
-    if (hydratedOwnerRef.current === auth.user.id) return;
-    const payload = (journalStateQuery.data?.payload ||
-      {}) as JournalShellPayload;
+  const journalShellPayload = useMemo<JournalShellPayload>(
+    () => ({
+      insightActivity,
+      privateMode,
+      showSensitiveSummaries,
+      notificationPreviewMode,
+      reminderPreferences,
+      localReminders,
+      pixelRecords,
+      contentsPreferences,
+    }),
+    [
+      insightActivity,
+      privateMode,
+      showSensitiveSummaries,
+      notificationPreviewMode,
+      reminderPreferences,
+      localReminders,
+      pixelRecords,
+      contentsPreferences,
+    ]
+  );
+  const hydrateShell = useCallback((payload: Partial<JournalShellPayload>) => {
     if (Array.isArray(payload.insightActivity))
       setInsightActivity(normalizeInsightActivity(payload.insightActivity));
     if (typeof payload.privateMode === "boolean")
@@ -1024,125 +1042,17 @@ export default function Home() {
         favorites: payload.contentsPreferences?.favorites ?? [],
         recentPages: payload.contentsPreferences?.recentPages ?? [],
       }));
-    hydratedOwnerRef.current = auth.user.id;
-  }, [
-    auth.user,
-    journalStateQuery.data,
-    journalStateQuery.isSuccess,
-    persistenceEnabled,
-  ]);
-
-  const journalShellPayload = useMemo<JournalShellPayload>(
-    () => ({
-      insightActivity,
-      privateMode,
-      showSensitiveSummaries,
-      notificationPreviewMode,
-      reminderPreferences,
-      localReminders,
-      pixelRecords,
-      contentsPreferences,
-    }),
-    [
-      insightActivity,
-      privateMode,
-      showSensitiveSummaries,
-      notificationPreviewMode,
-      reminderPreferences,
-      localReminders,
-      pixelRecords,
-      contentsPreferences,
-    ]
-  );
-  const shellLocalStorageKey = `glory-personal-tracker:journal-shell:${auth.user?.id ?? "guest"}`;
-  const hydratedShellLocalKeyRef = useRef("");
-  useEffect(() => {
-    if (hydratedShellLocalKeyRef.current === shellLocalStorageKey) return;
-    hydratedShellLocalKeyRef.current = shellLocalStorageKey;
-    try {
-      const raw = window.localStorage.getItem(shellLocalStorageKey);
-      if (!raw) return;
-      const payload = JSON.parse(raw) as JournalShellPayload;
-      if (Array.isArray(payload.insightActivity))
-        setInsightActivity(normalizeInsightActivity(payload.insightActivity));
-      if (typeof payload.privateMode === "boolean")
-        setPrivateMode(payload.privateMode);
-      if (typeof payload.showSensitiveSummaries === "boolean")
-        setShowSensitiveSummaries(payload.showSensitiveSummaries);
-      if (typeof payload.notificationPreviewMode === "string")
-        setNotificationPreviewMode(payload.notificationPreviewMode);
-      if (
-        payload.reminderPreferences &&
-        typeof payload.reminderPreferences === "object"
-      )
-        setReminderPreferences(payload.reminderPreferences);
-      if (Array.isArray(payload.localReminders))
-        setLocalReminders(payload.localReminders as LocalReminder[]);
-      if (payload.pixelRecords && typeof payload.pixelRecords === "object")
-        setPixelRecords(migratePixelRecords(payload.pixelRecords));
-      if (
-        payload.contentsPreferences &&
-        typeof payload.contentsPreferences === "object"
-      )
-        setContentsPreferences(prev => ({
-          ...prev,
-          ...payload.contentsPreferences,
-          favorites: payload.contentsPreferences?.favorites ?? [],
-          recentPages: payload.contentsPreferences?.recentPages ?? [],
-        }));
-    } catch {
-      // A blocked or malformed browser-local store must not stop the journal shell.
-    }
-  }, [shellLocalStorageKey]);
+  }, []);
+  useMongoJournalScope({
+    scope: "journal-shell",
+    payload: journalShellPayload,
+    hydrate: hydrateShell,
+  });
 
   useEffect(() => {
     setExpandedGroup(contentsPreferences.expandedGroup);
   }, [contentsPreferences.expandedGroup]);
 
-  useEffect(() => {
-    if (hydratedShellLocalKeyRef.current !== shellLocalStorageKey) return;
-    const timer = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(
-          shellLocalStorageKey,
-          JSON.stringify(journalShellPayload)
-        );
-      } catch {
-        // Browser storage is an enhancement; the server path remains available.
-      }
-      if (
-        persistenceEnabled &&
-        auth.user &&
-        hydratedOwnerRef.current === auth.user.id
-      ) {
-        saveJournalState.mutate({
-          scope: "journal-shell",
-          payload: journalShellPayload,
-        });
-      }
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [
-    auth.user,
-    journalShellPayload,
-    persistenceEnabled,
-    saveJournalState,
-    shellLocalStorageKey,
-  ]);
-  useEffect(() => {
-    const flushJournalShell = () => {
-      try {
-        window.localStorage.setItem(
-          shellLocalStorageKey,
-          JSON.stringify(journalShellPayload)
-        );
-      } catch {
-        // Browser storage may be unavailable; the UI remains usable.
-      }
-    };
-    window.addEventListener("pagehide", flushJournalShell);
-    return () => window.removeEventListener("pagehide", flushJournalShell);
-  }, [journalShellPayload, shellLocalStorageKey]);
   useEffect(() => {
     const nextReminder = localReminders
       .filter(
@@ -1367,8 +1277,8 @@ export default function Home() {
       }, 140);
       return;
     }
-    // Below 821px the spread collapses to one column and "the half the
-    // leaf sits in" no longer means anything.
+    // Below 821px (phones) the leaf is plain paper. Copying a whole long page
+    // onto it several times stalls a phone and left the turn hard to see.
     // In portrait the leaf hinges at the top edge and sweeps up
     // (flip-vertical). Its face is the whole page, so it always carries the
     // live page - there is no spread to be too narrow for.
@@ -1377,7 +1287,7 @@ export default function Home() {
     );
     setTurnVertical(portrait);
     setTurnCarriesContent(
-      portrait || Boolean(window.matchMedia?.("(min-width: 821px)").matches)
+      Boolean(window.matchMedia?.("(min-width: 821px)").matches)
     );
     setTurnDirection(direction);
     setTurnDestination(nextView);

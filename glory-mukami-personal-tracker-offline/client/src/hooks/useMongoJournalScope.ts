@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { readMark, writeMark } from "@/lib/scopeSync";
 import { trpc } from "@/lib/trpc";
 import {
   conflictBackupKey,
@@ -19,7 +20,8 @@ type ScopeOptions<T extends Record<string, unknown>> = {
   delay?: number;
 };
 
-/** How often unsaved changes are retried while the server is unreachable. */
+/** How often unsaved changes are retried, and how often an open page asks
+ * whether another device has changed it. */
 const RETRY_MS = 30_000;
 
 /**
@@ -33,6 +35,11 @@ const RETRY_MS = 30_000;
  * rather than overwriting another device's newer changes. When both sides
  * changed, the server's copy is shown and this device's copy is kept as a
  * backup in local storage, and the person is told.
+ *
+ * An open page also picks up changes made on another device: on returning to
+ * the app, on reconnecting and every half minute. The "edited" mark from
+ * lib/scopeSync.ts is kept in step, so the sign-in sync and adding from a file
+ * never take the account's copy over changes this device has not sent yet.
  */
 export function useMongoJournalScope<T extends Record<string, unknown>>({
   scope,
@@ -50,12 +57,20 @@ export function useMongoJournalScope<T extends Record<string, unknown>>({
     retryDelay: 750,
     staleTime: 15_000,
     refetchOnWindowFocus: false,
+    refetchInterval: query => (query.state.data?.ready ? false : RETRY_MS),
   });
   const enabled = auth.isAuthenticated && connection.data?.ready === true;
   const stateQuery = trpc.journal.state.get.useQuery(
     { scope },
-    { enabled, retry: false, refetchOnWindowFocus: false }
+    {
+      enabled,
+      retry: false,
+      refetchOnWindowFocus: "always",
+      refetchOnReconnect: "always",
+      refetchInterval: RETRY_MS,
+    }
   );
+  const owner = String(auth.user?.id ?? "guest");
   const hydratedOwner = useRef<number | null>(null);
   const hydratedLocalKey = useRef("");
   const payloadKey = useMemo(() => JSON.stringify(payload), [payload]);
@@ -63,10 +78,26 @@ export function useMongoJournalScope<T extends Record<string, unknown>>({
   latest.current = { payload, payloadKey };
   const localStorageKey = `glory-personal-tracker:${scope}:${auth.user?.id ?? "guest"}`;
 
-  const meta = useCallback(() => readSyncMeta(window.localStorage, localStorageKey), [localStorageKey]);
+  const meta = useCallback((): PageSyncMeta => {
+    const current = readSyncMeta(window.localStorage, localStorageKey);
+    try {
+      // Changes written by the older sync, or held back by the sign-in sync.
+      if (readMark(scope, owner) === "edited") return { ...current, dirty: true };
+    } catch {
+      // Storage blocked: the sync meta alone decides.
+    }
+    return current;
+  }, [localStorageKey, owner, scope]);
   const setMeta = useCallback(
-    (next: PageSyncMeta) => writeSyncMeta(window.localStorage, localStorageKey, next),
-    [localStorageKey]
+    (next: PageSyncMeta) => {
+      writeSyncMeta(window.localStorage, localStorageKey, next);
+      try {
+        writeMark(scope, owner, next.dirty ? "edited" : null);
+      } catch {
+        // Storage blocked: nothing more to keep in step.
+      }
+    },
+    [localStorageKey, owner, scope]
   );
 
   /** Keeps this device's copy somewhere safe before the server's replaces it. */
@@ -182,6 +213,32 @@ export function useMongoJournalScope<T extends Record<string, unknown>>({
       setMeta({ ...current, version: 0 });
     }
   }, [auth.user, backUpLocal, enabled, hydrate, isGhost, meta, save, scope, setMeta, stateQuery.data, stateQuery.isSuccess]);
+
+  // Later refreshes: another device saved a newer copy. Take it when nothing
+  // here is waiting to be sent; otherwise the next save is refused as out of
+  // date and the conflict is handled there (theirs shown, ours kept).
+  useEffect(() => {
+    if (!enabled || !auth.user || !stateQuery.isSuccess || hydratedOwner.current !== auth.user.id) return;
+    const server = stateQuery.data;
+    if (!server?.payload) return;
+    const current = meta();
+    if (current.version !== undefined && server.version <= current.version) return;
+    if (isGhost) {
+      hydrate(server.payload as Partial<T>);
+      return;
+    }
+    if (current.dirty) {
+      pushIfChanged();
+      return;
+    }
+    setMeta({ version: server.version, dirty: false, synced: payloadFingerprint(JSON.stringify(server.payload)) });
+    try {
+      window.localStorage.setItem(localStorageKey, JSON.stringify(server.payload));
+    } catch {
+      // Browser storage is an enhancement.
+    }
+    hydrate(server.payload as Partial<T>);
+  }, [auth.user, enabled, hydrate, isGhost, localStorageKey, meta, pushIfChanged, setMeta, stateQuery.data, stateQuery.isSuccess]);
 
   // Every settled change: kept on this device, then offered to the server.
   useEffect(() => {

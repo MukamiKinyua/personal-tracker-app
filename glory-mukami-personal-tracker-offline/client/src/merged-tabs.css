@@ -81,9 +81,9 @@
     border-radius: 1.1rem;
   }
 }
-/* Phones: the top bar sits in the page flow instead of floating over the
+/* Phones and tablets: the top bar sits in the page flow instead of floating over the
    chapter label and title. */
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   html body #root .spread-page > .journal-actions {
     position: relative !important;
     top: auto !important;
@@ -95,16 +95,59 @@
 }
 /* Phones: with the bar in flow the intro is taller, so the spread's rows
    size to their content instead of sharing one screen height. */
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   html body #root .journal-spread:has(> .spread-page > .journal-actions) {
-    grid-template-rows: auto !important;
+    /* max-content, not auto: auto rows are squeezed to fit one screen, and
+       the intro text then spills over whatever follows it. */
+    grid-template-rows: none !important;
     align-content: start !important;
-    grid-auto-rows: auto !important;
+    grid-auto-rows: max-content !important;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   html body #root .spread-page:has(> .journal-actions) { min-height: max-content !important; }
 }
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   html body #root .portrait-copy-page .portrait-editorial-surface { height: auto !important; min-height: max-content !important; }
+}
+
+/* Room to scroll the last control clear of the floating buttons. */
+@media (max-width: 1023px) {
+  html body #root .journal-spread > .spread-page:last-child { padding-bottom: 5.5rem !important; }
+}
+/* Each half is as tall as what is in it; the screen scrolls, not the half. */
+@media (max-width: 1023px) {
+  html body #root .journal-stage .journal-spread:has(> .spread-page > .journal-actions) > .spread-page {
+    height: auto !important;
+    max-height: none !important;
+    min-height: max-content !important;
+    overflow: visible !important;
+  }
+}
+/* Two halves side by side: the tabs do not fit on one line in the narrower
+   half, so the bar sits in the flow and wraps instead of being cut off. */
+@media (min-width: 1024px) and (max-width: 1599px) {
+  html body #root .spread-page > .journal-actions:has(.merged-tabs) {
+    position: relative !important;
+    inset: auto !important;
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+    width: 100%;
+    margin: 0 0 0.9rem !important;
+  }
+  html body #root .journal-actions .merged-tabs {
+    order: 99;
+    flex: 1 1 100%;
+    max-width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    border-radius: 1.1rem;
+  }
+}
+/* Narrowest phones: form columns may shrink below their longest label. */
+@media (max-width: 360px) {
+  html body #root .finances-workbench :is(input, select) { min-width: 0; max-width: 100%; }
+  html body #root .finances-workbench * { min-width: 0; }
 }

@@ -123,6 +123,7 @@ Set these **environment variables** on the host:
 | `JWT_SECRET`               | `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` — run once, paste, never reuse |
 | `GOOGLE_CLIENT_ID`         | web client ID from 2a                              |
 | `GOOGLE_CLIENT_ID_ANDROID` | Android client ID from 2b                          |
+| `GEMINI_API_KEY`           | optional; turns on Vision Board photo sorting (free tier, aistudio.google.com) |
 | `NODE_ENV`                 | `production`                                       |
 | `PORT`                     | whatever the host expects (Render: `10000`)        |
 | `TRUST_PROXY_HOPS`         | `1` on Render or Fly (one proxy in front), so the sign-in rate limit sees each visitor's own address. Leave unset when nothing sits in front of the server. |

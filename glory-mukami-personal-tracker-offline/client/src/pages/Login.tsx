@@ -1,10 +1,5 @@
 /**
- * The sign-in page.
- *
- * Shown on first launch when the server offers Google sign-in. It says plainly
- * what an account adds - a second copy of the journal and the same entries on
- * every device - and that the journal works without one, because this is an
- * offline-first app and nobody should be locked out of their own notes.
+ * The sign-in page, and the only thing anyone sees until they sign in.
  */
 
 import { TwoFactorStep } from "@/components/TwoFactorStep";
@@ -12,7 +7,7 @@ import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { isNative } from "@/lib/native";
 import { useEffect, useRef } from "react";
 
-export function Login({ onContinueWithoutAccount }: { onContinueWithoutAccount: () => void }) {
+export function Login() {
   const signIn = useGoogleSignIn();
   const buttonHost = useRef<HTMLDivElement>(null);
   const native = isNative();
@@ -43,8 +38,8 @@ export function Login({ onContinueWithoutAccount }: { onContinueWithoutAccount: 
           Welcome <em>back.</em>
         </h1>
         <p className="login-lede">
-          Sign in to keep a second copy of your journal on your account and see
-          the same entries on your phone, laptop and tablet.
+          Sign in to open your journal. You will see the same entries on your
+          phone, laptop and tablet.
         </p>
 
         {native ? (
@@ -66,21 +61,11 @@ export function Login({ onContinueWithoutAccount }: { onContinueWithoutAccount: 
           </p>
         ) : null}
 
-        <div className="login-divider" aria-hidden="true">
-          <span>or</span>
-        </div>
-
-        <button
-          type="button"
-          className="login-skip"
-          onClick={onContinueWithoutAccount}
-        >
-          Continue without an account
-        </button>
-        <p className="login-note">
-          Your journal stays on this device. You can sign in later from
-          Settings.
-        </p>
+        {!signIn.checking && !signIn.available ? (
+          <p className="login-error" role="alert">
+            Sign-in is unavailable right now. Check your connection and reload.
+          </p>
+        ) : null}
       </div>
     </main>
   );

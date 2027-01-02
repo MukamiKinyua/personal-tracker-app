@@ -567,6 +567,26 @@ html body #root .vision-page.vision-page .vision-print .vision-caption { display
 html body #root .vision-page.vision-page .vision-print.vision-add { border-radius: 2px !important; }
 html body #root .vision-page.vision-page .vision-print { max-width: 220px; width: 100%; }
 
+/* Sort photos for me */
+.vision-sort { display: grid; gap: 0.6rem; justify-items: center; margin: 1rem 0; width: 100%; }
+.vision-sort button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.22); color: #fff; cursor: pointer; }
+.vision-sort button:disabled { opacity: 0.55; cursor: default; }
+.vision-sort-note { margin: 0; max-width: 34rem; font-size: 0.82rem; color: #fff; text-align: center; }
+.vision-sort-list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(125px, 100%), 1fr)); gap: 0.75rem; }
+.vision-sort-list li { position: relative; display: grid; gap: 0.4rem; padding: 0.5rem; border-radius: 14px; background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); min-width: 0; }
+.vision-sort-list img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.vision-page .vision-sort-list select, .vision-page .vision-sort-list option, .vision-page .vision-sort-list optgroup { color: #3a0d18 !important; -webkit-text-fill-color: #3a0d18 !important; background: #fff !important; }
+.vision-sort-list select { width: 100%; min-width: 0; min-height: 40px; padding: 0 0.4rem !important; border-radius: 8px; font-size: 0.8rem; }
+.vision-sort .vision-sort-list button { position: absolute; top: 0.2rem; right: 0.2rem; min-height: 32px; width: 32px; padding: 0; background: rgba(60, 10, 25, 0.75); }
+.vision-sort-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+
+/* Parts within an area (Beauty) */
+.vision-subpart { display: grid; gap: 0.5rem; min-width: 0; }
+.vision-subpart h4 { margin: 0.6rem 0 0; color: #fff; font-size: 0.95rem; letter-spacing: 0.04em; }
+.vision-page .vision-move, .vision-page .vision-move option { width: 100%; min-height: 36px; border-radius: 8px; background: #fff !important; color: #3a0d18 !important; -webkit-text-fill-color: #3a0d18 !important; font-size: 0.8rem; }
+.vision-page.vision-page .vision-subpart .vision-add { min-height: 76px; }
+.vision-page .vision-subpart h4 { font-weight: 700; text-shadow: 0 1px 6px rgba(40, 6, 20, 0.9); }
+
 /* Whole pictures, never cropped: each print takes the shape of its photo
    (tall photos make tall prints, wide ones wide prints). The frame keeps its
    Polaroid borders and bottom strip; only the window follows the picture.
@@ -584,87 +604,3 @@ html body #root .vision-page.vision-page .vision-print .vision-photo img {
 }
 html body #root .vision-page.vision-page .vision-print .vision-photo:has(.vision-photo-empty) { aspect-ratio: 1 / 1.02; }
 html body #root .vision-page.vision-page .vision-print:not(.vision-add) .vision-caption { flex: none; min-height: 2.6em; }
-
-/* Add many photos at once. */
-.vision-bulk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 0.8rem; }
-.vision-page.vision-page .vision-bulk-open {
-  display: inline-flex; align-items: center; gap: 0.45rem;
-  padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer;
-  font: 600 0.85rem Georgia, serif; color: #fff;
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(20px) saturate(118%); -webkit-backdrop-filter: blur(20px) saturate(118%);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 8px 24px rgba(40, 6, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  text-shadow: 0 1px 2px rgba(40, 6, 20, 0.35);
-}
-.vision-bulk-open:disabled { opacity: 0.6; cursor: progress; }
-.vision-bulk-toggle { display: flex; align-items: flex-start; gap: 0.45rem; max-width: 34rem; font-size: 0.78rem; line-height: 1.35; cursor: pointer; }
-.vision-bulk-toggle input { margin-top: 0.15rem; accent-color: #6e1c22; }
-.vision-bulk-note { font-size: 0.78rem; opacity: 0.85; }
-
-/* The area label on each print doubles as "move to". */
-.vision-move {
-  appearance: none; -webkit-appearance: none;
-  background: transparent; border: 0; padding: 0; margin: 0;
-  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
-  max-width: 75%; text-overflow: ellipsis; cursor: pointer;
-}
-.vision-move:hover, .vision-move:focus-visible { text-decoration: underline; outline: none; }
-.vision-move option, .vision-move optgroup { color: #2a1610; background: #fffaf0; text-transform: none; letter-spacing: normal; }
-
-/* Review screen. Sits on document.body, so it carries its own look. */
-.vision-bulk {
-  position: fixed; inset: 0; z-index: 1000;
-  display: grid; place-items: center; padding: 16px;
-  background: rgba(30, 6, 16, 0.55);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-}
-.vision-bulk-panel {
-  width: min(980px, 100%); max-height: calc(100dvh - 32px);
-  display: flex; flex-direction: column;
-  border-radius: 22px; color: #fff;
-  background: rgba(110, 28, 50, 0.55);
-  backdrop-filter: blur(24px) saturate(118%); -webkit-backdrop-filter: blur(24px) saturate(118%);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 20px 48px rgba(20, 4, 10, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-.vision-bulk-head { display: flex; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.3rem 0.6rem; }
-.vision-bulk-head h2 { margin: 0; font: 600 1.5rem Georgia, serif; }
-.vision-bulk-head p { margin: 0.25rem 0 0; font-size: 0.88rem; }
-.vision-bulk-error { color: #ffe3b8; }
-.vision-bulk button { font: inherit; cursor: pointer; }
-.vision-bulk-x, .vision-bulk-drop {
-  display: grid; place-items: center; flex: none;
-  width: 2rem; height: 2rem; border-radius: 50%; color: #fff;
-  background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.45);
-}
-.vision-bulk-grid {
-  list-style: none; margin: 0; padding: 0.4rem 1.3rem 1rem; overflow-y: auto;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42vw), 1fr)); gap: 0.8rem;
-}
-.vision-bulk-item {
-  position: relative; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.4rem;
-  border-radius: 14px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.35);
-}
-.vision-bulk-item.needs-area { border-color: #ffe3b8; }
-.vision-bulk-item img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #141210; }
-.vision-bulk-drop { position: absolute; top: 0.6rem; right: 0.6rem; width: 1.7rem; height: 1.7rem; background: rgba(30, 6, 16, 0.5); }
-.vision-bulk-item label { display: grid; gap: 0.2rem; }
-.vision-bulk-state { font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.9; }
-.vision-bulk select {
-  width: 100%; min-height: 2.1rem; padding: 0.25rem 0.4rem; border-radius: 8px;
-  font: 0.82rem system-ui, sans-serif; color: #2a1610; background: #fffaf0; border: 1px solid rgba(110, 28, 34, 0.35);
-}
-.vision-bulk-foot {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem;
-  padding: 0.8rem 1.3rem 1.1rem; border-top: 1px solid rgba(255, 255, 255, 0.25);
-}
-.vision-bulk-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
-.vision-bulk-rest select { width: auto; }
-.vision-bulk-actions { display: flex; gap: 0.5rem; margin-left: auto; }
-.vision-bulk-actions button {
-  padding: 0.5rem 1.1rem; border-radius: 999px; color: #fff;
-  background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.45);
-}
-.vision-bulk-actions button.primary { background: #fffaf0; color: #6e1c22; font-weight: 700; }
-.vision-bulk-actions button:disabled { opacity: 0.55; cursor: default; }

@@ -424,7 +424,7 @@ export function RecordStoreProvider({ children }: { children: ReactNode }) {
         setSync(syncRef.current);
         void journalRef.current?.set(`${SYNC_KEY}:${ownerId}`, syncRef.current);
 
-        void registerDevice({
+        if (!result.report.error) void registerDevice({
           deviceId: device.deviceId,
           label: device.label,
           kind: device.kind,
