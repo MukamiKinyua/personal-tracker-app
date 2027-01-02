@@ -42,6 +42,7 @@ import {
   verifyTotp,
 } from "./totp";
 import { TRPCError } from "@trpc/server";
+import { sortInputSchema, suggestAreas, takeSortBudget, visionSortConfigured } from "./visionSort";
 import { purgeFilesForOwner } from "./mongoFiles";
 import {
   isDeviceActive,
@@ -619,6 +620,17 @@ export const appRouter = router({
         .mutation(({ ctx, input }) =>
           recordMongoJournalEvent(ctx.user.id, input)
         ),
+    }),
+  }),
+  /** Vision Board photo sorting; see server/visionSort.ts. */
+  vision: router({
+    sortStatus: protectedProcedure.query(() => ({ available: visionSortConfigured() })),
+    suggestAreas: protectedProcedure.input(sortInputSchema).mutation(({ ctx, input }) => {
+      if (!visionSortConfigured()) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Photo sorting isn't set up on this server." });
+      }
+      takeSortBudget(ctx.user.id);
+      return suggestAreas(input);
     }),
   }),
   /** Opt-in Google Calendar sync; see server/googleCalendar.ts. */

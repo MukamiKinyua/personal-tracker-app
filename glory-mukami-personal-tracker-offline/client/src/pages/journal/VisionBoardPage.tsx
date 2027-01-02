@@ -15,6 +15,7 @@ import { JournalActions } from "./shared";
 import "../../vision-board.css";
 
 import { VisionExtras } from "./VisionExtras";
+import { VisionBulkAdd } from "./VisionBulkAdd";
 export type Pin = {
   id: string;
   /** The area id (older pins held a journal page name; mapped on load). */
@@ -259,6 +260,13 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
             ))}
           </nav>
 
+          <VisionBulkAdd
+            onAdd={added => {
+              setPins(current => [...current, ...added]);
+              void syncFiles();
+            }}
+          />
+
           <details className="vision-panel vision-tricks">
             <summary>Guideline</summary>
             <div className="vision-guide">
@@ -301,7 +309,23 @@ export function VisionBoardPage({ onContents, onCover }: { onContents: () => voi
                         <figure key={pin.id} className="vision-print" style={{ ["--tilt" as string]: `${pin.tilt}deg` }}>
                           {index % 4 === 1 ? <span className="vision-pin" aria-hidden /> : null}
                           <div className="vision-print-top">
-                            <span>{area.label}</span>
+                            <select
+                              className="vision-move"
+                              value={area.id}
+                              aria-label="Move this photo to another area"
+                              title="Move to another area"
+                              onChange={event => editPin(pin, { concept: event.target.value })}
+                            >
+                              {VISION_PARTS.map((p, i) => (
+                                <optgroup key={p.label} label={`Part ${i + 1} · ${p.label}`}>
+                                  {p.areas.map(a => (
+                                    <option key={a.id} value={a.id}>
+                                      {a.label}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              ))}
+                            </select>
                             <span>{new Date(pin.addedAt).getFullYear()}</span>
                           </div>
                           <div className="vision-photo">
