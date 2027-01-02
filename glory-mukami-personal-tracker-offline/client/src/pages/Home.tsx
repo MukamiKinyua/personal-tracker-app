@@ -901,6 +901,19 @@ export default function Home() {
     /** Page-turn motion: follow the OS setting, always fade, or always flip. */
     motion: "system" as "system" | "reduced" | "full",
   });
+  // "Continue where you left off" returns to the last page actually open,
+  // however it was reached (dashboard tile, search, swipe, link), not only
+  // pages picked from the old contents list.
+  /** The last page opened in this visit, which outranks an older saved one. */
+  const visitedThisSession = useRef<View | null>(null);
+  useEffect(() => {
+    if (view === "cover" || view === "contents") return;
+    if (!(journalViews as readonly string[]).includes(view)) return;
+    visitedThisSession.current = view;
+    setContentsPreferences(prev =>
+      prev.lastVisitedPage === view ? prev : { ...prev, lastVisitedPage: view }
+    );
+  }, [view]);
   const [isFading, setIsFading] = useState(false);
   const [contentsSearch, setContentsSearch] = useState("");
   const [insightActivity, setInsightActivity] = useState<InsightActivity[]>([]);
@@ -1039,6 +1052,12 @@ export default function Home() {
       setContentsPreferences(prev => ({
         ...prev,
         ...payload.contentsPreferences,
+        // The saved settings arrive after the first page has opened; a page
+        // opened in this visit is newer than the one they remember.
+        lastVisitedPage:
+          visitedThisSession.current ??
+          payload.contentsPreferences?.lastVisitedPage ??
+          prev.lastVisitedPage,
         favorites: payload.contentsPreferences?.favorites ?? [],
         recentPages: payload.contentsPreferences?.recentPages ?? [],
       }));
@@ -1384,8 +1403,15 @@ export default function Home() {
   function renderPage(pageView: View = view) {
     switch (pageView) {
       case "cover":
-        const lastVisitedPage = contentsPreferences?.lastVisitedPage;
-        const canResumeSession = lastVisitedPage && lastVisitedPage !== "cover";
+        const savedPage = contentsPreferences?.lastVisitedPage;
+        // A page saved by an older version may since have been renamed or
+        // folded into another; only offer pages that still exist.
+        const lastVisitedPage: View =
+          savedPage === "contents" ? "overview" : savedPage;
+        const canResumeSession =
+          Boolean(lastVisitedPage) &&
+          lastVisitedPage !== "cover" &&
+          (journalViews as readonly string[]).includes(lastVisitedPage);
         return (
           <section
             className="journal-cover"
