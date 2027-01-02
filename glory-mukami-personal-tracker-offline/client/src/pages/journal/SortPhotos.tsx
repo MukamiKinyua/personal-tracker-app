@@ -1,7 +1,8 @@
-// Choose several pictures, get a suggested area for each, check them, then add.
+// Choose up to 100 pictures. Ten at a time get a suggested area; once those are
+// checked and added, the next ten are sorted, until the queue is empty.
 import { useEffect, useRef, useState } from "react";
 import { Wand2, X } from "lucide-react";
-import { choosePhotos, chunk, runLimited, sortingCopy, sortWithRetry, SORT_BATCH, SORT_LIMIT, SORT_PARALLEL } from "@/lib/photoSorting";
+import { choosePhotos, sortingCopy, sortWithRetry, SORT_BATCH, SORT_LIMIT } from "@/lib/photoSorting";
 import { trpc } from "@/lib/trpc";
 import { VISION_PARTS } from "@/lib/visionAreas";
 
@@ -18,7 +19,11 @@ export function SortPhotos({
   const [items, setItems] = useState<Item[]>([]);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
-  const [progress, setProgress] = useState<{ done: number; total: number; waiting: boolean } | null>(null);
+  /** Photos chosen but not yet shown; they are sorted ten at a time. */
+  const queue = useRef<File[]>([]);
+  const nextId = useRef(0);
+  const [totals, setTotals] = useState<{ chosen: number; added: number; left: number } | null>(null);
+  const [paused, setPaused] = useState(false);
   // Changes whenever the list is replaced or dropped, so an older run stops.
   const run = useRef(0);
   const urls = useRef<string[]>([]);
@@ -48,14 +53,11 @@ export function SortPhotos({
   async function choose(files: File[]) {
     const { photos, notPhotos, over } = choosePhotos(files);
     if (input.current) input.current.value = "";
-    const mine = ++run.current;
+    run.current += 1;
     release();
-    const next = photos.map((file, id) => {
-      const url = URL.createObjectURL(file);
-      urls.current.push(url);
-      return { id, file, url, area: "", waiting: true };
-    });
-    setItems(next);
+    setItems([]);
+    queue.current = photos;
+    setTotals({ chosen: photos.length, added: 0, left: photos.length });
     setMessage(
       [
         over ? `Only the first ${SORT_LIMIT} are sorted at a time; ${over} left out.` : "",
@@ -64,71 +66,90 @@ export function SortPhotos({
         .filter(Boolean)
         .join(" ")
     );
-    let done = 0;
-    let stopped = false;
-    setProgress({ done: 0, total: next.length, waiting: false });
-    await runLimited(
-      chunk(next, SORT_BATCH).map(batch => async () => {
-        const found = new Map<number, string>();
-        try {
-          const copies: Array<{ id: number; copy: NonNullable<Awaited<ReturnType<typeof sortingCopy>>> }> = [];
-          for (const item of batch) {
-            const copy = await sortingCopy(item.file);
-            if (copy) copies.push({ id: item.id, copy });
-          }
-          if (run.current !== mine || stopped) return;
-          if (copies.length) {
-            const reply = await sortWithRetry(() => sort.mutateAsync({ photos: copies.map(c => c.copy) }), {
-              onWait: () => {
-                if (run.current === mine) setProgress(p => (p ? { ...p, waiting: true } : p));
-              },
-            });
-            copies.forEach((c, i) => {
-              const area = reply.areas[i];
-              if (area) found.set(c.id, area);
-            });
-          }
-        } catch (error) {
-          if (run.current !== mine || stopped) return;
-          stopped = true;
-          setMessage(
-            `${error instanceof Error ? error.message : "Sorting stopped."} You can still choose the areas yourself.`
-          );
-          setItems(current => current.map(entry => ({ ...entry, waiting: false })));
-          return;
-        }
-        if (run.current !== mine) return;
-        done += batch.length;
-        setProgress({ done, total: next.length, waiting: false });
-        const ids = new Set(batch.map(item => item.id));
-        setItems(current =>
-          current.map(entry =>
-            ids.has(entry.id) ? { ...entry, area: entry.area || found.get(entry.id) || "", waiting: false } : entry
-          )
-        );
-      }),
-      SORT_PARALLEL,
-      () => stopped || run.current !== mine
+    await sortNext(run.current);
+  }
+
+  /** Takes the next ten from the queue, shows them, and asks for their areas. */
+  async function sortNext(mine: number) {
+    const files = queue.current.slice(0, SORT_BATCH);
+    queue.current = queue.current.slice(SORT_BATCH);
+    setTotals(t => (t ? { ...t, left: queue.current.length } : t));
+    if (!files.length) return;
+    const batch: Item[] = files.map(file => {
+      const url = URL.createObjectURL(file);
+      urls.current.push(url);
+      return { id: nextId.current++, file, url, area: "", waiting: true };
+    });
+    setItems(current => [...current, ...batch]);
+    const found = new Map<number, string>();
+    try {
+      const copies: Array<{ id: number; copy: NonNullable<Awaited<ReturnType<typeof sortingCopy>>> }> = [];
+      for (const item of batch) {
+        const copy = await sortingCopy(item.file);
+        if (copy) copies.push({ id: item.id, copy });
+      }
+      if (run.current !== mine) return;
+      if (copies.length) {
+        const reply = await sortWithRetry(() => sort.mutateAsync({ photos: copies.map(c => c.copy) }), {
+          onWait: () => {
+            if (run.current === mine) setPaused(true);
+          },
+          stopped: () => run.current !== mine,
+        });
+        copies.forEach((c, i) => {
+          const area = reply.areas[i];
+          if (area) found.set(c.id, area);
+        });
+      }
+    } catch (error) {
+      if (run.current !== mine) return;
+      setMessage(
+        `${error instanceof Error ? error.message : "Sorting stopped."} You can still choose the areas for these yourself; the rest wait for the next round.`
+      );
+    }
+    if (run.current !== mine) return;
+    setPaused(false);
+    const ids = new Set(batch.map(item => item.id));
+    setItems(current =>
+      current.map(entry =>
+        ids.has(entry.id) ? { ...entry, area: entry.area || found.get(entry.id) || "", waiting: false } : entry
+      )
     );
-    if (run.current === mine) setProgress(null);
   }
 
   function cancel() {
     run.current += 1;
     release();
+    queue.current = [];
     setItems([]);
     setMessage("");
-    setProgress(null);
+    setTotals(null);
+    setPaused(false);
   }
 
+  /** Adds the checked photos, then sorts the next ten. */
   async function addAll() {
     setSaving(true);
     await onAdd(ready.map(({ file, area }) => ({ file, area })));
     setSaving(false);
-    const left = items.filter(item => !item.area);
+    const added = new Set(ready.map(item => item.id));
+    for (const item of ready) {
+      URL.revokeObjectURL(item.url);
+      urls.current = urls.current.filter(url => url !== item.url);
+    }
+    const left = items.filter(item => !added.has(item.id));
     setItems(left);
+    setTotals(t => (t ? { ...t, added: t.added + ready.length } : t));
     setMessage(left.length ? "Choose an area for the ones still here, or remove them." : "");
+    if (queue.current.length) await sortNext(run.current);
+    else if (!left.length) setTotals(null);
   }
+
+  // Every photo of a round removed by hand: carry on with the next ten.
+  useEffect(() => {
+    if (!saving && !sorting && items.length === 0 && queue.current.length > 0) void sortNext(run.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length, saving, sorting]);
 
   return (
     <div className="vision-sort">
@@ -149,11 +170,15 @@ export function SortPhotos({
           if (files.length) void choose(files);
         }}
       />
-      {progress ? (
+      {totals ? (
         <p className="vision-sort-note" role="status" aria-live="polite">
-          {progress.waiting
-            ? `Sorted ${progress.done} of ${progress.total}. Google asked for a pause; carrying on shortly…`
-            : `Sorted ${progress.done} of ${progress.total}…`}
+          {[
+            sorting ? (paused ? "Google asked for a pause; carrying on shortly…" : `Sorting the next ${Math.min(SORT_BATCH, items.filter(i => i.waiting).length)}…`) : "Check these, then add them.",
+            `${totals.added} of ${totals.chosen} added`,
+            totals.left ? `${totals.left} waiting` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       ) : null}
       {message ? <p className="vision-sort-note" role="status">{message}</p> : null}
@@ -197,7 +222,9 @@ export function SortPhotos({
           </ul>
           <div className="vision-sort-actions">
             <button type="button" disabled={sorting || saving || !ready.length} onClick={() => void addAll()}>
-              {sorting ? "Sorting…" : `Add to board (${ready.length})`}
+              {sorting
+                ? "Sorting…"
+                : `Add to board (${ready.length})${totals?.left ? `, then sort the next ${Math.min(SORT_BATCH, totals.left)}` : ""}`}
             </button>
             <button type="button" disabled={saving} onClick={cancel}>
               Cancel

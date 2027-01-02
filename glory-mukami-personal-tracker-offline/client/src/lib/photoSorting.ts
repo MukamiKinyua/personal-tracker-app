@@ -53,7 +53,11 @@ export function isBusy(error: unknown): boolean {
 /** Sends one photo, waiting and trying again while the service is busy. */
 export async function sortWithRetry<T>(
   send: () => Promise<T>,
-  { wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms)), onWait }: { wait?: (ms: number) => Promise<void>; onWait?: () => void } = {}
+  {
+    wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms)),
+    onWait,
+    stopped = () => false,
+  }: { wait?: (ms: number) => Promise<void>; onWait?: () => void; stopped?: () => boolean } = {}
 ): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -62,6 +66,8 @@ export async function sortWithRetry<T>(
       if (!isBusy(error) || attempt >= BUSY_RETRIES) throw error;
       onWait?.();
       await wait(BUSY_WAIT_MS * (attempt + 1));
+      // Cancelled while waiting: send nothing more.
+      if (stopped()) throw new Error("Sorting was cancelled.");
     }
   }
 }
